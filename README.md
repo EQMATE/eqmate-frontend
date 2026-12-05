@@ -1,75 +1,102 @@
-# React + TypeScript + Vite
+# EQmate Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+เว็บยืม–คืนอุปกรณ์ของ EQmate ใช้ React, TypeScript, Vite และ Tailwind CSS ตอนนี้มีโครงหน้า Member ให้เปิดดูและเริ่มทำต่อได้
 
-Currently, two official plugins are available:
+## รันโปรเจกต์
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+ใช้ Node.js 22 (ตั้งแต่ 22.12) หรือ Node.js 24 แล้วเปิดเทอร์มินัลในโฟลเดอร์โปรเจกต์
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```sh
+npm ci
+npm run dev
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+## ไฟล์หลักอยู่ตรงไหน
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+| ตำแหน่ง | รับผิดชอบ |
+| --- | --- |
+| `src/main.tsx` | จุดเริ่มของ React และไฟล์ CSS กลาง |
+| `src/App.tsx` | ตั้งค่า Browser Router และเป็นที่วาง provider ที่ใช้ทั้งแอป |
+| `src/routes/AppRoutes.tsx` | กำหนดว่าแต่ละ URL เปิดหน้าไหนและใช้ layout อะไร |
+| `src/layouts/MemberLayout.tsx` | เมนูและโครงที่ใช้ร่วมกันในหน้าสมาชิก |
+| `src/pages/member/` | รวมไฟล์หน้าของ Member |
+| `src/components/ui/` | ปุ่ม Badge หรือ Modal พื้นฐานที่ใช้ได้ทั่วเว็บ |
+| `src/components/common/` | ชิ้นส่วนที่ใช้ข้ามฟีเจอร์ เช่น ข้อความเมื่อไม่มีข้อมูล |
+| `src/features/<feature>/` | เก็บ types, hooks และโค้ดเรียก API ของฟีเจอร์นั้น ส่วนคอมโพเนนต์อยู่ใน `components/` ข้างในฟีเจอร์ |
+| `src/services/` | โค้ดเรียก API ที่ใช้ร่วมกัน เช่น API client |
+| `src/hooks/` | React hooks ที่ใช้ข้ามฟีเจอร์ |
+| `src/types/` | TypeScript types ที่หลายฟีเจอร์ใช้ร่วมกัน |
+| `src/utils/` | ฟังก์ชันกลาง เช่น จัดรูปแบบวันที่ |
+| `src/styles/` | CSS ที่ใช้ทั้งเว็บ เช่น สีและระยะห่างที่ใช้ซ้ำ |
+| `public/icons/` | ที่วางไอคอนสำหรับติดตั้ง PWA ตามชื่อไฟล์ใน `vite.config.ts` |
+| `src/assets/` และ `public/` | ไฟล์ที่ import ในโค้ดอยู่ใน `src/assets/` ส่วนไฟล์ที่เปิดด้วย URL โดยตรงอยู่ใน `public/` |
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+## โฟลเดอร์ฟีเจอร์
 
-```
+| โฟลเดอร์ใน `src/features/` | งานที่อยู่ในนั้น |
+| --- | --- |
+| `auth/` | ล็อกอิน ออกจากระบบ และข้อมูลผู้ใช้ที่เข้าสู่ระบบ |
+| `equipment/` | รายการอุปกรณ์ ค้นหา ตัวกรอง และรายละเอียดอุปกรณ์ |
+| `borrowing/` | ตะกร้า ส่งคำขอ และติดตามการยืม |
+| `returns/` | บันทึกการคืนและใบรับคืน |
+| `inventory/` | จัดการสต็อก ล็อต และอุปกรณ์รายชิ้น |
+| `clubs/` | ค้นหาชมรม สมัครสมาชิก และจัดการชมรม |
+| `reliability-score/` | คะแนนความน่าเชื่อถือและเหตุผลของคะแนน |
+| `notifications/` | รายการแจ้งเตือนและสถานะอ่านแล้ว |
+
+## หน้าของ Member
+
+ไฟล์ในตารางนี้อยู่ใน `src/pages/member/` ถ้าจะลองเปิดหน้าที่มี `:requestId` ให้ใส่เลขคำขอตัวอย่างลงใน URL เช่น `/member/borrowings/TX-PH-003`
+
+| URL | ไฟล์ | งานของหน้า |
+| --- | --- | --- |
+| `/member` | `HomePage.tsx` | ภาพรวมการยืมปัจจุบันและรายการกิจกรรม |
+| `/member/equipment` | `SearchPage.tsx` | รายการอุปกรณ์ การค้นหา และตัวกรอง |
+| `/member/equipment/:equipmentId` | `EquipmentDetailPage.tsx` | ข้อมูลอุปกรณ์ สิทธิ์การยืม และช่วงเวลาที่ว่าง |
+| `/member/cart` | `CartPage.tsx` | เลือกอุปกรณ์และปรับจำนวนก่อนส่งคำขอ |
+| `/member/borrow/review` | `BorrowReviewPage.tsx` | ตรวจข้อมูลกิจกรรมและรายการอุปกรณ์ก่อนส่ง |
+| `/member/borrow/success` | `BorrowSuccessPage.tsx` | แสดงผลหลังส่งคำขอสำเร็จ |
+| `/member/borrowings` | `MyBorrowingsPage.tsx` | รายการที่กำลังยืมและสถานะคำขอ |
+| `/member/activities/:activityId` | `ActivityDetailPage.tsx` | แสดงคำขอยืมทั้งหมดในกิจกรรมเดียวกัน |
+| `/member/borrowings/:requestId` | `BorrowDetailPage.tsx` | ติดตามสถานะของคำขอแต่ละรายการ |
+| `/member/history` | `BorrowHistoryPage.tsx` | ค้นหาและกรองรายการย้อนหลัง |
+| `/member/returns/:receiptId` | `ReturnReceiptPage.tsx` | รายละเอียดการคืนตามหมายเลขใบรับคืน |
+| `/member/reliability-score` | `ReliabilityScorePage.tsx` | แสดงคะแนน เหตุผล และประวัติการเปลี่ยนแปลง |
+| `/member/clubs` | `ClubsPage.tsx` | รายการชมรมและทางเข้ารายละเอียด |
+| `/member/clubs/:clubId` | `ClubDetailPage.tsx` | ข้อมูลชมรมและการสมัครสมาชิก |
+| `/member/notifications` | `NotificationsPage.tsx` | จุดเริ่มต้นสำหรับงานแจ้งเตือนสมาชิก |
+| `/member/profile` | `ProfilePage.tsx` | ข้อมูลส่วนตัวและทางเข้าคะแนนความน่าเชื่อถือ |
+
+## หน้าของ Guest, Staff และ Admin
+
+ถ้ารับงานบทบาทไหน ให้สร้างไฟล์ตามชื่อและโฟลเดอร์ในตารางไว้ก่อน แท็บหรือสถานะต่าง ๆ ของหน้าเดียวกันอยู่ในไฟล์เดียวกันได้
+
+| บทบาท | โฟลเดอร์ | ไฟล์ที่เจ้าของงานสร้าง | งานของหน้า |
+| --- | --- | --- | --- |
+| Guest | `src/pages/guest/` | `EquipmentCatalogPage.tsx`, `EquipmentDetailPage.tsx` | ดูรายการและรายละเอียดอุปกรณ์ พร้อมเงื่อนไขก่อนเข้าเป็นสมาชิกชมรม |
+| Guest | `src/pages/guest/` | `ClubsPage.tsx`, `ClubDetailPage.tsx`, `MembershipRequestPage.tsx` | ค้นหาชมรม ดูรายละเอียด สมัคร และติดตามสถานะคำขอ |
+| Staff | `src/pages/staff/` | `LoginPage.tsx`, `DashboardPage.tsx` | เข้าสู่ระบบและดูคิวงานประจำวัน |
+| Staff | `src/pages/staff/` | `BorrowRequestsPage.tsx`, `BorrowRequestDetailPage.tsx` | ค้นหา ตรวจสอบ อนุมัติ หรือปฏิเสธคำขอยืม |
+| Staff | `src/pages/staff/` | `PickupQueuePage.tsx`, `HandoverPage.tsx`, `HandoverReceiptPage.tsx` | จัดคิวรับอุปกรณ์ ยืนยันการส่งมอบ และแสดงใบส่งมอบ |
+| Staff | `src/pages/staff/` | `ReturnsPage.tsx`, `ReturnDetailPage.tsx` | จัดคิวและบันทึกการรับคืนทั้งแบบล็อตและรายชิ้น |
+| Staff | `src/pages/staff/` | `InventoryPage.tsx`, `InventoryDetailPage.tsx`, `CreateEquipmentPage.tsx` | ค้นหาอุปกรณ์ ดูและแก้ไขข้อมูล เพิ่มอุปกรณ์ และรับสต็อก |
+| Staff | `src/pages/staff/` | `BorrowerProfilePage.tsx`, `CalendarPage.tsx`, `InventoryStatsPage.tsx`, `StockMovementPage.tsx` | ดูประวัติและคะแนนผู้ยืม ปฏิทิน สถิติคลัง และประวัติการเคลื่อนไหวของสต็อก |
+| Group Admin | `src/pages/group-admin/` | `LoginPage.tsx`, `ClubSettingsPage.tsx`, `BorrowPolicyPage.tsx` | เข้าสู่ระบบ ตั้งค่าชมรม และกำหนดนโยบายการยืม |
+| Group Admin | `src/pages/group-admin/` | `StaffManagementPage.tsx`, `MemberManagementPage.tsx` | จัดการเจ้าหน้าที่และสมาชิกของชมรม |
+| Group Admin | `src/pages/group-admin/` | `LeadershipHandoverPage.tsx`, `ClubAnalyticsPage.tsx` | โอนสิทธิ์ผู้ดูแลและดูสถิติของชมรม |
+| Super Admin | `src/pages/super-admin/` | `LoginPage.tsx`, `ClubRequestsPage.tsx`, `ClubRequestDetailPage.tsx` | เข้าสู่ระบบ ตรวจรายการคำขอสร้างชมรม และพิจารณาคำขอรายรายการ |
+| Super Admin | `src/pages/super-admin/` | `ClubManagementPage.tsx`, `OwnershipTicketsPage.tsx` | บริหารชมรมระดับระบบและตรวจคำขอเกี่ยวกับการถือครองอุปกรณ์ |
+
+ถ้า Guest กับ Member ใช้รายการอุปกรณ์ชุดเดียวกัน ให้เอาส่วนที่ใช้ร่วมกันไปไว้ใน `src/features/equipment/` แล้วเรียกใช้จากไฟล์หน้าของแต่ละบทบาท
+
+โฟลเดอร์ที่ยังไม่มีโค้ดมีไฟล์ `.gitkeep` ไว้ให้ติดไปกับ Git พอ clone แล้วก็เปิดโฟลเดอร์ของตัวเองและเพิ่มไฟล์งานได้เลย
+
+## เริ่มทำหน้าที่รับมา
+
+1. เปิดไฟล์จากตาราง ถ้ามี `PagePlaceholder` อยู่ ให้แทนด้วยหน้าจอที่ทำ ถ้าเพิ่ม URL ใหม่ ให้ใส่ route ใน `AppRoutes.tsx` ด้วย
+2. ถ้าเริ่มมีโค้ดหลายไฟล์ในฟีเจอร์เดียวกัน ให้เก็บไว้ด้วยกัน เช่น `features/equipment/`, `features/borrowing/` หรือ `features/clubs/` คอมโพเนนต์ที่ใช้ข้ามฟีเจอร์เก็บไว้ใน `components/common/`
+3. ตอนเริ่มงานบทบาทใหม่ ให้สร้างหน้าใน `pages/<role>/` พอระบบล็อกอินพร้อมแล้วค่อยเพิ่ม layout และ route guard
+
+ตอนนี้เปิด URL ของ Member ตรง ๆ จาก dev server ได้ทุกหน้า แต่ยังเป็นหน้าตั้งต้นอยู่ รวมถึงหน้าส่งคำขอสำเร็จ ส่วน API ล็อกอิน และการตรวจสิทธิ์ยังไม่ได้เชื่อม
+
+[แบบ EQmate ใน Figma](https://www.figma.com/design/UyNIgBb9QAP5rZKUCojP56/EQmate)
