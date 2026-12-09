@@ -33,4 +33,17 @@ export default defineConfig({
       },
      })
   ],
+  server: {
+    host: "0.0.0.0",
+    port: 5173,
+    // https://stackoverflow.com/a/74430384
+    proxy: {
+      "/api": {
+        target: "http://localhost:8080",
+        changeOrigin: true,
+        secure: false,
+        ws: true,
+      },
+    },
+  },
 })
