@@ -1,0 +1,54 @@
+import { Link } from 'react-router-dom'
+import schedule from '../../../assets/member/home/Schedule.svg'
+import chevron from '../../../assets/member/home/SvgChevronAffordance.svg'
+import locationIcon from '../../../assets/member/detail/booking-location.svg'
+import externalIcon from '../../../assets/member/detail/booking-external.svg'
+import { getEquipment } from '../../equipment/catalog'
+import { getRequestLocation } from '../tracking'
+import type { TrackedRequest } from '../tracking'
+
+type CurrentLoan = { title: string; due: string; to: string }
+
+export function RequestLocation({ location }: { location: string }) {
+  return (
+    <a className="member-request-location" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(location)}`} target="_blank" rel="noreferrer">
+      <img src={locationIcon} alt="" />
+      <span><strong>จุดรับ–คืน</strong><br />{location}</span>
+      <img src={externalIcon} alt="" />
+    </a>
+  )
+}
+
+export default function RequestCard({ request, loan, linkLabel, statusLabel, summary, overview }: {
+  request: TrackedRequest
+  loan?: CurrentLoan
+  linkLabel?: string
+  statusLabel?: string
+  summary?: string
+  overview?: { activityTitle: string; summary: string; static?: boolean }
+}) {
+  const first = request.items[0]
+  const equipment = getEquipment(first?.equipmentId)
+  const content = <>
+    <div className="member-detail-name"><strong>{request.id}</strong><span className={overview ? 'member-request-status' : undefined} data-status={statusLabel ?? request.status}>{statusLabel ?? request.status}</span></div>
+    <p>{request.club}</p>
+    <strong>{summary ?? overview?.summary ?? request.detail ?? `${request.items.length} รายการ · ขอ ${request.items.reduce((sum, item) => sum + item.quantity, 0)} ชิ้น`}</strong>
+    {overview && <p className="member-request-activity">{overview.activityTitle}</p>}
+    {loan && <p className="member-request-activity">{loan.title}</p>}
+    {first && !overview && <p className="member-request-card-timing">
+      {loan && <img src={schedule} alt="" />}
+      {loan ? `กำหนดคืน ${loan.due}` : linkLabel ?? `${first.day}/11/26 · ${first.start}–${first.end} น.`}
+      <img src={chevron} alt="" />
+    </p>}
+  </>
+  return (
+    <article className="member-booking-panel member-request-card">
+      {equipment && <img src={equipment.image} alt="" />}
+      <div>
+        {overview?.static ? <div className="member-request-card-link">{content}</div>
+          : <Link className="member-request-card-link" to={loan?.to ?? `/member/borrowings/${request.id}`}>{content}</Link>}
+        {loan && <RequestLocation location={getRequestLocation(request)} />}
+      </div>
+    </article>
+  )
+}

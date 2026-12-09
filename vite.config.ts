@@ -8,11 +8,15 @@ export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
-    VitePWA({ 
+    VitePWA({
       registerType: 'autoUpdate',
+      includeManifestIcons: false,
+      workbox: {
+        globPatterns: ['**/*.{html,js,css,svg,png,jpg,webp,ttf,woff2}'],
+      },
       manifest: {
-        name: 'Equipment Borrowing System',
-        short_name: 'Equipment',
+        name: 'EQmate',
+        short_name: 'EQmate',
         description: 'Equipment Borrowing and Tracking System',
         theme_color: '#ffffff',
         background_color: '#ffffff',
@@ -31,6 +35,6 @@ export default defineConfig({
           },
         ],
       },
-     })
+    }),
   ],
 })

@@ -1,21 +1,31 @@
+import { lazy } from 'react'
 import { Link, Navigate, Route, Routes } from 'react-router-dom'
+import MemberLoginPage from '../pages/member/MemberLoginPage'
 import MemberLayout from '../layouts/MemberLayout'
 import HomePage from '../pages/member/HomePage'
 import SearchPage from '../pages/member/SearchPage'
+import EquipmentAvailabilityPage from '../pages/member/EquipmentAvailabilityPage'
 import EquipmentDetailPage from '../pages/member/EquipmentDetailPage'
 import CartPage from '../pages/member/CartPage'
 import BorrowReviewPage from '../pages/member/BorrowReviewPage'
-import BorrowSuccessPage from '../pages/member/BorrowSuccessPage'
 import MyBorrowingsPage from '../pages/member/MyBorrowingsPage'
-import ActivityDetailPage from '../pages/member/ActivityDetailPage'
-import BorrowDetailPage from '../pages/member/BorrowDetailPage'
 import BorrowHistoryPage from '../pages/member/BorrowHistoryPage'
-import ReturnReceiptPage from '../pages/member/ReturnReceiptPage'
-import ReliabilityScorePage from '../pages/member/ReliabilityScorePage'
 import ClubsPage from '../pages/member/ClubsPage'
 import ClubDetailPage from '../pages/member/ClubDetailPage'
 import NotificationsPage from '../pages/member/NotificationsPage'
 import ProfilePage from '../pages/member/ProfilePage'
+
+const ActivityDetailPage = lazy(() => import('../pages/member/ActivityDetailPage'))
+const BorrowDetailPage = lazy(() => import('../pages/member/BorrowDetailPage'))
+const BorrowSuccessPage = lazy(() => import('../pages/member/BorrowSuccessPage'))
+const CartBorrowFormPage = lazy(() => import('../pages/member/CartBorrowFormPage'))
+const ClubActivationPage = lazy(() => import('../pages/member/ClubActivationPage'))
+const EquipmentDamagePage = lazy(() => import('../pages/member/EquipmentDamagePage'))
+const EquipmentPickupPage = lazy(() => import('../pages/member/EquipmentPickupPage'))
+const RequestEditPage = lazy(() => import('../pages/member/RequestEditPage'))
+const ReturnDetailPage = lazy(() => import('../pages/member/ReturnDetailPage'))
+const ReturnReceiptPage = lazy(() => import('../pages/member/ReturnReceiptPage'))
+const ReliabilityScorePage = lazy(() => import('../pages/member/ReliabilityScorePage'))
 
 export default function AppRoutes() {
   return (
@@ -23,18 +33,33 @@ export default function AppRoutes() {
       <Route path="/" element={<Navigate to="/member" replace />} />
       <Route path="/member" element={<MemberLayout />}>
         <Route index element={<HomePage />} />
+        <Route path="login" element={<MemberLoginPage />} />
         <Route path="equipment" element={<SearchPage />} />
         <Route path="equipment/:equipmentId" element={<EquipmentDetailPage />} />
+        <Route path="equipment/:equipmentId/availability" element={<EquipmentAvailabilityPage />} />
         <Route path="cart" element={<CartPage />} />
+        <Route path="borrow/form" element={<CartBorrowFormPage />} />
         <Route path="borrow/review" element={<BorrowReviewPage />} />
         <Route path="borrow/success" element={<BorrowSuccessPage />} />
         <Route path="borrowings" element={<MyBorrowingsPage />} />
         <Route path="activities/:activityId" element={<ActivityDetailPage />} />
         <Route path="borrowings/:requestId" element={<BorrowDetailPage />} />
+        <Route path="borrowings/:requestId/edit" element={<RequestEditPage />} />
+        <Route path="borrowings/:requestId/reduce" element={<RequestEditPage reduce />} />
+        <Route path="borrowings/:requestId/cancel" element={<BorrowDetailPage cancel />} />
+        <Route path="borrowings/:requestId/pickup" element={<EquipmentPickupPage />} />
+        <Route path="borrowings/:requestId/pickup/receipt" element={<EquipmentPickupPage receipt />} />
+        <Route path="borrowings/:requestId/issue" element={<EquipmentDamagePage />} />
+        <Route path="borrowings/:requestId/issue/status" element={<EquipmentDamagePage mode="follow-up" />} />
+        <Route path="borrowings/:requestId/issue/clarification" element={<EquipmentDamagePage mode="clarification" />} />
+        <Route path="borrowings/:requestId/return" element={<ReturnDetailPage />} />
         <Route path="history" element={<BorrowHistoryPage />} />
         <Route path="returns/:receiptId" element={<ReturnReceiptPage />} />
         <Route path="reliability-score" element={<ReliabilityScorePage />} />
+        <Route path="reliability-score/rules" element={<ReliabilityScorePage rules />} />
+        <Route path="reliability-score/events/:eventId" element={<ReliabilityScorePage />} />
         <Route path="clubs" element={<ClubsPage />} />
+        <Route path="clubs/new" element={<ClubActivationPage />} />
         <Route path="clubs/:clubId" element={<ClubDetailPage />} />
         <Route path="notifications" element={<NotificationsPage />} />
         <Route path="profile" element={<ProfilePage />} />

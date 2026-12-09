@@ -1,0 +1,213 @@
+import { getEquipment, photographyClub } from '../equipment/catalog'
+import { readSubmissions } from './submission'
+import type { RequestChange } from './request-changes'
+import { readRequestChanges } from './request-changes'
+import { reapplicationCase } from './booking'
+import type { Booking } from './booking'
+
+type RequestStatus = 'รออนุมัติ' | 'อนุมัติบางส่วน' | 'รอรับอุปกรณ์' | 'ถูกปฏิเสธ' | 'เกินกำหนด' | 'คืนบางส่วน' | 'ยกเลิกแล้ว' | 'รอตรวจสอบการยกเลิก' | 'รอพิจารณาการแก้ไข' | 'กำลังยืม' | 'รอตรวจสอบปัญหา'
+
+export type RequestPeriod = Pick<Extract<RequestChange, { kind: 'edit' }>, 'day' | 'start' | 'returnDay' | 'end'>
+
+type Cancellation =
+  | { state: 'pending'; reason: string }
+  | { state: 'settled'; reason: string; releasedQuantity: number; verified: boolean }
+
+export type RequestReduction = {
+  previous: number
+  remaining: number
+  released: number
+  previousByItem: Record<string, number>
+}
+
+export type TrackedRequest = {
+  id: string
+  activityId: string
+  club: string
+  status: RequestStatus
+  items: Booking[]
+  detail?: string
+  purpose?: string
+  rejectionReason?: string
+  approved?: Record<string, number>
+  pickupAssetCodes?: Record<string, string>
+  pickupUntil?: string
+  returnDay?: number
+  proposedPeriod?: RequestPeriod
+  reduction?: RequestReduction
+  reductionHistory?: RequestReduction[]
+  cancellation?: Cancellation
+  pickup?: Extract<RequestChange, { kind: 'pickup' }>
+  pickupRemainderCancellation?: Extract<RequestChange, { kind: 'pickup-remainder-cancellation' }>
+  damageReport?: Extract<RequestChange, { kind: 'damage-report' }>
+  clarification?: Extract<RequestChange, { kind: 'clarification' }>
+  pickupIssue?: Extract<RequestChange, { kind: 'pickup-issue' }>
+}
+
+export type TrackedActivity = {
+  id: string
+  title: string
+  reason?: string
+  requests: TrackedRequest[]
+}
+
+const sampleTime = { day: 26, start: '09:00', end: '15:00' }
+
+const reductionExample: TrackedActivity = {
+  id: 'ACT-DEMO-010', title: 'ตัวอย่างทดสอบ 10 → 5 ชิ้น',
+  requests: [{
+    id: 'TX-DEMO-010', activityId: 'ACT-DEMO-010', club: photographyClub, status: 'รอรับอุปกรณ์',
+    items: [{ ...sampleTime, equipmentId: 'EQ-CAM-442', quantity: 10 }],
+    approved: { 'EQ-CAM-442': 10 }, pickupUntil: '10:00', detail: 'ขอ 10 · อนุมัติ 10 · สำรอง 10',
+  }],
+}
+
+const sampleRequests: TrackedRequest[] = [
+  { id: 'TX-PH-001', activityId: 'ACT-261126-00', club: photographyClub, status: 'คืนบางส่วน', items: [{ ...sampleTime, equipmentId: 'EQ-CAM-442', quantity: 3 }], detail: 'คืนแล้ว 2/3 ชิ้น · ค้าง 1 ชิ้น' },
+  {
+    id: 'TX-PH-003', activityId: 'ACT-261126-01', club: photographyClub, status: 'อนุมัติบางส่วน',
+    items: [{ ...sampleTime, equipmentId: 'EQ-CAM-442', quantity: 1 }, { ...sampleTime, equipmentId: 'EQ-SD-005', quantity: 2 }],
+    approved: { 'EQ-CAM-442': 1, 'EQ-SD-005': 1 }, pickupAssetCodes: { 'EQ-CAM-442': 'PH-BAT-001', 'EQ-SD-005': 'Lot PH-SD-2611' },
+    pickupUntil: '10:00',
+    detail: 'ขอ 3 ชิ้น · อนุมัติ 2 ชิ้น',
+  },
+  { id: 'TX-MU-001', activityId: 'ACT-261126-01', club: 'ชมรมดนตรี', status: 'รออนุมัติ', items: [{ ...sampleTime, equipmentId: 'EQ-AUD-122', quantity: 1 }] },
+  {
+    id: 'TX-MU-002', activityId: 'ACT-261127-02', club: 'ชมรมดนตรี', status: 'รอรับอุปกรณ์',
+    approved: { 'EQ-AUD-122': 1 }, pickupAssetCodes: { 'EQ-AUD-122': 'MU-MIC-001' },
+    items: [{ ...sampleTime, day: 27, equipmentId: 'EQ-AUD-122', quantity: 1 }],
+  },
+  {
+    id: reapplicationCase.originalId, activityId: reapplicationCase.activityId, club: photographyClub, status: 'ถูกปฏิเสธ',
+    items: [{ ...sampleTime, day: 25, equipmentId: reapplicationCase.equipmentId, quantity: 1 }],
+    detail: 'ขาตั้งกล้อง · ขอ 1 ชิ้น · อนุมัติ 0',
+    rejectionReason: 'ขาตั้งกล้องไม่เพียงพอในช่วงเวลาที่ขอ',
+  },
+]
+
+const sampleActivities = [
+  { id: 'ACT-261126-00', title: 'ถ่ายภาพกิจกรรมชมรม' },
+  { id: 'ACT-261126-01', title: 'บันทึกภาพกิจกรรมนักศึกษา', reason: 'ใช้ถ่ายภาพและบันทึกเสียงกิจกรรมนักศึกษาภายในมหาวิทยาลัย' },
+  { id: 'ACT-261127-02', title: 'สัมภาษณ์นักศึกษา' },
+  { id: reapplicationCase.activityId, title: reapplicationCase.title, reason: reapplicationCase.reason },
+]
+
+export function getActivities(includeReductionExample = false): TrackedActivity[] {
+  const submissions = readSubmissions()
+  const reapplications = submissions.filter((submission) =>
+    submission.items.some((item) => item.reapplicationOf === reapplicationCase.originalId),
+  )
+  const activities = [
+    ...submissions.filter((submission) => !reapplications.includes(submission)).map((submission): TrackedActivity => ({
+      id: submission.id,
+      title: submission.title,
+      reason: submission.reason,
+      requests: submission.requests.map((request) => ({
+        ...request, activityId: submission.id, status: 'รออนุมัติ',
+      })),
+    })),
+    ...sampleActivities.map((activity) => ({
+      ...activity, requests: [
+        ...sampleRequests.filter((request) => request.activityId === activity.id),
+        ...(activity.id === reapplicationCase.activityId ? reapplications.flatMap((submission) =>
+          submission.requests.map((request): TrackedRequest => ({ ...request, activityId: activity.id, status: 'รออนุมัติ', detail: 'ส่งใหม่จาก TX-PH-004' })),
+        ) : []),
+      ],
+    })),
+    ...(includeReductionExample ? [reductionExample] : []),
+  ]
+  const changes = readRequestChanges()
+  const now = Date.now()
+  return activities.map((activity) => ({
+    ...activity,
+    requests: activity.requests.map((request) => applyRequestChanges(request, changes[request.id] ?? [], now)),
+  }))
+}
+
+function applyRequestChanges(request: TrackedRequest, changes: RequestChange[], now: number): TrackedRequest {
+  let current = request
+  for (const change of changes) {
+    // Preserve demo pickup counts saved before TX-MU-002 used the correct microphone ID.
+    const quantities = change.kind === 'pickup' || change.kind === 'reduce' ? change.quantities : undefined
+    const legacyMusicCount = current.id === 'TX-MU-002' && quantities?.['EQ-AUD-122'] === undefined
+      ? quantities?.['EQ-LEN-205'] : undefined
+    if (change.kind === 'cancel') {
+      const { reason, demoVerifiedAt } = change
+      current = demoVerifiedAt !== undefined && now < demoVerifiedAt ? {
+        ...current, status: 'รอตรวจสอบการยกเลิก',
+        cancellation: { state: 'pending', reason },
+      } : {
+        ...current, status: 'ยกเลิกแล้ว',
+        cancellation: { state: 'settled', reason, releasedQuantity: approvedQuantity(current), verified: demoVerifiedAt !== undefined },
+      }
+    } else if (change.kind === 'pickup') {
+      const pickup = legacyMusicCount === undefined ? change : { ...change, quantities: { 'EQ-AUD-122': legacyMusicCount } }
+      const received = Object.values(pickup.quantities).reduce((sum, quantity) => sum + quantity, 0)
+      current = { ...current, pickup, status: 'กำลังยืม', detail: `รับจริง ${received} ชิ้น` }
+    } else if (change.kind === 'pickup-remainder-cancellation') {
+      current = { ...current, pickupRemainderCancellation: change }
+    } else if (change.kind === 'pickup-issue') {
+      current = { ...current, pickupIssue: change, status: 'รอตรวจสอบปัญหา', detail: change.reason }
+    } else if (change.kind === 'damage-report') {
+      current = { ...current, damageReport: change }
+    } else if (change.kind === 'clarification') {
+      current = { ...current, clarification: change }
+    } else if (change.kind === 'reduce') {
+      const previous = approvedQuantity(current)
+      const approved = legacyMusicCount === undefined ? change.quantities : { 'EQ-AUD-122': legacyMusicCount }
+      const remaining = Object.values(approved).reduce((sum, quantity) => sum + quantity, 0)
+      const released = previous - remaining
+      const reduction = { previous, remaining, released, previousByItem: { ...current.approved } }
+      current = {
+        ...current, approved, reduction, reductionHistory: [...(current.reductionHistory ?? []), reduction],
+        detail: `คืนยอดสำรอง ${released} ชิ้น`,
+      }
+    } else if (change.kind === 'edit') {
+      const { day, start, end, returnDay } = change
+      if (current.approved) {
+        current = { ...current, status: 'รอพิจารณาการแก้ไข', proposedPeriod: { day, start, end, returnDay } }
+      } else if (current.status === 'รออนุมัติ') {
+        current = {
+          ...current, returnDay, purpose: change.purpose?.trim() ?? current.purpose,
+          items: current.items.map((item) => ({
+            ...item, day, start, end, quantity: change.quantities?.[item.equipmentId] ?? item.quantity,
+          })),
+        }
+      }
+    }
+  }
+  return current
+}
+
+export function getTrackedRequest(id?: string) {
+  return getActivities(true).flatMap((activity) => activity.requests).find((request) => request.id === id)
+}
+
+export function formatRequestPeriod({ day, start, returnDay, end }: RequestPeriod) {
+  if (day === returnDay) return `${day} พ.ย. ${start}–${end} น.`
+  return `${day} พ.ย. ${start} น. ถึง ${returnDay} พ.ย. ${end} น.`
+}
+
+export function approvedQuantity(request: TrackedRequest) {
+  return Object.values(request.approved ?? {}).reduce((sum, quantity) => sum + quantity, 0)
+}
+
+export function pickupSummary(request: TrackedRequest) {
+  const received = Object.values(request.pickup?.quantities ?? {}).reduce((sum, quantity) => sum + quantity, 0)
+  const unreceived = Math.max(0, approvedQuantity(request) - received)
+  return {
+    received,
+    released: request.pickup?.unreceived === 'voluntary' ? unreceived : 0,
+    reserved: request.pickup?.unreceived === 'missing' ? unreceived : 0,
+  }
+}
+
+export function getRequestLocation(request: TrackedRequest) {
+  return getEquipment(request.items[0]?.equipmentId)?.location ?? 'ห้องชมรมถ่ายภาพ อาคารกิจกรรม'
+}
+
+export function getPendingRequests() {
+  return getActivities().flatMap((activity) =>
+    activity.requests.filter((request) => request.status === 'รออนุมัติ' || request.status === 'รอพิจารณาการแก้ไข'),
+  )
+}
