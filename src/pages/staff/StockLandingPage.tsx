@@ -9,6 +9,7 @@ import Button from '../../components/ui/Button'
 import Chip from '../../components/ui/Chip'
 import SearchBar from '../../components/ui/SearchBar'
 import { icons } from '../../assets/staff-icons'
+import { useDebouncedSync } from '../../hooks/useDebouncedSync'
 import { useCurrentStaff } from '../../features/auth/api'
 import { useEquipmentList, useInventorySummary } from '../../features/inventory/api'
 import EquipmentCard from '../../features/inventory/components/EquipmentCard'
@@ -17,10 +18,11 @@ import {
   applyStockFilters,
   CATEGORY_OPTIONS,
   DEFAULT_STOCK_FILTERS,
+  ALL_STATUS_OPTIONS,
   hasSheetFilters,
   parseStockFilters,
+  RESERVED_OR_BORROWED,
   SORT_OPTIONS,
-  STATUS_OPTIONS,
   toStockSearchParams,
   TYPE_OPTIONS,
   type StockFilters,
@@ -28,8 +30,9 @@ import {
 import { statusTone } from '../../features/inventory/utils'
 
 /**
- * Stock home (`1:2115` + `1:2175`). When filter-sheet options are applied the page switches to
- * the filtered-list view (`1:5149`). All filter state lives in the URL search params.
+ * Stock home (`1:2115` + `1:2175`). When filter-sheet options or a stat-card quick filter are
+ * applied the page switches to the filtered-list view (`1:5149`). All filter state lives in the
+ * URL search params.
  */
 export default function StockLandingPage() {
   const [params, setParams] = useSearchParams()
@@ -40,10 +43,15 @@ export default function StockLandingPage() {
   const updateFilters = (next: StockFilters, replace = false) =>
     setParams(toStockSearchParams(next), { replace })
 
+  // The input keeps its own draft; the URL `q` follows after a short debounce (QA M2).
+  const [query, setQuery] = useDebouncedSync(filters.q, (q) =>
+    setParams((current) => toStockSearchParams({ ...parseStockFilters(current), q }), { replace: true }),
+  )
+
   const search = (
     <SearchBar
-      value={filters.q}
-      onChange={(q) => updateFilters({ ...filters, q }, true)}
+      value={query}
+      onChange={setQuery}
       onFilterClick={() => setSheetOpen(true)}
       className="max-w-[319px]"
     />
@@ -54,7 +62,11 @@ export default function StockLandingPage() {
       {filtered ? (
         <FilteredHeader filters={filters} search={search} onClear={() => updateFilters(DEFAULT_STOCK_FILTERS)} />
       ) : (
-        <StockOverview search={search} />
+        <StockOverview
+          search={search}
+          status={filters.status}
+          onStatusChange={(status) => updateFilters({ ...filters, q: query, status })}
+        />
       )}
 
       <section aria-label="รายการอุปกรณ์" className="flex flex-col items-center px-6 pt-[17px] pb-6">
@@ -63,7 +75,7 @@ export default function StockLandingPage() {
 
       <StockFilterSheet
         open={sheetOpen}
-        value={filters}
+        value={{ ...filters, q: query }}
         onClose={() => setSheetOpen(false)}
         onApply={(next) => {
           updateFilters(next)
@@ -74,7 +86,13 @@ export default function StockLandingPage() {
   )
 }
 
-function StockOverview({ search }: { search: ReactNode }) {
+type StockOverviewProps = {
+  search: ReactNode
+  status: StockFilters['status']
+  onStatusChange: (status: StockFilters['status']) => void
+}
+
+function StockOverview({ search, status, onStatusChange }: StockOverviewProps) {
   const { data: staff } = useCurrentStaff()
   const summary = useInventorySummary()
 
@@ -105,11 +123,33 @@ function StockOverview({ search }: { search: ReactNode }) {
                 icon="andrsrxnBox"
                 iconClass="h-[27.7px] w-[25.5px]"
                 tone="brand"
-                selected
+                selected={status === null}
+                onClick={() => onStatusChange(null)}
               />
-              <StatCard value={summary.data.available} label="พร้อมใช้" icon="shareExport" tone="success" />
-              <StatCard value={summary.data.reservedOrBorrowed} label="ถูกยืม/จอง" icon="unavailable" tone="warning" />
-              <StatCard value={summary.data.damaged} label="ชำรุด" icon="warning" tone="danger" />
+              <StatCard
+                value={summary.data.available}
+                label="พร้อมใช้"
+                icon="shareExport"
+                tone="success"
+                selected={status === 'available'}
+                onClick={() => onStatusChange('available')}
+              />
+              <StatCard
+                value={summary.data.reservedOrBorrowed}
+                label={RESERVED_OR_BORROWED.label}
+                icon="unavailable"
+                tone="warning"
+                selected={status === RESERVED_OR_BORROWED.value}
+                onClick={() => onStatusChange(RESERVED_OR_BORROWED.value)}
+              />
+              <StatCard
+                value={summary.data.damaged}
+                label="ชำรุด"
+                icon="warning"
+                tone="danger"
+                selected={status === 'damaged'}
+                onClick={() => onStatusChange('damaged')}
+              />
             </section>
             {summary.data.outOfStockCount > 0 && (
               <AlertBanner
@@ -159,7 +199,7 @@ function FilteredHeader({ filters, search, onClear }: FilteredHeaderProps) {
         <ul aria-label="ตัวกรองที่ใช้อยู่" className="flex min-w-0 flex-1 flex-wrap gap-1.5">
           {filters.status && (
             <li>
-              <Chip selected tone={statusTone(filters.status)} label={label(STATUS_OPTIONS, filters.status) ?? ''} />
+              <Chip selected tone={statusTone(filters.status)} label={label(ALL_STATUS_OPTIONS, filters.status) ?? ''} />
             </li>
           )}
           {filters.type !== 'all' && (

@@ -1,4 +1,4 @@
-import { useId } from 'react'
+import { useId, useRef } from 'react'
 import { icons } from '../../assets/staff-icons'
 import { cn } from '../../utils/cn'
 import Icon from './Icon'
@@ -21,6 +21,7 @@ export default function SearchBar({
   className,
 }: SearchBarProps) {
   const inputId = useId()
+  const inputRef = useRef<HTMLInputElement>(null)
 
   return (
     <div
@@ -32,20 +33,28 @@ export default function SearchBar({
         {label}
       </label>
       {/*
-        The design uses 14 px text; iOS zooms on focus below 16 px. The input is set at 16 px
-        and scaled to 0.875 so it renders at 14 px without triggering the zoom.
+        Touch target (QA L3): the field is 33 px tall per Figma. This non-clipping wrapper expands
+        the hit area to 44 px (hit-area) and any tap on the pill outside the filter button focuses
+        the input.
       */}
-      <div className="relative h-full min-w-0 flex-1 overflow-hidden pl-[43px]">
-        <input
-          id={inputId}
-          type="search"
-          enterKeyHint="search"
-          autoComplete="off"
-          value={value}
-          onChange={(event) => onChange(event.target.value)}
-          placeholder={placeholder}
-          className="h-[37.7px] w-[114.3%] origin-top-left scale-[0.875] bg-transparent text-[16px] leading-[1.175] font-medium tracking-[-0.32px] text-text-primary outline-none placeholder:text-text-placeholder [&::-webkit-search-cancel-button]:hidden"
-        />
+      <div className="hit-area h-full min-w-0 flex-1" onClick={() => inputRef.current?.focus()}>
+        {/*
+          The design uses 14 px text; iOS zooms on focus below 16 px. The input is set at 16 px
+          and scaled to 0.875 so it renders at 14 px without triggering the zoom.
+        */}
+        <div className="relative h-full overflow-hidden pl-[43px]">
+          <input
+            ref={inputRef}
+            id={inputId}
+            type="search"
+            enterKeyHint="search"
+            autoComplete="off"
+            value={value}
+            onChange={(event) => onChange(event.target.value)}
+            placeholder={placeholder}
+            className="h-[37.7px] w-[114.3%] origin-top-left scale-[0.875] bg-transparent text-[16px] leading-[1.175] font-medium tracking-[-0.32px] text-text-primary outline-none placeholder:text-text-placeholder [&::-webkit-search-cancel-button]:hidden"
+          />
+        </div>
       </div>
       {onFilterClick && (
         <>

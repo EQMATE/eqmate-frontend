@@ -1,10 +1,12 @@
 // MOCK DATA (implementation-plan OQ-A). The first three items and the summary are copied from
 // Figma `1:2175`; the others exist only so search/filter/sort can be exercised.
+// Detail fields: DC-001 copies the trackable ticket `1:5423`, MEM-010 the pool ticket and lots
+// `1:5243`; detail fields of the other items are invented.
 // Replace with the real inventory endpoints when the backend contract exists.
 import micImage from './mock-images/mic.webp'
 import sandiskImage from './mock-images/sandisk.webp'
 import sonyImage from './mock-images/sony.webp'
-import type { EquipmentItem, InventorySummary } from './types'
+import type { EquipmentDetail, InventorySummary } from './types'
 
 export const mockInventorySummary: InventorySummary = {
   total: 120,
@@ -14,7 +16,8 @@ export const mockInventorySummary: InventorySummary = {
   outOfStockCount: 2,
 }
 
-export const mockEquipment: EquipmentItem[] = [
+/** Mutable in-memory store: the mock delete removes entries (see api.ts). */
+export const mockEquipment: EquipmentDetail[] = [
   {
     id: 'trk-dc-001',
     name: 'กล้อง Sony A7III',
@@ -30,6 +33,15 @@ export const mockEquipment: EquipmentItem[] = [
     damagedUnits: 0,
     borrowCount: 42,
     createdAt: '2026-08-01',
+    clubName: 'ชมรมถ่ายภาพ',
+    unitLabel: 'ชิ้น',
+    maxPerRequest: 1,
+    maxDays: 7,
+    sourceLabel: 'งบสโมสร 2568',
+    addedLabel: '15 เม.ย. 2568',
+    assetPrefix: 'CAM-',
+    openIssueCount: 0,
+    reservedRequestCount: 1,
   },
   {
     id: 'trk-act-261127-02',
@@ -47,6 +59,15 @@ export const mockEquipment: EquipmentItem[] = [
     nextAvailableLabel: '16 มี.ค.',
     borrowCount: 18,
     createdAt: '2026-11-27',
+    clubName: 'ชมรมถ่ายภาพ',
+    unitLabel: 'ชิ้น',
+    maxPerRequest: 2,
+    maxDays: 3,
+    sourceLabel: 'งบสโมสร 2569',
+    addedLabel: '27 พ.ย. 2569',
+    assetPrefix: 'MIC-',
+    openIssueCount: 0,
+    reservedRequestCount: 0,
   },
   {
     id: 'pool-mem-010',
@@ -63,6 +84,20 @@ export const mockEquipment: EquipmentItem[] = [
     damagedUnits: 0,
     borrowCount: 65,
     createdAt: '2026-05-10',
+    clubName: 'ชมรมถ่ายภาพ',
+    unitLabel: 'ตัว',
+    maxPerRequest: 10,
+    maxDays: 5,
+    sourceLabel: 'งบสโมสร 2568',
+    addedLabel: '5 ส.ค. 2568',
+    conditionLabel: 'ดี',
+    lots: [
+      { id: 'lot-a-2568', name: 'Lot A-2568', quantity: 12, receivedLabel: 'รับ 5 ส.ค. 2568 · งบสโมสร', priceLabel: '280 ตัว' },
+      { id: 'lot-b-2569', name: 'Lot B-2569', quantity: 8, receivedLabel: 'รับ 2 ก.พ. 2569 · บริจาค', priceLabel: null },
+      { id: 'lot-c-2569', name: 'Lot C-2569', quantity: 10, receivedLabel: 'รับ 12 มี.ค. 2569 · งบสโมสร', priceLabel: '350 ตัว' },
+    ],
+    openIssueCount: 0,
+    reservedRequestCount: 1,
   },
   {
     id: 'trk-lt-004',
@@ -78,6 +113,15 @@ export const mockEquipment: EquipmentItem[] = [
     damagedUnits: 1,
     borrowCount: 9,
     createdAt: '2026-10-02',
+    clubName: 'ชมรมถ่ายภาพ',
+    unitLabel: 'ชิ้น',
+    maxPerRequest: 2,
+    maxDays: 7,
+    sourceLabel: 'บริจาค',
+    addedLabel: '2 ต.ค. 2569',
+    assetPrefix: 'LT-',
+    openIssueCount: 0,
+    reservedRequestCount: 0,
   },
   {
     id: 'pool-fn-002',
@@ -94,5 +138,26 @@ export const mockEquipment: EquipmentItem[] = [
     nextAvailableLabel: '20 มี.ค.',
     borrowCount: 30,
     createdAt: '2026-03-15',
+    clubName: 'ชมรมถ่ายภาพ',
+    unitLabel: 'ตัว',
+    maxPerRequest: 20,
+    maxDays: 3,
+    sourceLabel: 'งบสโมสร 2569',
+    addedLabel: '15 มี.ค. 2569',
+    conditionLabel: 'ดี',
+    lots: [
+      { id: 'lot-fn-a', name: 'Lot A-2569', quantity: 20, receivedLabel: 'รับ 15 มี.ค. 2569 · งบสโมสร', priceLabel: null },
+      { id: 'lot-fn-b', name: 'Lot B-2569', quantity: 20, receivedLabel: 'รับ 1 เม.ย. 2569 · งบสโมสร', priceLabel: null },
+    ],
+    openIssueCount: 0,
+    reservedRequestCount: 2,
   },
 ]
+
+/** MOCK: removes an item from the in-memory store; returns false when it does not exist. */
+export function removeMockEquipment(id: string): boolean {
+  const index = mockEquipment.findIndex((item) => item.id === id)
+  if (index === -1) return false
+  mockEquipment.splice(index, 1)
+  return true
+}

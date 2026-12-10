@@ -5,6 +5,7 @@ import Chip from '../../../components/ui/Chip'
 import {
   CATEGORY_OPTIONS,
   DEFAULT_STOCK_FILTERS,
+  isStatusChipSelected,
   SORT_OPTIONS,
   STATUS_OPTIONS,
   TYPE_OPTIONS,
@@ -62,7 +63,7 @@ function FilterForm({ titleId, initial, onCancel, onApply }: FilterFormProps) {
             key={option.value}
             label={option.label}
             tone={statusTone(option.value)}
-            selected={draft.status === option.value}
+            selected={isStatusChipSelected(draft.status, option.value)}
             onClick={() => toggle('status', option.value)}
           />
         ))}

@@ -42,16 +42,21 @@ type StatCardProps = {
   label: string
   icon: IconName
   tone: StatTone
+  /** Quick filter state: selected style (`1:2188`) and `aria-pressed`. */
   selected?: boolean
   iconClass?: string
+  onClick: () => void
 }
 
-export function StatCard({ value, label, icon, tone, selected = false, iconClass = 'size-8' }: StatCardProps) {
+export function StatCard({ value, label, icon, tone, selected = false, iconClass = 'size-8', onClick }: StatCardProps) {
   const style = statTone[tone]
   return (
-    <div
+    <button
+      type="button"
+      aria-pressed={selected}
+      onClick={onClick}
       className={cn(
-        'flex h-[115px] w-[102px] shrink-0 snap-start flex-col rounded-lg border-2 border-white pt-[13px] pl-[7px] backdrop-blur-glass',
+        'flex h-[115px] w-[102px] shrink-0 snap-start flex-col rounded-lg border-2 border-white pt-[13px] pl-[7px] text-left backdrop-blur-glass focus-visible:outline-2 focus-visible:outline-brand-primary',
         selected ? 'bg-surface-glass-selected' : 'bg-surface-glass',
       )}
     >
@@ -67,6 +72,6 @@ export function StatCard({ value, label, icon, tone, selected = false, iconClass
       </span>
       <span className={cn('mt-1 text-stat-number', style.value)}>{value}</span>
       <span className={cn('text-micro whitespace-nowrap', style.label)}>{label}</span>
-    </div>
+    </button>
   )
 }

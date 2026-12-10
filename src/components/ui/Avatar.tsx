@@ -2,23 +2,34 @@ import { cn } from '../../utils/cn'
 
 type AvatarProps = {
   name: string
-  size?: 'lg' | 'sm'
+  /** lg: header (63, glass); sm: 38 px list/borrower (16/700); xs: 30 px endorser (13/700) `1:2393`. */
+  size?: 'lg' | 'sm' | 'xs'
+  /** Gradient for sm/xs: default `1:461`, brand `1:2347`, success `1:2393`. */
+  tone?: 'default' | 'brand' | 'success'
   className?: string
+}
+
+const toneClass = {
+  default: 'bg-(image:--gradient-avatar-sm)',
+  brand: 'bg-(image:--gradient-avatar-brand)',
+  success: 'bg-(image:--gradient-avatar-success)',
 }
 
 function initialOf(name: string) {
   return Array.from(name.trim())[0] ?? ''
 }
 
-export default function Avatar({ name, size = 'sm', className }: AvatarProps) {
+export default function Avatar({ name, size = 'sm', tone = 'default', className }: AvatarProps) {
   const initial = initialOf(name)
 
-  if (size === 'sm') {
+  if (size !== 'lg') {
     return (
       <span
         aria-hidden="true"
         className={cn(
-          'flex size-[38px] shrink-0 items-center justify-center rounded-full bg-(image:--gradient-avatar-sm) text-base font-bold text-text-on-brand',
+          'flex shrink-0 items-center justify-center rounded-full font-bold text-text-on-brand',
+          size === 'sm' ? 'size-[38px] text-base' : 'size-[30px] text-[13px]',
+          toneClass[tone],
           className,
         )}
       >

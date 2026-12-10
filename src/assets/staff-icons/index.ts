@@ -3,14 +3,23 @@
 // andrsrxn_box, export, warning-circle, FAB) are exported with 2 px hairline strokes at 200 px, so
 // they render as ~0.3 px lines at UI size; those use SVGs exported from the Figma nodes instead
 // (see the Phase 2.1 completion report). The original PNGs are kept untouched.
+// Round 2 exports (detail / review screens): alert, check, check-bold, close, edit, shield, trash,
+// trash-sm, x, x-bold (SVG from Figma `icon/*` nodes) and back-chevron (PNG: the Figma "Back" node
+// `1:5428` is a raster image fill, so it cannot be exported as a true SVG).
+import alert from './alert.svg'
 import andrsrxnBox from './andrsrxn-box.svg'
+import backChevron from './back-chevron.png'
 import bell from './bell.svg'
 import box from './box.svg'
 import boxSm from './box-sm.svg'
 import cal from './cal.svg'
 import chart from './chart.svg'
+import check from './check.svg'
+import checkBold from './check-bold.svg'
 import clear from './clear.svg'
 import clip from './clip.svg'
+import close from './close.svg'
+import edit from './edit.svg'
 import fabPlus from './fab-plus.svg'
 import history from './history.svg'
 import home from './home.png'
@@ -19,21 +28,32 @@ import plus from './plus.svg'
 import receive from './Recieve.png'
 import search from './search.svg'
 import shareExport from './share-export.svg'
+import shield from './shield.svg'
 import sliders from './sliders.png'
 import time from './time.png'
+import trash from './trash.svg'
+import trashSm from './trash-sm.svg'
 import unavailable from './iconamoon_unavailable.png'
 import warning from './ant-design_warning-twotone.png'
 import warningCircle from './warning-circle.svg'
+import x from './x.svg'
+import xBold from './x-bold.svg'
 
 export const icons = {
+  alert,
   andrsrxnBox,
+  backChevron,
   bell,
   box,
   boxSm,
   cal,
   chart,
+  check,
+  checkBold,
   clear,
   clip,
+  close,
+  edit,
   fabPlus,
   history,
   home,
@@ -42,11 +62,16 @@ export const icons = {
   receive,
   search,
   shareExport,
+  shield,
   sliders,
   time,
+  trash,
+  trashSm,
   unavailable,
   warning,
   warningCircle,
+  x,
+  xBold,
 } as const
 
 export type IconName = keyof typeof icons

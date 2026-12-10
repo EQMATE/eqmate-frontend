@@ -1,5 +1,5 @@
 import type { ChipTone } from '../../components/ui/Chip'
-import type { AvailabilityStatus, EquipmentItem } from './types'
+import type { AvailabilityStatus, EquipmentDetail, EquipmentItem } from './types'
 
 /** Detail route per tracking type (Figma: trackable → `1:5423`, pool → `1:5243`). */
 export function equipmentDetailPath(item: EquipmentItem): string {
@@ -11,4 +11,33 @@ export function statusTone(status: AvailabilityStatus): ChipTone {
   if (status === 'available') return 'success'
   if (status === 'out') return 'danger'
   return 'brand'
+}
+
+export type DeleteCheck = { ok: boolean; label: string }
+
+/**
+ * Delete-dialog checklist (`1:5675`). Only the passing borrow/issue lines and the failing
+ * reservation line are designed; the other wordings follow the same pattern.
+ */
+export function getDeleteChecks(item: EquipmentDetail): DeleteCheck[] {
+  const unit = item.unitLabel
+  return [
+    item.borrowedUnits === 0
+      ? { ok: true, label: 'ไม่มีรายการยืมที่ Active' }
+      : { ok: false, label: `มีรายการยืมที่ Active ${item.borrowedUnits} ${unit}` },
+    item.openIssueCount === 0
+      ? { ok: true, label: 'ไม่มีปัญหาที่ยังไม่ปิด' }
+      : { ok: false, label: `มีปัญหาที่ยังไม่ปิด ${item.openIssueCount} รายการ` },
+    item.reservedUnits === 0
+      ? { ok: true, label: 'ไม่มีคำขอที่จองไว้' }
+      : {
+          ok: false,
+          label: `มีคำขอที่จองไว้ ${item.reservedUnits} ${unit} (${item.reservedRequestCount} คำขอ)`,
+        },
+  ]
+}
+
+/** Whether the typed confirmation matches the item code (trimmed, case-insensitive). */
+export function matchesConfirmCode(typed: string, code: string): boolean {
+  return typed.trim().toUpperCase() === code.toUpperCase()
 }

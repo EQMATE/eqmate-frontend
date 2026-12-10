@@ -43,6 +43,17 @@
   --color-chip-danger-fg: #ef7b7b;
   --color-notify-dot: #ff5959;
 
+  /* Detail / review screens (1:5243, 1:5423, 1:2327, 1:2813): badge, stat and notice tints */
+  --color-status-success-deep: #3fae9e;
+  --color-status-success-tint: #e6f7f5;
+  --color-status-success-tint-strong: #d3f3ee;
+  --color-status-success-surface: #effaf8;
+  --color-status-warning-deep: #f29b38;
+  --color-status-warning-tint: #fff1de;
+  --color-status-danger-tint: #ffe9e9;
+  --color-brand-tint: #eeedfc;
+  --color-neutral-tint: #f0eff7;
+
   /* Dashboard overview card inner rings (flattened SVG strokes 1:441/445/449) */
   --color-ring-warning: #fef3e8;
   --color-ring-success: #e6f7f5;
@@ -62,6 +73,16 @@
   --color-divider-input: #6c63e04d;
   --color-progress-track: #ebebff;
   --color-overlay-scrim: #1717174d;
+  --color-overlay-dialog: #2b2a4a80;
+  --color-surface-card-strong: #ffffffbf;
+  --color-surface-stat: #f6f5ff;
+  --color-surface-stat-alt: #f5f4fe;
+  --color-surface-summary: #f3f1ff;
+  --color-surface-field: #f7f6ff;
+  --color-surface-stub: #f1efff;
+  --color-surface-stub-body: #ffffffe0;
+  --color-divider-dashed: #c9c5ee;
+  --color-text-on-brand-soft: #ffffffd9;
   --color-brand-primary-shadow: #6c63e04d;
 
   /* ---------- Typography scale (size / line-height / tracking / weight) ---------- */
@@ -74,6 +95,18 @@
   --text-sheet-title: 24px;
   --text-sheet-title--line-height: normal;
   --text-sheet-title--font-weight: 600;
+  --text-ticket-qty: 28px;
+  --text-ticket-qty--line-height: normal;
+  --text-ticket-qty--font-weight: 600;
+  --text-stat-lg: 26px;
+  --text-stat-lg--line-height: normal;
+  --text-stat-lg--font-weight: 600;
+  --text-stat-sm: 17px;
+  --text-stat-sm--line-height: normal;
+  --text-stat-sm--font-weight: 700;
+  --text-stepper: 15px;
+  --text-stepper--line-height: normal;
+  --text-stepper--font-weight: 700;
   --text-stat-number: 24px;
   --text-stat-number--line-height: normal;
   --text-stat-number--font-weight: 700;
@@ -123,6 +156,9 @@
   --radius-md: 12px;
   --radius-lg: 15px;
   --radius-xl: 16px;
+  --radius-stat: 14px;
+  --radius-ticket: 22px;
+  --radius-dialog: 24px;
   --radius-sheet: 26px;
   --radius-pill: 30px;
 
@@ -134,6 +170,8 @@
   --shadow-brand: 0 4px 10px #6c63e04d;
   --shadow-bell: 0 4px 12px #6c63e01f;
   --shadow-indicator: 0 0 8px #0000001a;
+  --shadow-dialog: 0 12px 30px #2b294a40;
+  --drop-shadow-ticket: 0 12px 13px #6c63e02e;
   --inset-shadow-glass: inset 0 10px 10px #ffffff26, inset 0 -10px 10px #cd93ff40;
   --inset-shadow-pill: inset 0 10px 10px #ffffff26;
 
@@ -156,6 +194,9 @@
   --gradient-banner-danger: linear-gradient(to right, #ff5959, #da7ff5);
   --gradient-avatar: linear-gradient(to bottom, #5a6be3, #cd93ff);
   --gradient-avatar-sm: linear-gradient(135deg, #cd93ff 0%, #5a6be3 100%);
+  --gradient-avatar-brand: linear-gradient(135deg, #6c63e0 0%, #8b85f0 100%);
+  --gradient-avatar-success: linear-gradient(135deg, #4ccdba 0%, #7fe0d1 100%);
+  --gradient-ticket: linear-gradient(to top, #000000, #c5c5c5);
   --gradient-card-tinted: linear-gradient(to bottom, #e1daf7bf, #d2ddfdbf);
   --gradient-overlay-image: linear-gradient(to top, #0000008c, #6666668c);
   --gradient-status-brand: linear-gradient(to bottom, #aba7f8, #4f46e5);
@@ -192,6 +233,54 @@
     position: absolute;
     inset: min(0px, calc((100% - 44px) / 2));
   }
+}
+
+/*
+ * Ticket shapes (`1:5441` Perforation, `1:5603` Lot Stub). Built in CSS instead of the exported
+ * fixed-width SVGs so the notches keep their geometry when the column is narrower than 340 px.
+ */
+@utility ticket-perforation {
+  mask-image:
+    radial-gradient(circle at 0 50%, transparent 13px, #000 13.5px),
+    radial-gradient(circle at 100% 50%, transparent 13px, #000 13.5px);
+  mask-composite: intersect;
+}
+
+@utility stub-notches {
+  mask-image:
+    radial-gradient(circle 8px at 84px 0, transparent 8px, #000 8.5px),
+    radial-gradient(circle 8px at 84px 100%, transparent 8px, #000 8.5px);
+  mask-composite: intersect;
+}
+
+/* 2 px round-cap dashes of the perforation line (6 px dash + caps, ~10.9 px period). */
+@utility dashes-x {
+  background-image: repeating-linear-gradient(
+    to right,
+    var(--color-divider-dashed) 0 8px,
+    transparent 8px 10.9px
+  );
+}
+
+/* 1.5 px butt dashes of the stub divider (3.67 px dash / gap). */
+@utility dashes-y {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    var(--color-divider-dashed) 0 3.67px,
+    transparent 3.67px 7.33px
+  );
+}
+
+/*
+ * Inputs designed at 12 px: iOS zooms on focus below 16 px, so the field is set at 16 px and
+ * scaled to 0.75 inside a clipping wrapper (same approach as SearchBar).
+ */
+@utility input-scale-75 {
+  font-size: 16px;
+  width: calc(100% / 0.75);
+  height: calc(100% / 0.75);
+  transform: scale(0.75);
+  transform-origin: top left;
 }
 
 @keyframes sheet-in {

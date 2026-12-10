@@ -25,6 +25,21 @@ export const STATUS_OPTIONS: Array<{ value: AvailabilityStatus; label: string }>
   { value: 'out', label: 'หมด' },
 ]
 
+/** The "ถูกยืม/จอง" stat card covers both 'reserved' and 'borrowed'. */
+export const RESERVED_OR_BORROWED: { value: AvailabilityStatus; label: string } = {
+  value: 'reserved-or-borrowed',
+  label: 'ถูกยืม/จอง',
+}
+
+/** Every status a URL may carry: the sheet options plus the combined stat-card one. */
+export const ALL_STATUS_OPTIONS = [...STATUS_OPTIONS, RESERVED_OR_BORROWED]
+
+/** Whether the sheet chip for `option` is highlighted when `status` is applied. */
+export function isStatusChipSelected(status: AvailabilityStatus | null, option: AvailabilityStatus): boolean {
+  if (status === 'reserved-or-borrowed') return option === 'reserved' || option === 'borrowed'
+  return status === option
+}
+
 export const TYPE_OPTIONS: Array<{ value: TrackingType | 'all'; label: string }> = [
   { value: 'all', label: 'ทั้งหมด' },
   { value: 'trackable', label: 'Trackable · ID รายชิ้น' },
@@ -53,7 +68,7 @@ function pick<T extends string>(value: string | null, options: Array<{ value: T 
 export function parseStockFilters(params: URLSearchParams): StockFilters {
   return {
     q: params.get('q') ?? '',
-    status: pick(params.get('status'), STATUS_OPTIONS),
+    status: pick(params.get('status'), ALL_STATUS_OPTIONS),
     type: pick(params.get('type'), TYPE_OPTIONS) ?? 'all',
     category: pick(params.get('category'), CATEGORY_OPTIONS),
     sort: pick(params.get('sort'), SORT_OPTIONS),
@@ -84,6 +99,8 @@ export function matchesStatus(item: EquipmentItem, status: AvailabilityStatus): 
       return item.reservedUnits > 0
     case 'borrowed':
       return item.borrowedUnits > 0
+    case 'reserved-or-borrowed':
+      return item.reservedUnits > 0 || item.borrowedUnits > 0
     case 'damaged':
       return item.damagedUnits > 0
     case 'out':
