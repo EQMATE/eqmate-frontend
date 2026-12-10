@@ -16,6 +16,8 @@ import ClubsPage from '../pages/member/ClubsPage'
 import ClubDetailPage from '../pages/member/ClubDetailPage'
 import NotificationsPage from '../pages/member/NotificationsPage'
 import ProfilePage from '../pages/member/ProfilePage'
+import StaffLayout from '../layouts/StaffLayout'
+import LandingPage from '../pages/staff/LandingPage'
 // import StaffLayout from '../layouts/StaffLayout'
 // import LandingPage from '../pages/staff/LandingPage'
 
@@ -42,11 +44,11 @@ export default function AppRoutes() {
         <Route path="profile" element={<ProfilePage />} />
       </Route>
       {/* Staff */}
-      {/* <Route element={<RequireRole allow={['STAFF']} />}>
-        <Route path="/staff" element={<StaffLayout />}>
-          <Route index element={<LandingPage />} />
-        </Route>
-      </Route> */}
+      <Route element={<RequireRole allow={['STAFF']} />}>
+        <Route path="/staff" element={<StaffLayout />} />
+        <Route index element={<LandingPage />} />
+      </Route>
+
       <Route path="*" element={
         <main className="mx-auto max-w-3xl p-6">
           <h1 className="text-2xl font-semibold">ไม่พบหน้าที่ต้องการ</h1>
