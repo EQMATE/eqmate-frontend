@@ -1,76 +1,76 @@
-import React, { useState } from 'react'
+import AlertBanner from '../../components/common/AlertBanner'
+import ModeToggle from '../../components/common/ModeToggle'
+import StaffHeader from '../../components/common/StaffHeader'
+import { OverviewStatCard } from '../../components/common/StatCard'
+import { ErrorState, LoadingState } from '../../components/common/States'
+import { useCurrentStaff } from '../../features/auth/api'
+import { useDashboardSummary } from '../../features/borrowing/api'
+import PickupCard from '../../features/borrowing/components/PickupCard'
+import ReturnQueueCard from '../../features/borrowing/components/ReturnQueueCard'
+import SectionHeader from '../../features/borrowing/components/SectionHeader'
 
+/** Staff Dashboard, borrow mode (Figma `1:236`). */
 export default function LandingPage() {
-  const [file, setFile] = useState(null);
-  const [result, setResult] = useState(null);
-  const [loading, setLoading] = useState(false);
-
-
-  const handleUpload = async () => {
-    if (!file) {
-      alert("Please select a file first");
-      return;
-    }
-
-    const formData = new FormData();
-    formData.append("file", file);
-
-    try {
-      setLoading(true);
-      setResult(null);
-
-      const response = await fetch("/api/v1/files", {
-        method: "POST",
-        body: formData,
-      });
-
-      // Read response as text first
-      const responseText = await response.text();
-
-      console.log("HTTP Status:", response.status);
-      console.log("Response Body:", responseText);
-
-      // Parse JSON only when possible
-      let data;
-
-      try {
-        data = JSON.parse(responseText);
-      } catch {
-        throw new Error(
-          `Backend returned non-JSON response (${response.status}): ${responseText}`
-        );
-      }
-
-      if (!response.ok) {
-        throw new Error(data.error || "Upload failed");
-      }
-
-      setResult(data);
-    } catch (error) {
-      console.error("Upload Error:", error);
-      setResult({ error: error.message });
-    } finally {
-      setLoading(false);
-    }
-  };
+  const { data: staff } = useCurrentStaff()
+  const dashboard = useDashboardSummary()
 
   return (
-    <div>
-      <h2>EQMate File Upload Test</h2>
-
-      <input
-        type="file"
-        accept="image/jpeg,image/png"
-        onChange={(e) => setFile(e.target.files?.[0] || null)}
+    <>
+      <StaffHeader
+        subtitle="ยินดีต้องรับเข้าสู่หน้าคำขอการยืม-คืน"
+        user={staff && { name: staff.name, role: staff.roleLabel, club: staff.clubName }}
+        hasUnreadNotifications={staff?.hasUnreadNotifications}
       />
+      <main className="flex flex-col items-center gap-[22px] px-6 pb-6">
+        <h1 className="sr-only">แดชบอร์ดเจ้าหน้าที่</h1>
+        <ModeToggle mode="borrow" />
 
-      <button onClick={handleUpload} disabled={!file || loading}>
-        {loading ? "Uploading..." : "Upload"}
-      </button>
+        {dashboard.isPending ? (
+          <LoadingState count={3} itemClassName="h-[96px] w-full" className="w-full max-w-content-w" />
+        ) : dashboard.isError ? (
+          <ErrorState onRetry={() => dashboard.refetch()} className="max-w-content-w" />
+        ) : (
+          <>
+            {dashboard.data.pendingApprovalCount > 0 && (
+              <AlertBanner
+                tone="info"
+                title={`รออนุมัติ ${dashboard.data.pendingApprovalCount} รายการ`}
+                subtitle={`มี ${dashboard.data.crossClubPendingCount} รายการ cross club รออยู่`}
+                action={{ label: 'ดูทั้งหมด', to: '/staff/requests' }}
+              />
+            )}
 
-      {result && (
-        <pre>{JSON.stringify(result, null, 2)}</pre>
-      )}
-    </div>
+            <div className="relative flex w-full flex-col items-center gap-[22px]">
+              {/* Faint panel behind the lower content (`1:237`). */}
+              <span
+                aria-hidden="true"
+                className="absolute -inset-x-[30px] top-[37px] -bottom-6 -z-10 rounded-lg bg-surface-panel"
+              />
+              <h2 className="w-full max-w-content-w text-caption leading-[15px] font-bold text-text-label">Overview ของวันนี้</h2>
+              <section
+                aria-label="ภาพรวมวันนี้"
+                className="-mx-6 -my-5 flex w-[calc(100%+48px)] snap-x snap-mandatory scroll-px-6 gap-2 overflow-x-auto px-6 py-5 scrollbar-none"
+              >
+                <OverviewStatCard value={dashboard.data.overview.inProgress} label="อยู่ระหว่างดำเนินการ" tone="warning" />
+                <OverviewStatCard value={dashboard.data.overview.pickedUp} label="มารับแล้ว" tone="success" />
+                <OverviewStatCard value={dashboard.data.overview.returned} label="คืนแล้ว" tone="neutral" />
+              </section>
+
+              <SectionHeader title="Pickup วันนี้" to="/staff/handovers" />
+              {dashboard.data.pickupsToday.map((pickup) => (
+                <PickupCard key={pickup.id} pickup={pickup} />
+              ))}
+
+              <SectionHeader title="คิวรอคืนวันนี้" to="/staff/returns" />
+              <div className="flex w-full flex-col items-center gap-[17px]">
+                {dashboard.data.returnsToday.map((item) => (
+                  <ReturnQueueCard key={item.id} item={item} />
+                ))}
+              </div>
+            </div>
+          </>
+        )}
+      </main>
+    </>
   )
 }

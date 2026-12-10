@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import tailwindcss from '@tailwindcss/vite'
@@ -11,13 +12,16 @@ export default defineConfig({
     VitePWA({ 
       registerType: 'autoUpdate',
       manifest: {
-        name: 'Equipment Borrowing System',
-        short_name: 'Equipment',
+        name: 'EQmate',
+        short_name: 'EQmate',
         description: 'Equipment Borrowing and Tracking System',
-        theme_color: '#ffffff',
-        background_color: '#ffffff',
+        theme_color: '#d2dbff',
+        background_color: '#d2dbff',
         display: 'standalone',
         start_url: '/',
+        // TODO(OQ-E): icon artwork not provided yet. public/icons/icon-192.png and
+        // icon-512.png (+ a maskable variant) do not exist, so the app is not installable
+        // until the user supplies the artwork. Do not invent placeholder icons.
         icons: [
           {
             src: '/icons/icon-192.png',
@@ -33,6 +37,10 @@ export default defineConfig({
       },
      })
   ],
+  test: {
+    environment: 'jsdom',
+    setupFiles: ['./src/test/setup.ts'],
+  },
   server: {
     host: "0.0.0.0",
     port: 5173,

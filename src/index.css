@@ -1,1 +1,213 @@
 @import "tailwindcss";
+
+/*
+ * Design tokens — docs/design-specification.md §2–§4, §7.
+ * Exact per-screen Figma values are kept as separate tokens (approved OQ-1).
+ * Components use these token classes only; no raw hex values in components.
+ */
+@theme {
+  /* ---------- Font ---------- */
+  --font-sans: "Montserrat", "Noto Sans Thai", sans-serif;
+
+  /* ---------- Colour: brand ---------- */
+  --color-brand-primary: #6c63e0;
+  --color-brand-primary-light: #8b85f0;
+  --color-brand-blue: #5a6be3;
+  --color-brand-indigo: #4f46e5;
+  --color-brand-lavender: #cd93ff;
+  --color-brand-orchid: #c584d3;
+  --color-brand-periwinkle: #d2dbff;
+  --color-brand-periwinkle-soft: #d2defe;
+  --color-nav-inactive: #808cee;
+
+  /* ---------- Colour: text ---------- */
+  --color-text-primary: #3b4f7d;
+  --color-text-secondary: #3b4f7dbf;
+  --color-text-label: #3b4f7d99;
+  --color-text-card-title: #4a4878;
+  --color-text-muted: #7b79a8;
+  --color-text-link-soft: #5a6be3bf;
+  --color-text-placeholder: #6c63e04d;
+  --color-text-on-brand: #ffffff;
+
+  /* ---------- Colour: status ---------- */
+  --color-status-success: #4ccdba;
+  --color-status-success-alt: #5abfb0;
+  --color-status-warning: #f0a05a;
+  --color-status-warning-label: #f4cc1a;
+  --color-status-danger: #f43f5e;
+  --color-status-danger-text: #ff5959;
+  --color-status-danger-soft: #ffd2d2;
+  --color-status-neutral: #9fa4d8;
+  --color-chip-danger-bg: #fef0f0;
+  --color-chip-danger-fg: #ef7b7b;
+  --color-notify-dot: #ff5959;
+
+  /* Dashboard overview card inner rings (flattened SVG strokes 1:441/445/449) */
+  --color-ring-warning: #fef3e8;
+  --color-ring-success: #e6f7f5;
+  --color-ring-neutral: #edf0f9;
+
+  /* ---------- Colour: surfaces and borders ---------- */
+  --color-surface-glass: #ffffff4d;
+  --color-surface-glass-selected: #ebebff;
+  --color-surface-toggle: #ffffffb3;
+  --color-surface-card: #ffffffd9;
+  --color-surface-bell: #ffffff99;
+  --color-surface-avatar-glass: #ffffff26;
+  --color-surface-banner-glass: #ffffff1a;
+  --color-surface-panel: #d2defe1a;
+  --color-surface-card-solid-border: #cdd1fa;
+  --color-border-chip: #d6d9fb;
+  --color-divider-input: #6c63e04d;
+  --color-progress-track: #ebebff;
+  --color-overlay-scrim: #1717174d;
+  --color-brand-primary-shadow: #6c63e04d;
+
+  /* ---------- Typography scale (size / line-height / tracking / weight) ---------- */
+  --text-display-stat: 80px;
+  --text-display-stat--line-height: 1;
+  --text-display-stat--font-weight: 600;
+  --text-page-title: 30px;
+  --text-page-title--line-height: normal;
+  --text-page-title--font-weight: 600;
+  --text-sheet-title: 24px;
+  --text-sheet-title--line-height: normal;
+  --text-sheet-title--font-weight: 600;
+  --text-stat-number: 24px;
+  --text-stat-number--line-height: normal;
+  --text-stat-number--font-weight: 700;
+  --text-title-user: 20px;
+  --text-title-user--line-height: normal;
+  --text-title-user--font-weight: 600;
+  --text-banner-title: 18px;
+  --text-banner-title--line-height: normal;
+  --text-banner-title--font-weight: 600;
+  --text-stat-label-lg: 15px;
+  --text-stat-label-lg--line-height: normal;
+  --text-stat-label-lg--font-weight: 600;
+  --text-nav-label: 14px;
+  --text-nav-label--line-height: 15px;
+  --text-nav-label--letter-spacing: -0.25px;
+  --text-body-strong: 14px;
+  --text-body-strong--line-height: normal;
+  --text-body-strong--font-weight: 700;
+  --text-body: 14px;
+  --text-body--line-height: normal;
+  --text-body--font-weight: 600;
+  --text-input: 14px;
+  --text-input--line-height: 1.175;
+  --text-input--letter-spacing: -0.28px;
+  --text-input--font-weight: 500;
+  --text-toggle-label: 13px;
+  --text-toggle-label--line-height: normal;
+  --text-toggle-label--font-weight: 700;
+  --text-card-title: 13px;
+  --text-card-title--line-height: normal;
+  --text-card-title--font-weight: 700;
+  --text-caption: 12px;
+  --text-caption--line-height: normal;
+  --text-caption--font-weight: 600;
+  --text-meta: 11px;
+  --text-meta--line-height: normal;
+  --text-meta--font-weight: 600;
+  --text-micro: 10px;
+  --text-micro--line-height: normal;
+  --text-micro--font-weight: 600;
+  --text-micro-xs: 9px;
+  --text-micro-xs--line-height: normal;
+  --text-micro-xs--font-weight: 600;
+
+  /* ---------- Radius ---------- */
+  --radius-sm: 10px;
+  --radius-md: 12px;
+  --radius-lg: 15px;
+  --radius-xl: 16px;
+  --radius-sheet: 26px;
+  --radius-pill: 30px;
+
+  /* ---------- Shadows ---------- */
+  --shadow-neu-banner: 10px 10px 20px #c2cceb, -10px -10px 16px #eaefff;
+  --shadow-neu-card: 10px 10px 20px #bfcae4, -10px -10px 20px #ebebff;
+  --shadow-neu-icon: -8px -8px 18px #ebebff, 8px 8px 18px #bfcae4;
+  --shadow-card-soft: 1px 5px 10px #bfcae4;
+  --shadow-brand: 0 4px 10px #6c63e04d;
+  --shadow-bell: 0 4px 12px #6c63e01f;
+  --shadow-indicator: 0 0 8px #0000001a;
+  --inset-shadow-glass: inset 0 10px 10px #ffffff26, inset 0 -10px 10px #cd93ff40;
+  --inset-shadow-pill: inset 0 10px 10px #ffffff26;
+
+  /* ---------- Blur ---------- */
+  --blur-glass: 2px;
+  --blur-pill: 10px;
+  --blur-avatar: 12.5px;
+
+  /* ---------- Spacing / sizes ---------- */
+  --spacing-nav-h: 96px;
+  --spacing-content-w: 321px;
+  --spacing-toggle-w: 340px;
+  --spacing-column: 430px;
+}
+
+/* Gradients are not a Tailwind theme namespace (spec §7): use bg-(image:--gradient-*). */
+:root {
+  --gradient-brand: linear-gradient(to right, #6c63e0, #8b85f0);
+  --gradient-banner-info: linear-gradient(111.71deg, #5a6be3 6.4951%, #cd93ff 96.005%);
+  --gradient-banner-danger: linear-gradient(to right, #ff5959, #da7ff5);
+  --gradient-avatar: linear-gradient(to bottom, #5a6be3, #cd93ff);
+  --gradient-avatar-sm: linear-gradient(135deg, #cd93ff 0%, #5a6be3 100%);
+  --gradient-card-tinted: linear-gradient(to bottom, #e1daf7bf, #d2ddfdbf);
+  --gradient-overlay-image: linear-gradient(to top, #0000008c, #6666668c);
+  --gradient-status-brand: linear-gradient(to bottom, #aba7f8, #4f46e5);
+  --gradient-status-success: linear-gradient(to bottom, #9cf2e5, #4ccdba);
+  --gradient-status-warning: linear-gradient(to bottom, #f4cc1a, #f0a05a);
+  --gradient-status-danger: linear-gradient(to bottom, #ff5959, #f43f5e);
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    @apply font-sans text-text-primary antialiased;
+    /* Fallback colour while the background image loads (bottom tone of Bg1). */
+    background-color: var(--color-brand-periwinkle);
+  }
+}
+
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Expands the touch target to >= 44 px without changing the visual size (spec §5.5). */
+@utility hit-area {
+  position: relative;
+  &::before {
+    content: "";
+    position: absolute;
+    inset: min(0px, calc((100% - 44px) / 2));
+  }
+}
+
+@keyframes sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}

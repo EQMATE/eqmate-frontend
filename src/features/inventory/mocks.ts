@@ -1,0 +1,98 @@
+// MOCK DATA (implementation-plan OQ-A). The first three items and the summary are copied from
+// Figma `1:2175`; the others exist only so search/filter/sort can be exercised.
+// Replace with the real inventory endpoints when the backend contract exists.
+import micImage from './mock-images/mic.webp'
+import sandiskImage from './mock-images/sandisk.webp'
+import sonyImage from './mock-images/sony.webp'
+import type { EquipmentItem, InventorySummary } from './types'
+
+export const mockInventorySummary: InventorySummary = {
+  total: 120,
+  available: 85,
+  reservedOrBorrowed: 30,
+  damaged: 5,
+  outOfStockCount: 2,
+}
+
+export const mockEquipment: EquipmentItem[] = [
+  {
+    id: 'trk-dc-001',
+    name: 'กล้อง Sony A7III',
+    code: 'DC-001',
+    trackingType: 'trackable',
+    category: 'camera',
+    imageUrl: sonyImage,
+    quantity: 5,
+    totalUnits: 5,
+    availableUnits: 2,
+    reservedUnits: 1,
+    borrowedUnits: 2,
+    damagedUnits: 0,
+    borrowCount: 42,
+    createdAt: '2026-08-01',
+  },
+  {
+    id: 'trk-act-261127-02',
+    name: 'สัมภาษณ์นักศึกษา',
+    code: 'ACT-261127-02',
+    trackingType: 'trackable',
+    category: 'audio',
+    imageUrl: micImage,
+    quantity: 2,
+    totalUnits: 2,
+    availableUnits: 0,
+    reservedUnits: 0,
+    borrowedUnits: 2,
+    damagedUnits: 0,
+    nextAvailableLabel: '16 มี.ค.',
+    borrowCount: 18,
+    createdAt: '2026-11-27',
+  },
+  {
+    id: 'pool-mem-010',
+    name: 'SanDisk Extreme PRO 64GB',
+    code: 'MEM-010',
+    trackingType: 'pool',
+    category: 'other',
+    imageUrl: sandiskImage,
+    quantity: 3,
+    totalUnits: 30,
+    availableUnits: 25,
+    reservedUnits: 2,
+    borrowedUnits: 3,
+    damagedUnits: 0,
+    borrowCount: 65,
+    createdAt: '2026-05-10',
+  },
+  {
+    id: 'trk-lt-004',
+    name: 'ไฟ LED Godox SL60W',
+    code: 'LT-004',
+    trackingType: 'trackable',
+    category: 'light',
+    quantity: 4,
+    totalUnits: 4,
+    availableUnits: 3,
+    reservedUnits: 0,
+    borrowedUnits: 0,
+    damagedUnits: 1,
+    borrowCount: 9,
+    createdAt: '2026-10-02',
+  },
+  {
+    id: 'pool-fn-002',
+    name: 'เก้าอี้พับ',
+    code: 'FN-002',
+    trackingType: 'pool',
+    category: 'furniture',
+    quantity: 2,
+    totalUnits: 40,
+    availableUnits: 0,
+    reservedUnits: 40,
+    borrowedUnits: 0,
+    damagedUnits: 0,
+    nextAvailableLabel: '20 มี.ค.',
+    borrowCount: 30,
+    createdAt: '2026-03-15',
+  },
+]
