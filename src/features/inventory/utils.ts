@@ -37,6 +37,11 @@ export function getDeleteChecks(item: EquipmentDetail): DeleteCheck[] {
   ]
 }
 
+/** Lot price chip text: "1,280 บาท" (th-TH grouping) or "ไม่มีราคา" when no price is recorded. */
+export function formatLotPrice(unitPrice: number | null): string {
+  return unitPrice === null ? 'ไม่มีราคา' : `${unitPrice.toLocaleString('th-TH')} บาท`
+}
+
 /** Whether the typed confirmation matches the item code (trimmed, case-insensitive). */
 export function matchesConfirmCode(typed: string, code: string): boolean {
   return typed.trim().toUpperCase() === code.toUpperCase()

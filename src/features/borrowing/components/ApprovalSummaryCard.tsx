@@ -2,7 +2,6 @@ import Badge from '../../../components/ui/Badge'
 import { cn } from '../../../utils/cn'
 import type { ApprovalTotals } from '../approval'
 
-/** "สรุปการอนุมัติ": partial (`1:2468`) or full (`1:2965`), derived from the chosen quantities. */
 export default function ApprovalSummaryCard({ totals }: { totals: ApprovalTotals }) {
   return (
     <section

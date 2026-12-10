@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { mockDelay } from '../../services/mockDelay'
+import { dashboardAfterHandovers } from './handover'
+import { mockHandovers } from './handoverMocks'
 import { mockDashboard, mockRequests } from './mocks'
 import type { ApprovePayload, BorrowRequest, BorrowRequestStatus, RejectPayload } from './types'
 
@@ -12,7 +14,7 @@ export const borrowingKeys = {
 export function useDashboardSummary() {
   return useQuery({
     queryKey: borrowingKeys.dashboard,
-    queryFn: () => mockDelay(mockDashboard),
+    queryFn: () => mockDelay(dashboardAfterHandovers(mockDashboard, mockHandovers)),
   })
 }
 

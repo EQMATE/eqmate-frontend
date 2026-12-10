@@ -1,5 +1,6 @@
 import Badge from '../../../components/ui/Badge'
 import type { PoolLot } from '../types'
+import { formatLotPrice } from '../utils'
 
 /** Pool lot ticket stub (`1:5319`): 68 px tall, 84 px tinted stub with notches, dashed divider. */
 export default function LotStub({ lot, unitLabel }: { lot: PoolLot; unitLabel: string }) {
@@ -15,8 +16,8 @@ export default function LotStub({ lot, unitLabel }: { lot: PoolLot; unitLabel: s
           <p className="truncate text-card-title text-text-card-title">{lot.name}</p>
           <p className="truncate text-micro font-normal text-text-muted">{lot.receivedLabel}</p>
         </div>
-        <Badge tone={lot.priceLabel ? 'brand' : 'neutral'} className="mt-3.5 mr-[23px] self-start">
-          {lot.priceLabel ?? 'ไม่มีราคา'}
+        <Badge tone={lot.unitPrice === null ? 'neutral' : 'brand'} className="mt-3.5 mr-[23px] self-start">
+          {formatLotPrice(lot.unitPrice)}
         </Badge>
       </div>
     </li>

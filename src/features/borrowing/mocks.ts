@@ -4,6 +4,7 @@
 // - req-2 copies Figma "Check & Approve" `1:2327` (ส้มโอ, REQ-0142).
 // - req-4 copies Figma "All Available" `1:2813` (ลำไย, REQ-0145); it is not linked from the Dashboard.
 // - req-1 and req-3 are invented all-available requests for the other Dashboard pickups.
+// The Canon camera is DC-003: DC-001 is the Sony A7III of the stock screens (features/inventory).
 // The Dashboard summary is copied from Figma Dashboard `1:236`; its pickup items are derived from
 // the requests so the Dashboard card and the review page always agree (req-2 therefore shows
 // "x3" instead of the Dashboard frame's "x2").
@@ -39,7 +40,7 @@ export const mockRequests: BorrowRequest[] = [
       rules: [canonPolicy.rules[0], canonPolicy.rules[1], { label: 'จำนวน 5 ชิ้น/คำขอ', limit: 'สูงสุด 10 ชิ้น' }, canonPolicy.rules[3]],
     },
     items: [
-      { id: 'dc-001', name: 'กล้อง DSLR Canon EOS', code: 'DC-001', trackingType: 'trackable', requestedQuantity: 2, availableQuantity: 3, reservedQuantity: 1, damagedQuantity: 1 },
+      { id: 'dc-003', name: 'กล้อง DSLR Canon EOS', code: 'DC-003', trackingType: 'trackable', requestedQuantity: 2, availableQuantity: 3, reservedQuantity: 1, damagedQuantity: 1 },
       { id: 'dc-002', name: 'ขาตั้งกล้อง', code: 'DC-002', trackingType: 'pool', requestedQuantity: 1, availableQuantity: 4, reservedQuantity: 1, damagedQuantity: 0 },
       { id: 'au-003', name: 'ไมโครโฟนไร้สาย', code: 'AU-003', trackingType: 'trackable', requestedQuantity: 2, availableQuantity: 2, reservedQuantity: 0, damagedQuantity: 0 },
     ],
@@ -67,7 +68,7 @@ export const mockRequests: BorrowRequest[] = [
       endorser: { name: 'อรวี ใจงาม', roleLabel: 'ผู้รับรอง · Group Admin ชมรมดนตรี', statusLabel: 'รับรองแล้ว' },
     },
     items: [
-      { id: 'dc-001', name: 'กล้อง DSLR Canon EOS', code: 'DC-001', trackingType: 'trackable', requestedQuantity: 3, availableQuantity: 2, reservedQuantity: 5, damagedQuantity: 1 },
+      { id: 'dc-003', name: 'กล้อง DSLR Canon EOS', code: 'DC-003', trackingType: 'trackable', requestedQuantity: 3, availableQuantity: 2, reservedQuantity: 5, damagedQuantity: 1 },
       { id: 'dc-002', name: 'ขาตั้งกล้อง Manfrotto', code: 'DC-002', trackingType: 'pool', requestedQuantity: 2, availableQuantity: 6, reservedQuantity: 1, damagedQuantity: 0 },
     ],
   },
@@ -89,7 +90,7 @@ export const mockRequests: BorrowRequest[] = [
       rules: [canonPolicy.rules[0], { label: 'ระยะยืม 1 วัน', limit: 'สูงสุด 7 วัน' }, { label: 'จำนวน 2 ชิ้น/คำขอ', limit: 'สูงสุด 10 ชิ้น' }, canonPolicy.rules[3]],
     },
     items: [
-      { id: 'dc-001', name: 'กล้อง DSLR Canon EOS', code: 'DC-001', trackingType: 'trackable', requestedQuantity: 2, availableQuantity: 2, reservedQuantity: 3, damagedQuantity: 1 },
+      { id: 'dc-003', name: 'กล้อง DSLR Canon EOS', code: 'DC-003', trackingType: 'trackable', requestedQuantity: 2, availableQuantity: 2, reservedQuantity: 3, damagedQuantity: 1 },
     ],
   },
   {
@@ -107,7 +108,7 @@ export const mockRequests: BorrowRequest[] = [
     periodLabel: '18–20 มี.ค.',
     policy: canonPolicy,
     items: [
-      { id: 'dc-001', name: 'กล้อง DSLR Canon EOS', code: 'DC-001', trackingType: 'trackable', requestedQuantity: 2, availableQuantity: 6, reservedQuantity: 3, damagedQuantity: 1 },
+      { id: 'dc-003', name: 'กล้อง DSLR Canon EOS', code: 'DC-003', trackingType: 'trackable', requestedQuantity: 2, availableQuantity: 6, reservedQuantity: 3, damagedQuantity: 1 },
       { id: 'dc-002', name: 'ขาตั้งกล้อง Manfrotto', code: 'DC-002', trackingType: 'pool', requestedQuantity: 2, availableQuantity: 6, reservedQuantity: 1, damagedQuantity: 0 },
     ],
   },

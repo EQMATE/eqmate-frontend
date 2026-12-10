@@ -12,6 +12,7 @@ type BackHeaderProps = {
 /**
  * "ย้อนกลับ" link + page title (`1:5427`/`1:5431`, `1:2331`/`1:2335`). Back uses browser history and
  * falls back to the parent route on the first in-app entry (implementation-plan §6).
+ * Same centred 390 px box as the page content, so both share one left edge on wider screens.
  */
 export default function BackHeader({ title, fallback, subtitle }: BackHeaderProps) {
   const navigate = useNavigate()
@@ -20,7 +21,7 @@ export default function BackHeader({ title, fallback, subtitle }: BackHeaderProp
   const hasHistory = location.key !== 'default'
 
   return (
-    <header className="px-[25px] pt-[calc(env(safe-area-inset-top)+26px)]">
+    <header className="mx-auto w-full max-w-[390px] px-[25px] pt-[calc(env(safe-area-inset-top)+26px)]">
       <button
         type="button"
         onClick={() => (hasHistory ? navigate(-1) : navigate(fallback, { replace: true }))}

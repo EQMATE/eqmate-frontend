@@ -1,10 +1,16 @@
-import { useId, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import BottomSheet from '../../../components/ui/BottomSheet'
 import Button from '../../../components/ui/Button'
 import Chip from '../../../components/ui/Chip'
 import Icon from '../../../components/ui/Icon'
 import { cn } from '../../../utils/cn'
-import { REJECT_REASONS, validateReject } from '../approval'
+import {
+  getRejectReasonSuggestions,
+  REJECT_OTHER,
+  toggleRejectSuggestion,
+  validateReject,
+  type RejectDraft,
+} from '../approval'
 import type { RejectPayload } from '../types'
 
 type RejectRequestSheetProps = {
@@ -18,7 +24,10 @@ type RejectRequestSheetProps = {
   disabled?: boolean
 }
 
-/** "ปฏิเสธคำขอ" bottom sheet (`1:2580`): reason chips + required details. */
+/**
+ * "ปฏิเสธคำขอ" bottom sheet (`1:2580`): suggested-reason chips + required details. A chip fills the
+ * details text (see `toggleRejectSuggestion`), which the user can then edit.
+ */
 export default function RejectRequestSheet({ open, onClose, ...formProps }: RejectRequestSheetProps) {
   const titleId = useId()
   return (
@@ -38,8 +47,10 @@ function RejectForm({ titleId, summary, onCancel, onSubmit, submitting, error, d
   const detailsId = useId()
   const errorId = useId()
   const reasonsId = useId()
-  const [reason, setReason] = useState<string | null>(null)
-  const [details, setDetails] = useState('')
+  const detailsRef = useRef<HTMLTextAreaElement>(null)
+  const suggestions = getRejectReasonSuggestions()
+  const [draft, setDraft] = useState<RejectDraft>({ reason: null, details: '' })
+  const { reason, details } = draft
   const [touched, setTouched] = useState(false)
   const errors = validateReject({ reason, details })
   const showError = touched && errors.details
@@ -74,12 +85,16 @@ function RejectForm({ titleId, summary, onCancel, onSubmit, submitting, error, d
         เลือกเหตุผล
       </p>
       <div role="group" aria-labelledby={reasonsId} className="flex flex-wrap gap-2">
-        {REJECT_REASONS.map((option) => (
+        {suggestions.map((option) => (
           <Chip
             key={option}
             label={option}
             selected={reason === option}
-            onClick={() => setReason((current) => (current === option ? null : option))}
+            onClick={() => {
+              setDraft((current) => toggleRejectSuggestion(current, option))
+              // "อื่น ๆ" means the user types the reason (focus within the tap, so the keyboard opens).
+              if (option === REJECT_OTHER && reason !== option) detailsRef.current?.focus()
+            }}
           />
         ))}
       </div>
@@ -96,8 +111,9 @@ function RejectForm({ titleId, summary, onCancel, onSubmit, submitting, error, d
       >
         <textarea
           id={detailsId}
+          ref={detailsRef}
           value={details}
-          onChange={(event) => setDetails(event.target.value)}
+          onChange={(event) => setDraft((current) => ({ ...current, details: event.target.value }))}
           onBlur={() => setTouched(true)}
           required
           aria-invalid={showError ? true : undefined}

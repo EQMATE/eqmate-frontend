@@ -1,4 +1,5 @@
 import Badge from '../../../components/ui/Badge'
+import Icon from '../../../components/ui/Icon'
 import type { EquipmentDetail } from '../types'
 
 /**
@@ -22,12 +23,20 @@ export default function EquipmentTicket({ item }: { item: EquipmentDetail }) {
   return (
     <section aria-label="ข้อมูลอุปกรณ์" className="flex w-full flex-col drop-shadow-ticket">
       <div className="relative flex flex-col gap-2.5 overflow-hidden rounded-t-ticket bg-(image:--gradient-ticket) p-5">
-        {item.imageUrl && (
+        {item.imageUrl ? (
           <img
             src={item.imageUrl}
             alt=""
             className="pointer-events-none absolute inset-0 size-full object-cover opacity-20"
           />
+        ) : (
+          // No photo: decorative box icon centred in the hero at the photo's 20 % opacity.
+          <span
+            data-testid="equipment-photo-placeholder"
+            className="pointer-events-none absolute inset-0 flex items-center justify-center opacity-20"
+          >
+            <Icon name="box" className="size-24 text-text-on-brand" />
+          </span>
         )}
         <p className="relative text-micro font-bold tracking-[2px] text-text-on-brand">EQUIPMENT PASS</p>
         <div className="relative flex flex-col items-start gap-1">

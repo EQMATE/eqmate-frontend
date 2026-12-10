@@ -85,6 +85,15 @@
   --color-text-on-brand-soft: #ffffffd9;
   --color-brand-primary-shadow: #6c63e04d;
 
+  /* Handover screens (`1:949`, `1:1087`, `1:1206`, `1:3569`, `1:3679`) */
+  --color-date-badge: #938dff59;
+  --color-date-count: #584eff99;
+  --color-noshow-banner: #f8cad1;
+  --color-noshow-banner-text: #ff0000;
+  --color-overdue-surface: #fff1f1;
+  --color-timeline-pending: #c9c7e0;
+  --color-photo-placeholder: #dcd8fa;
+
   /* ---------- Typography scale (size / line-height / tracking / weight) ---------- */
   --text-display-stat: 80px;
   --text-display-stat--line-height: 1;
@@ -95,6 +104,9 @@
   --text-sheet-title: 24px;
   --text-sheet-title--line-height: normal;
   --text-sheet-title--font-weight: 600;
+  --text-headline: 22px;
+  --text-headline--line-height: normal;
+  --text-headline--font-weight: 600;
   --text-ticket-qty: 28px;
   --text-ticket-qty--line-height: normal;
   --text-ticket-qty--font-weight: 600;
@@ -190,6 +202,7 @@
 /* Gradients are not a Tailwind theme namespace (spec §7): use bg-(image:--gradient-*). */
 :root {
   --gradient-brand: linear-gradient(to right, #6c63e0, #8b85f0);
+  --gradient-receipt: linear-gradient(to right, #6c63e0, #9c8cf5);
   --gradient-banner-info: linear-gradient(111.71deg, #5a6be3 6.4951%, #cd93ff 96.005%);
   --gradient-banner-danger: linear-gradient(to right, #ff5959, #da7ff5);
   --gradient-avatar: linear-gradient(to bottom, #5a6be3, #cd93ff);

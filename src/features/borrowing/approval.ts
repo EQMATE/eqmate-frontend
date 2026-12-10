@@ -23,11 +23,39 @@ export function validateReject(payload: RejectPayload): { details?: string } {
   return payload.details.trim() ? {} : { details: 'กรุณาระบุรายละเอียดเหตุผลที่ปฏิเสธ' }
 }
 
-export const REJECT_REASONS = [
-  'อุปกรณ์ไม่ว่างในช่วงเวลา',
-  'เกินจำนวนที่กำหนด',
-  'ไม่มีสิทธิ์ยืมข้ามชมรม',
-  'ข้อมูลกิจกรรมไม่ครบ',
-  'มีรายการค้างคืน',
-  'อื่น ๆ',
-] as const
+/** "Other": a free-text reason, so its label is never written into the details. */
+export const REJECT_OTHER = 'อื่น ๆ'
+
+/**
+ * Suggested reject reasons shown as chips in the reject sheet. Static for now; later these will
+ * come from the AI suggestion API (keep callers going through this function).
+ */
+export function getRejectReasonSuggestions(): readonly string[] {
+  return [
+    'อุปกรณ์ไม่ว่างในช่วงเวลา',
+    'เกินจำนวนที่กำหนด',
+    'ไม่มีสิทธิ์ยืมข้ามชมรม',
+    'ข้อมูลกิจกรรมไม่ครบ',
+    'มีรายการค้างคืน',
+    REJECT_OTHER,
+  ]
+}
+
+export type RejectDraft = { reason: string | null; details: string }
+
+/**
+ * Tapping a suggestion chip fills the details text so it need not be typed:
+ * - selecting replaces the text when it is empty or still exactly the previous chip's text,
+ *   otherwise (the user wrote their own text) appends the suggestion on a new line;
+ * - tapping the selected chip deselects it and clears the text only if it is still exactly that chip's text;
+ * - `REJECT_OTHER` adds nothing: it only clears an untouched suggestion, and keeps anything the user wrote.
+ */
+export function toggleRejectSuggestion(draft: RejectDraft, suggestion: string): RejectDraft {
+  if (draft.reason === suggestion) {
+    const filled = suggestion !== REJECT_OTHER && draft.details === suggestion
+    return { reason: null, details: filled ? '' : draft.details }
+  }
+  const untouched = draft.details.trim() === '' || (draft.reason !== REJECT_OTHER && draft.details === draft.reason)
+  if (suggestion === REJECT_OTHER) return { reason: suggestion, details: untouched ? '' : draft.details }
+  return { reason: suggestion, details: untouched ? suggestion : `${draft.details.trimEnd()}\n${suggestion}` }
+}

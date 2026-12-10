@@ -6,7 +6,18 @@
 // Round 2 exports (detail / review screens): alert, check, check-bold, close, edit, shield, trash,
 // trash-sm, x, x-bold (SVG from Figma `icon/*` nodes) and back-chevron (PNG: the Figma "Back" node
 // `1:5428` is a raster image fill, so it cannot be exported as a true SVG).
+// Handover exports (Phase 2.6): SVGs from `1:1087`, `1:1206`, `1:3452`, `1:3569`, `1:3679`, `1:6285`.
 import alert from './alert.svg'
+import alertThin from './alert-thin.svg'
+import arrowRight from './arrow-right.svg'
+import calendarTime from './calendar-time.svg'
+import camera from './camera.svg'
+import circleAlert from './circle-alert.svg'
+import circleCheck from './circle-check.svg'
+import clock from './clock.svg'
+import layers from './layers.svg'
+import mail from './mail.svg'
+import tag from './tag.svg'
 import andrsrxnBox from './andrsrxn-box.svg'
 import backChevron from './back-chevron.png'
 import bell from './bell.svg'
@@ -41,6 +52,16 @@ import xBold from './x-bold.svg'
 
 export const icons = {
   alert,
+  alertThin,
+  arrowRight,
+  calendarTime,
+  camera,
+  circleAlert,
+  circleCheck,
+  clock,
+  layers,
+  mail,
+  tag,
   andrsrxnBox,
   backChevron,
   bell,

@@ -2,8 +2,9 @@ import { cn } from '../../utils/cn'
 
 type AvatarProps = {
   name: string
-  /** lg: header (63, glass); sm: 38 px list/borrower (16/700); xs: 30 px endorser (13/700) `1:2393`. */
-  size?: 'lg' | 'sm' | 'xs'
+  /** lg: header (63, glass); sm: 38 px list/borrower (16/700); xs: 30 px endorser (13/700) `1:2393`;
+   * md: 34 px signer (14/700) `1:3594`. */
+  size?: 'lg' | 'md' | 'sm' | 'xs'
   /** Gradient for sm/xs: default `1:461`, brand `1:2347`, success `1:2393`. */
   tone?: 'default' | 'brand' | 'success'
   className?: string
@@ -13,6 +14,12 @@ const toneClass = {
   default: 'bg-(image:--gradient-avatar-sm)',
   brand: 'bg-(image:--gradient-avatar-brand)',
   success: 'bg-(image:--gradient-avatar-success)',
+}
+
+const sizeClass = {
+  md: 'size-[34px] text-sm',
+  sm: 'size-[38px] text-base',
+  xs: 'size-[30px] text-[13px]',
 }
 
 function initialOf(name: string) {
@@ -28,7 +35,7 @@ export default function Avatar({ name, size = 'sm', tone = 'default', className 
         aria-hidden="true"
         className={cn(
           'flex shrink-0 items-center justify-center rounded-full font-bold text-text-on-brand',
-          size === 'sm' ? 'size-[38px] text-base' : 'size-[30px] text-[13px]',
+          sizeClass[size],
           toneClass[tone],
           className,
         )}

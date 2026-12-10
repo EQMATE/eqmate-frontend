@@ -21,7 +21,7 @@ export const STATUS_OPTIONS: Array<{ value: AvailabilityStatus; label: string }>
   { value: 'available', label: 'พร้อมใช้' },
   { value: 'reserved', label: 'จองไว้' },
   { value: 'borrowed', label: 'ถูกยืม' },
-  { value: 'damaged', label: 'ชำรุด/ซ่อม' },
+  { value: 'damaged', label: 'ชำรุด' },
   { value: 'out', label: 'หมด' },
 ]
 

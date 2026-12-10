@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import AlertBanner from '../../components/common/AlertBanner'
 import ModeToggle from '../../components/common/ModeToggle'
 import StaffHeader from '../../components/common/StaffHeader'
@@ -17,7 +17,6 @@ import StockFilterSheet from '../../features/inventory/components/StockFilterShe
 import {
   applyStockFilters,
   CATEGORY_OPTIONS,
-  DEFAULT_STOCK_FILTERS,
   ALL_STATUS_OPTIONS,
   hasSheetFilters,
   parseStockFilters,
@@ -33,20 +32,43 @@ import { statusTone } from '../../features/inventory/utils'
  * Stock home (`1:2115` + `1:2175`). When filter-sheet options or a stat-card quick filter are
  * applied the page switches to the filtered-list view (`1:5149`). All filter state lives in the
  * URL search params.
+ *
+ * History: entering the filtered view from the stock home pushes one entry marked
+ * `{ fromStockHome: true }`; every later change replaces it (keeping the mark). Leaving the
+ * filtered view (ล้างตัวกรอง) goes back to that home entry, so browser Back then leaves the stock
+ * page. Without the mark (deep link / reload into a filtered URL) the params are cleared in place.
  */
 export default function StockLandingPage() {
   const [params, setParams] = useSearchParams()
+  const location = useLocation()
+  const navigate = useNavigate()
   const filters = parseStockFilters(params)
   const filtered = hasSheetFilters(filters)
+  const fromStockHome = (location.state as StockLocationState | null)?.fromStockHome === true
   const [sheetOpen, setSheetOpen] = useState(false)
-
-  const updateFilters = (next: StockFilters, replace = false) =>
-    setParams(toStockSearchParams(next), { replace })
 
   // The input keeps its own draft; the URL `q` follows after a short debounce (QA M2).
   const [query, setQuery] = useDebouncedSync(filters.q, (q) =>
-    setParams((current) => toStockSearchParams({ ...parseStockFilters(current), q }), { replace: true }),
+    setParams((current) => toStockSearchParams({ ...parseStockFilters(current), q }), {
+      replace: true,
+      state: location.state,
+    }),
   )
+
+  const updateFilters = (next: StockFilters) => {
+    if (!filtered && hasSheetFilters(next)) {
+      setParams(toStockSearchParams(next), { state: { fromStockHome: true } satisfies StockLocationState })
+    } else if (filtered && !hasSheetFilters(next) && fromStockHome) {
+      clearFilters()
+    } else {
+      setParams(toStockSearchParams(next), { replace: true, state: location.state })
+    }
+  }
+
+  const clearFilters = () => {
+    if (fromStockHome) navigate(-1)
+    else setParams(new URLSearchParams(), { replace: true })
+  }
 
   const search = (
     <SearchBar
@@ -60,7 +82,7 @@ export default function StockLandingPage() {
   return (
     <>
       {filtered ? (
-        <FilteredHeader filters={filters} search={search} onClear={() => updateFilters(DEFAULT_STOCK_FILTERS)} />
+        <FilteredHeader filters={filters} search={search} onClear={clearFilters} />
       ) : (
         <StockOverview
           search={search}
@@ -70,7 +92,7 @@ export default function StockLandingPage() {
       )}
 
       <section aria-label="รายการอุปกรณ์" className="flex flex-col items-center px-6 pt-[17px] pb-6">
-        <EquipmentList filters={filters} onClear={() => updateFilters(DEFAULT_STOCK_FILTERS)} />
+        <EquipmentList filters={filters} onClear={clearFilters} />
       </section>
 
       <StockFilterSheet
@@ -85,6 +107,9 @@ export default function StockLandingPage() {
     </>
   )
 }
+
+/** `location.state` of a filtered-view entry pushed from the stock home. */
+type StockLocationState = { fromStockHome?: boolean }
 
 type StockOverviewProps = {
   search: ReactNode

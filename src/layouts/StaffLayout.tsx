@@ -8,13 +8,15 @@ import { cn } from '../utils/cn'
 /**
  * Staff app shell: fixed "Bg1" background (approved OQ-3), centred mobile column
  * (max 430 px, approved OQ-8), safe-area padding and the route-driven bottom nav, which is
- * hidden on the stock filtered-list view (implementation-plan §2.4).
+ * hidden on the stock filtered-list view (implementation-plan §2.4) and the handover receipt.
  * Pages render their own header because the header differs per screen.
  */
 export default function StaffLayout() {
   const onStock = useMatch('/staff/stock') !== null
   const [params] = useSearchParams()
-  const hideNav = onStock && hasSheetFilters(parseStockFilters(params))
+  // The handover receipt frame (`1:6285`) has no Home Bar.
+  const onReceipt = useMatch('/staff/handovers/:handoverId') !== null
+  const hideNav = onReceipt || (onStock && hasSheetFilters(parseStockFilters(params)))
 
   return (
     <>

@@ -52,8 +52,8 @@ export type PoolLot = {
   quantity: number
   /** e.g. "รับ 5 ส.ค. 2568 · งบสโมสร" */
   receivedLabel: string
-  /** Chip text as designed (e.g. "280 ตัว"); null → "ไม่มีราคา". */
-  priceLabel: string | null
+  /** Lot price in baht, shown as "280 บาท" (the Figma "280 ตัว" is a design typo); null → "ไม่มีราคา". */
+  unitPrice: number | null
 }
 
 /** Fields shown on the pool / trackable detail tickets (`1:5243`, `1:5423`). */

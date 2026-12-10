@@ -6,8 +6,8 @@ import type { PickupToday } from '../types'
 export default function PickupCard({ pickup }: { pickup: PickupToday }) {
   const [firstItem, ...extraItems] = pickup.items
   return (
-    <Link
-      to={`/staff/requests/${pickup.requestId}`}
+    <Link 
+      to={`/staff/handovers/${pickup.requestId}`}
       className={cardClass(
         'solid',
         'flex h-[96px] w-full max-w-content-w items-start pt-[15px] pl-3 focus-visible:outline-2 focus-visible:outline-brand-primary',

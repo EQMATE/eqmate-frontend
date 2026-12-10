@@ -1,5 +1,6 @@
 import Button from '../../../components/ui/Button'
 import { cardClass } from '../../../components/ui/card'
+import Icon from '../../../components/ui/Icon'
 import type { EquipmentItem } from '../types'
 import { equipmentDetailPath } from '../utils'
 
@@ -10,13 +11,22 @@ export default function EquipmentCard({ item }: { item: EquipmentItem }) {
   return (
     <article className={cardClass('elevated', 'flex h-[119px] w-full max-w-content-w overflow-hidden')}>
       <div className="relative w-[99px] shrink-0 rounded-l-lg">
-        {item.imageUrl && (
+        {item.imageUrl ? (
           <img
             src={item.imageUrl}
             alt=""
             loading="lazy"
             className="absolute top-[14px] left-1 size-[90px] rounded-sm object-contain"
           />
+        ) : (
+          // No photo: decorative box icon in the same 90 px box, above the grey overlay
+          // (the item name is already in the h3).
+          <span
+            data-testid="equipment-photo-placeholder"
+            className="absolute top-[14px] left-1 z-[1] flex size-[90px] items-center justify-center rounded-sm"
+          >
+            <Icon name="box" className="size-10 text-text-on-brand" />
+          </span>
         )}
         <span aria-hidden="true" className="absolute inset-0 rounded-l-lg bg-(image:--gradient-overlay-image)" />
       </div>

@@ -2,7 +2,7 @@ import AlertBanner from '../../components/common/AlertBanner'
 import ModeToggle from '../../components/common/ModeToggle'
 import StaffHeader from '../../components/common/StaffHeader'
 import { OverviewStatCard } from '../../components/common/StatCard'
-import { ErrorState, LoadingState } from '../../components/common/States'
+import { EmptyState, ErrorState, LoadingState } from '../../components/common/States'
 import { useCurrentStaff } from '../../features/auth/api'
 import { useDashboardSummary } from '../../features/borrowing/api'
 import PickupCard from '../../features/borrowing/components/PickupCard'
@@ -57,6 +57,9 @@ export default function LandingPage() {
               </section>
 
               <SectionHeader title="Pickup วันนี้" to="/staff/handovers" />
+              {dashboard.data.pickupsToday.length === 0 && (
+                <EmptyState message="ไม่มีรายการรอรับของวันนี้" className="max-w-content-w" />
+              )}
               {dashboard.data.pickupsToday.map((pickup) => (
                 <PickupCard key={pickup.id} pickup={pickup} />
               ))}
