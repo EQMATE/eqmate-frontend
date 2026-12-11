@@ -9,8 +9,12 @@ export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
-    VitePWA({ 
+    VitePWA({
       registerType: 'autoUpdate',
+      includeManifestIcons: false,
+      workbox: {
+        globPatterns: ['**/*.{html,js,css,svg,png,jpg,webp,ttf,woff2}'],
+      },
       manifest: {
         name: 'EQmate',
         short_name: 'EQmate',
@@ -35,7 +39,7 @@ export default defineConfig({
           },
         ],
       },
-     })
+    }),
   ],
   test: {
     environment: 'jsdom',

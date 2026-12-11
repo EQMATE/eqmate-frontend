@@ -1,0 +1,92 @@
+import { getEquipment } from '../equipment/catalog'
+
+export type Booking = {
+  equipmentId: string
+  day: number
+  start: string
+  end: string
+  quantity: number
+  reapplicationOf?: string
+}
+
+export type BorrowingDraft = Booking & {
+  title: string
+  reason: string
+}
+
+export type ReviewFields = Pick<BorrowingDraft, 'title' | 'reason'> & { accepted: boolean }
+
+export function isReviewFields(value: unknown): value is ReviewFields {
+  return typeof value === 'object' && value !== null
+    && 'title' in value && typeof value.title === 'string'
+    && 'reason' in value && typeof value.reason === 'string'
+    && 'accepted' in value && typeof value.accepted === 'boolean'
+}
+
+export const reapplicationCase = {
+  originalId: 'TX-PH-004',
+  activityId: 'ACT-261125-03',
+  equipmentId: 'EQ-TRI-102',
+  title: 'บันทึกภาพกิจกรรมนักศึกษา',
+  reason: 'ใช้ถ่ายภาพและบันทึกเสียงกิจกรรมนักศึกษาภายในมหาวิทยาลัย',
+} as const
+
+export const startTimes = ['09:00', '10:00']
+export const endTimes = ['15:00', '16:00']
+
+export function bookingCapacity(equipmentId: string, day: number, reapplicationOf?: string) {
+  if (equipmentId === reapplicationCase.equipmentId && reapplicationOf === reapplicationCase.originalId) return day === 26 ? 1 : 0
+  const item = getEquipment(equipmentId)
+  if (!item || item.permission === 'members-only' || day < 1 || day > 30) return 0
+  if (equipmentId === 'EQ-CAM-442' && day === 21) return 0
+  return item.available
+}
+
+export function bookingLimit(equipmentId: string, day: number, reapplicationOf?: string) {
+  const item = getEquipment(equipmentId)
+  const capacity = bookingCapacity(equipmentId, day, reapplicationOf)
+  return Math.min(item?.maxPerRequest ?? capacity, capacity)
+}
+
+export function editBookingLimit(requestId: string, item: Booking, day: number) {
+  const limit = bookingLimit(item.equipmentId, day, item.reapplicationOf)
+  if (requestId === 'TX-MU-001' && item.equipmentId === 'EQ-AUD-122') {
+    if (day === 25) return 0
+    if (day === 27) return Math.min(limit, 1)
+  }
+  return limit
+}
+
+export function isBooking(value: unknown): value is Booking {
+  if (typeof value !== 'object' || !value) return false
+  if (!('equipmentId' in value) || !('day' in value) || !('start' in value) || !('end' in value) || !('quantity' in value)) return false
+  const { equipmentId, day, start, end, quantity } = value
+  const reapplicationOf = 'reapplicationOf' in value ? value.reapplicationOf : undefined
+  if (reapplicationOf !== undefined && reapplicationOf !== reapplicationCase.originalId) return false
+  return typeof equipmentId === 'string' && Boolean(getEquipment(equipmentId)) && typeof day === 'number'
+    && Number.isInteger(day) && day >= 1 && day <= 30
+    && typeof start === 'string' && startTimes.includes(start)
+    && typeof end === 'string' && endTimes.includes(end)
+    && typeof quantity === 'number' && Number.isInteger(quantity)
+    && quantity > 0
+}
+
+export function isBorrowingDraft(value: unknown): value is BorrowingDraft {
+  return isBooking(value) && 'title' in value && typeof value.title === 'string' && Boolean(value.title.trim())
+    && 'reason' in value && typeof value.reason === 'string' && value.reason.trim().length >= 10
+}
+
+const cartKey = 'eqmate-member-cart'
+
+export function readCart(): Booking[] {
+  try {
+    const saved: unknown = JSON.parse(sessionStorage.getItem(cartKey) ?? '[]')
+    return Array.isArray(saved) ? saved.filter(isBooking) : []
+  } catch {
+    return []
+  }
+}
+
+export function writeCart(items: Booking[]) {
+  sessionStorage.setItem(cartKey, JSON.stringify(items))
+}

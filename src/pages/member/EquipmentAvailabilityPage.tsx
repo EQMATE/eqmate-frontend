@@ -1,0 +1,161 @@
+import BookingCalendarGrid from '../../features/borrowing/components/BookingCalendarGrid'
+import MemberFlowHeading from '../../components/common/MemberFlowHeading'
+import { useState } from 'react'
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import bookingBattery from '../../assets/member/detail/booking-battery.png'
+import locationIcon from '../../assets/member/detail/booking-location.svg'
+import externalIcon from '../../assets/member/detail/booking-external.svg'
+import { getEquipment, photographyClub } from '../../features/equipment/catalog'
+import { endTimes, isBorrowingDraft, isReviewFields, readCart, reapplicationCase, startTimes, writeCart } from '../../features/borrowing/booking'
+import { borrowingCaseQuery, currentBookingCapacity, currentBookingLimit, getBookingBlock, readBorrowingCase } from '../../features/borrowing/booking-policy'
+import type { BorrowingCase } from '../../features/borrowing/booking-policy'
+import { getPendingRequests } from '../../features/borrowing/tracking'
+import type { Booking, BorrowingDraft, ReviewFields } from '../../features/borrowing/booking'
+
+const sampleDay = 26
+
+export default function EquipmentAvailabilityPage() {
+  const { equipmentId } = useParams()
+  const item = getEquipment(equipmentId)
+  const [params] = useSearchParams()
+  const scenario = readBorrowingCase(params.get('case'))
+  const reapplication = equipmentId === reapplicationCase.equipmentId && params.get('reapply') === reapplicationCase.originalId
+  const { state } = useLocation()
+  const catalogSearch: unknown = state?.catalogSearch
+  const candidateDay: unknown = state?.selectedDay
+  const selectedDay = typeof candidateDay === 'number' && Number.isInteger(candidateDay) && candidateDay >= 1 && candidateDay <= 30 ? candidateDay : undefined
+  const candidate: unknown = state?.draft
+  const draft = isBorrowingDraft(candidate) && candidate.equipmentId === equipmentId ? candidate : undefined
+  const reviewFields: unknown = state?.reviewFields
+  const fields = draft && isReviewFields(reviewFields) ? reviewFields : undefined
+
+  if (!item || item.permission === 'members-only') {
+    return <section className="member-booking-content"><h1>{item ? 'เฉพาะสมาชิกชมรม' : 'ไม่พบอุปกรณ์'}</h1><Link to={`/member/equipment${item ? `/${item.id}` : ''}${borrowingCaseQuery(scenario)}`}>ย้อนกลับ</Link></section>
+  }
+
+  return <BookingCalendar key={item.id} item={item} draft={draft} fields={fields} reapplication={reapplication}
+    scenario={scenario} cartIntent={!reapplication && params.get('intent') === 'cart'} selectedDay={selectedDay}
+    catalogSearch={typeof catalogSearch === 'string' ? catalogSearch : undefined} />
+}
+
+function BookingCalendar({ item, draft, fields, reapplication, scenario, cartIntent, selectedDay, catalogSearch }: {
+  item: NonNullable<ReturnType<typeof getEquipment>>
+  draft?: BorrowingDraft
+  fields?: ReviewFields
+  reapplication: boolean
+  scenario?: BorrowingCase
+  cartIntent: boolean
+  selectedDay?: number
+  catalogSearch?: string
+}) {
+  const navigate = useNavigate()
+  const [day, setDay] = useState(draft?.day ?? selectedDay ?? sampleDay)
+  const [start, setStart] = useState(draft?.start ?? startTimes[0])
+  const [end, setEnd] = useState(draft?.end ?? endTimes[0])
+  const [quantity, setQuantity] = useState(() => {
+    if (!draft) return 1
+    return Math.max(1, Math.min(draft.quantity, currentBookingLimit(draft, scenario)))
+  })
+  const [title, setTitle] = useState(fields?.title ?? draft?.title ?? (reapplication ? reapplicationCase.title : ''))
+  const [reason, setReason] = useState(fields?.reason ?? draft?.reason ?? (reapplication ? reapplicationCase.reason : ''))
+  const [accepted, setAccepted] = useState(fields?.accepted ?? Boolean(draft))
+  const [cartError, setCartError] = useState(false)
+  const reapplicationOf = reapplication ? reapplicationCase.originalId : undefined
+  const booking: Booking = { equipmentId: item.id, day, start, end, quantity, reapplicationOf }
+  const limit = currentBookingLimit(booking, scenario)
+  const capacity = currentBookingCapacity(booking, scenario)
+  const block = getBookingBlock(booking, getPendingRequests(), scenario)
+  const caseQuery = borrowingCaseQuery(scenario)
+  const club = item.club ?? photographyClub
+  const location = item.location ?? 'ห้องชมรมถ่ายภาพ อาคารกิจกรรม'
+  const canSubmit = !block && limit > 0 && accepted && Boolean(title.trim()) && reason.trim().length >= 10
+
+  function selectDay(nextDay: number) {
+    setDay(nextDay)
+    setQuantity(1)
+  }
+
+  function addToCart() {
+    if (!limit || block) return
+    try {
+      writeCart([...readCart().filter((entry) => entry.equipmentId !== item.id), booking])
+      navigate(`/member/cart${caseQuery}`)
+    } catch {
+      setCartError(true)
+    }
+  }
+
+  return (
+    <>
+      <MemberFlowHeading title={reapplication ? 'กรอกคำขอยืม' : 'ตรวจสอบอุปกรณ์ว่าง'} backTo={reapplication ? `/member/borrowings/${reapplicationOf}` : `/member/equipment/${item.id}${caseQuery}`} backLabel="กลับไปรายละเอียดอุปกรณ์" subtitle="Availability Calendar" backState={{ catalogSearch }} />
+      <div className="member-booking-content">
+        {reapplication && <p>ส่งใหม่จาก {reapplicationOf} · คำขอเดิมยังคงถูกปฏิเสธ</p>}
+        <section className="member-booking-panel">
+          <div className="member-booking-item">
+            <img src={item.id === 'EQ-CAM-442' ? bookingBattery : item.image} alt="" />
+            <div><h2>{item.name}</h2><p>{club} · {item.category}</p><small>#{item.id}</small></div>
+          </div>
+          <div className="member-permission" data-permission={item.permission ?? 'normal'}>
+            <strong>{item.permission === 'special' ? 'ต้องรออนุมัติพิเศษ' : 'คุณมีสิทธิ์ส่งคำขอยืม'}</strong>
+            <p>{item.permission === 'special' ? 'ผู้ดูแลชมรมจะพิจารณาคำขอ' : 'ชมรมอนุญาตให้คุณส่งคำขอยืมได้'}</p>
+          </div>
+        </section>
+        <section className="member-booking-panel">
+          <h2>เลือกช่วงเวลาใช้งาน</h2>
+          <div className="member-booking-fields">
+            <label>เวลาเริ่มต้น<select value={start} onChange={(event) => setStart(event.target.value)}>{startTimes.map((time) => <option key={time}>{time}</option>)}</select></label>
+            <label>เวลาสิ้นสุด<select value={end} onChange={(event) => setEnd(event.target.value)}>{endTimes.map((time) => <option key={time}>{time}</option>)}</select></label>
+          </div>
+          <h3>พฤศจิกายน 2026</h3>
+          <BookingCalendarGrid day={day} capacity={(date) => currentBookingCapacity({ ...booking, day: date }, scenario)} onSelect={selectDay} />
+          <small>ข้อมูลจำลองวันที่ {day} พ.ย. · จำนวนว่างอ้างอิง {start}–{end} น.</small>
+          <div className="member-booking-location">
+            <img src={locationIcon} alt="" /><div><strong>จุดรับ–คืน</strong><p>{location}</p></div>
+            {!location.startsWith('ยังไม่ระบุ') && <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(location)}`} target="_blank" rel="noreferrer" aria-label="เปิดจุดรับ–คืนในแผนที่"><img src={externalIcon} alt="" /></a>}
+          </div>
+        </section>
+        <section className="member-booking-panel">
+          <h2>อุปกรณ์ที่ว่าง</h2>
+          <p>{day} พ.ย. 2026 · {start}–{end}</p>
+          <strong aria-live="polite">{capacity}/{item.total} ชิ้น</strong>
+          {!capacity && <p role="status">ไม่มีอุปกรณ์ว่างในช่วงเวลาที่เลือก</p>}
+          {block?.kind === 'pending' && <p role="status">{block.label} <a href={`/member/borrowings/${block.requestId}${caseQuery}`}>ดูคำขอ {block.requestId}</a></p>}
+          {block?.kind === 'score' && <p role="status">{block.label} <a href={`/member/reliability-score${caseQuery}`}>ดูข้อจำกัดการยืม</a></p>}
+        </section>
+        <form className="member-booking-panel member-booking-form" onSubmit={(event) => {
+          event.preventDefault()
+          if (cartIntent) addToCart()
+          else if (canSubmit) {
+            const draft: BorrowingDraft = { ...booking, title: title.trim(), reason: reason.trim() }
+            navigate(`/member/borrow/review${caseQuery}`, { state: { draft, catalogSearch } })
+          }
+        }}>
+          <h2>{cartIntent ? 'เพิ่มอุปกรณ์ลงตะกร้า' : 'ส่งคำขอยืมอุปกรณ์'}</h2>
+          <dl className="member-booking-facts">
+            <div><dt>วันที่รับอุปกรณ์</dt><dd>{day} พ.ย. 2026 · {start}</dd></div>
+            <div><dt>วันที่คืนอุปกรณ์</dt><dd>{day} พ.ย. 2026 · {end}</dd></div>
+          </dl>
+          <p>ระยะเวลา {Number(end.slice(0, 2)) - Number(start.slice(0, 2))} ชั่วโมง · ภายในวันเดียวกัน</p>
+          <label>จำนวนที่ต้องการยืม<select value={limit ? Math.min(quantity, limit) : 0} disabled={!limit} onChange={(event) => setQuantity(Number(event.target.value))}>
+            {!limit && <option value={0}>0 ชิ้น</option>}
+            {Array.from({ length: limit }, (_, index) => <option key={index + 1} value={index + 1}>{index + 1} ชิ้น</option>)}
+          </select></label>
+          {item.maxPerRequest && <small>สูงสุด {item.maxPerRequest} ชิ้นต่อคำขอ</small>}
+          {!cartIntent && <>
+          <label>ชื่อกิจกรรมที่นำอุปกรณ์ไปใช้ <span aria-hidden="true">*</span><input required value={title} onChange={(event) => setTitle(event.target.value)} /></label>
+          <label>เหตุผลและวัตถุประสงค์ในการยืม <span aria-hidden="true">*</span><textarea required minLength={10} value={reason} onChange={(event) => setReason(event.target.value)} /></label>
+          <small>กรุณาระบุรายละเอียดอย่างน้อย 10 ตัวอักษร</small>
+          <label className="member-booking-terms"><input type="checkbox" checked={accepted} onChange={(event) => setAccepted(event.target.checked)} /> ฉันอ่านและยอมรับเงื่อนไขการยืม-คืนของชมรม และจะดูแลอุปกรณ์ตลอดระยะเวลาที่ยืม</label>
+          </>}
+          {cartError && <p role="alert">เพิ่มลงตะกร้าไม่ได้ กรุณาลองอีกครั้ง</p>}
+          <div className="member-flow-actions">
+            {cartIntent ? <button className="member-flow-primary" disabled={!limit || Boolean(block)}>เพิ่มลงตะกร้า</button> : <>
+              <button className="member-flow-primary" disabled={!canSubmit}>ส่งคำขอยืม</button>
+              {!reapplication && <button type="button" disabled={!limit || Boolean(block)} onClick={addToCart}>เพิ่มลงตะกร้า</button>}
+            </>}
+          </div>
+        </form>
+      </div>
+    </>
+  )
+}

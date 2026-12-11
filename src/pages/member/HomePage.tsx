@@ -1,5 +1,122 @@
-import PagePlaceholder from '../../components/common/PagePlaceholder'
+import { useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
+import camera from '../../assets/member/home/Background.png'
+import searchIcon from '../../assets/member/home/EQmateIconSearch.svg'
+import filterIcon from '../../assets/member/home/Frame.svg'
+import clearIcon from '../../assets/member/home/ClearSearch.svg'
+import locationIcon from '../../assets/member/home/Svg.svg'
+import externalLink from '../../assets/member/home/CiExternalLink.svg'
+import schedule from '../../assets/member/home/Schedule.svg'
+import chevron from '../../assets/member/home/SvgChevronAffordance.svg'
+import canonThumbnail from '../../assets/member/home/EquipmentPhotoExistingColorAsset.png'
+import microphoneThumbnail from '../../assets/member/home/EquipmentPhotoExistingColorAsset1.png'
+import tripodThumbnail from '../../assets/member/catalog/BackgroundBorder3.png'
+import { getActivities, getRequestLocation } from '../../features/borrowing/tracking'
+import { activityTabs, getActivityPreview } from '../../features/borrowing/activity-preview'
+import { getEquipment } from '../../features/equipment/catalog'
+import { scoreCaseQuery } from '../../features/reliability-score/score-data'
+
+const activityThumbnails: Record<string, string> = {
+  'ACT-261126-00': camera,
+  'ACT-261126-01': canonThumbnail,
+  'ACT-261127-02': microphoneThumbnail,
+  'ACT-261125-03': tripodThumbnail,
+}
 
 export default function HomePage() {
-  return <PagePlaceholder title="หน้าหลักสมาชิก" description="ภาพรวมการยืมปัจจุบันและรายการกิจกรรม" />
+  const [params, setParams] = useSearchParams()
+  const status = activityTabs.find(({ key }) => key === params.get('tab'))?.key ?? 'approved'
+  const [query, setQuery] = useState('')
+  const tracked = getActivities()
+  const groups = activityTabs.map((tab) => ({
+    ...tab,
+    activities: tracked.map((activity) => getActivityPreview(activity, tab.key)).filter((activity) => activity !== null),
+  }))
+  const activities = (groups.find(({ key }) => key === status)?.activities ?? []).filter((activity) =>
+    `${activity.title} ${activity.id} ${activity.summary} ${activity.detail}`.toLowerCase().includes(query.trim().toLowerCase()))
+
+  return (
+    <div className="member-home">
+      <section className="member-current" aria-labelledby="current-loans">
+        <div className="member-section-title">
+          <h1 id="current-loans">การยืมปัจจุบัน</h1>
+          <Link to="/member/borrowings">ดูทั้งหมด</Link>
+        </div>
+        <ul className="member-current-list">
+          {['EQ-CAM-004', 'EQ-CAM-005'].map((item, index) => (
+            <li key={item} className="member-current-card">
+              <Link className="member-current-photo" to={`/member/borrowings/${index === 0 ? 'TX-PH-003' : 'TX-PH-001'}`}>
+                <img src={camera} alt="" />
+                <span data-warning={index === 0}>{index === 0 ? 'ใกล้ครบกำหนดคืน' : 'ใช้งานอยู่'}</span>
+                <strong>Canon EOS 5D<br />Mark IV</strong>
+                <small>รหัสครุภัณฑ์:<br />#{item}</small>
+              </Link>
+              <div className="member-current-body">
+                <dl><div><dt>กำหนดคืน</dt><dd>26 พ.ย. 2026 · 15:00</dd></div><div><dt>เวลาที่เหลือ</dt><dd>2 ชั่วโมง</dd></div></dl>
+                <progress value={75} max={100} aria-label="เวลาที่ใช้ไป" />
+                <p>รับเมื่อ: 26 พ.ย. · 09:00<br />ระยะเวลายืม: 6 ชั่วโมง</p>
+                <a className="member-current-location" href="https://www.google.com/maps/search/?api=1&query=ห้องชมรมถ่ายภาพ+อาคารกิจกรรม" target="_blank" rel="noreferrer">
+                  <img src={locationIcon} alt="" />
+                  <span><strong>จุดรับ–คืน</strong><br />ห้องชมรมถ่ายภาพ อาคารกิจกรรม</span>
+                  <img src={externalLink} alt="" />
+                </a>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
+      <section className="member-home-activities" aria-labelledby="home-activities">
+        <h2 id="home-activities">รายการที่ยืมของฉัน</h2>
+        <div className="member-home-tabs" aria-label="สถานะคำขอ">
+          {groups.map(({ key, label, activities }) => (
+            <button key={key} aria-pressed={status === key} onClick={() => setParams((previous) => {
+              const next = new URLSearchParams(previous)
+              if (key === 'approved') next.delete('tab')
+              else next.set('tab', key)
+              return next
+            }, { replace: true })}>
+              {label} <span>{activities.length}</span>
+            </button>
+          ))}
+        </div>
+        <div className="member-search-row">
+          <div className="member-search"><img src={searchIcon} alt="" /><input type="search" aria-label="ค้นหากิจกรรม" placeholder="ค้นหากิจกรรม..." value={query} onChange={(event) => setQuery(event.target.value)} /><button aria-label="ล้างคำค้น" disabled={!query} onClick={() => setQuery('')}><img src={clearIcon} alt="" /></button></div>
+          <Link className="member-icon-button" to={`/member/equipment?filters=1${scoreCaseQuery(params.get('case')).replace('?', '&')}`} aria-label="เปิดตัวกรองอุปกรณ์"><img src={filterIcon} alt="" /></Link>
+        </div>
+        <p className="member-activity-sorting" aria-live="polite">{status === 'pending' && !query ? 'กิจกรรมที่รออนุมัติ' : `${activities.length} กิจกรรม`}</p>
+        <ul className="member-activity-list">
+          {activities.map((activity) => {
+            const item = activity.request.items[0]
+            const photo = activityThumbnails[activity.id] ?? getEquipment(item?.equipmentId)?.image
+            const location = getRequestLocation(activity.request)
+            const returnDay = activity.request.returnDay ?? item?.day
+            const scheduleText = item && (returnDay === item.day
+              ? `${item.day}/11/26 · ${item.start}–${item.end} น.`
+              : `${item.day}/11/26 · ${item.start} ถึง ${returnDay}/11/26 · ${item.end} น.`)
+            return (
+              <li key={activity.id} data-tab={status}>
+                {photo && <img className="member-home-activity-photo" src={photo} alt="" />}
+                <div className="member-home-activity-content">
+                  <Link className="member-home-activity-link" to={`/member/activities/${activity.id}?tab=${status}`}>
+                    <div className="member-home-activity-heading">
+                      <div><strong>{activity.title}</strong><small>{activity.id}</small></div>
+                      <span className="member-home-activity-badge" data-status={activity.badge}>{activity.badge}</span>
+                    </div>
+                    <p>{activity.summary}<br /><span>{activity.detail}</span></p>
+                    {scheduleText && <div className="member-home-activity-period">
+                      <img src={schedule} alt="" /><span>{scheduleText}</span><img src={chevron} alt="" />
+                    </div>}
+                  </Link>
+                  <a className="member-home-activity-location" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(location)}`} target="_blank" rel="noreferrer">
+                    <img src={locationIcon} alt="" /><span><strong>จุดรับ–คืน</strong><br />{location}</span><img src={externalLink} alt="" />
+                  </a>
+                </div>
+              </li>
+            )
+          })}
+        </ul>
+        {!activities.length && <p className="member-catalog-empty">ไม่พบกิจกรรม</p>}
+      </section>
+    </div>
+  )
 }
