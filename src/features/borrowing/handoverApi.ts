@@ -1,14 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { mockDelay } from '../../services/mockDelay'
-import { borrowingKeys } from './api'
+import { MOCK_TODAY } from '../../services/mockToday'
+import { formatNumericDate } from '../../utils/date'
+import { borrowingKeys, handoverKeys } from './api'
 import { validateHandover } from './handover'
 import { mockHandovers } from './handoverMocks'
 import type { ConfirmHandoverPayload, Handover, HandoverStatus } from './handoverTypes'
-
-export const handoverKeys = {
-  all: ['borrowing', 'handovers'] as const,
-  detail: (id: string) => ['borrowing', 'handovers', id] as const,
-}
 
 /** MOCK: every handover record; the list tabs filter on the client. */
 export function useHandovers() {
@@ -64,7 +61,7 @@ export function useConfirmHandover(id: string) {
       }
       handover.status = 'completed'
       handover.handedOver = {
-        date: handover.borrowDateLabel,
+        date: formatNumericDate(MOCK_TODAY),
         time: '10:24:18',
         receiverTime: '10:24:41',
         photos: payload.photos,

@@ -6,7 +6,7 @@ import Icon from '../ui/Icon'
 type AlertBannerProps = {
   tone: 'info' | 'danger'
   title: string
-  subtitle: string
+  subtitle?: string
   icon?: IconName
   action?: { label: string; to: string }
 }
@@ -35,7 +35,7 @@ export default function AlertBanner({ tone, title, subtitle, icon, action }: Ale
           )}
         >
           <p className="truncate text-banner-title leading-[22px]">{title}</p>
-          <p className="truncate text-body leading-[17px] text-brand-periwinkle-soft">{subtitle}</p>
+          {subtitle && <p className="truncate text-body leading-[17px] text-brand-periwinkle-soft">{subtitle}</p>}
         </div>
         {action && (
           <Link

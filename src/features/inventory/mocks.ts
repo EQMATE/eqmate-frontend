@@ -6,7 +6,18 @@
 import micImage from './mock-images/mic.webp'
 import sandiskImage from './mock-images/sandisk.webp'
 import sonyImage from './mock-images/sony.webp'
-import type { EquipmentDetail, InventorySummary } from './types'
+import type { AssetUnit, EquipmentDetail, InventorySummary, Movement, UnitStatus } from './types'
+
+const RECEIVED_2568 = 'รับ 5 ส.ค. 2568 · งบสโมสร'
+
+function units(prefix: string, receivedLabel: string, statuses: Array<[UnitStatus, string?]>): AssetUnit[] {
+  return statuses.map(([status, note], index) => ({
+    id: `${prefix}${String(index + 1).padStart(3, '0')}`,
+    status,
+    receivedLabel,
+    note,
+  }))
+}
 
 export const mockInventorySummary: InventorySummary = {
   total: 120,
@@ -16,7 +27,7 @@ export const mockInventorySummary: InventorySummary = {
   outOfStockCount: 2,
 }
 
-/** Mutable in-memory store: the mock delete removes entries (see api.ts). */
+/** Seed of the in-memory store; read and written only through store.ts. */
 export const mockEquipment: EquipmentDetail[] = [
   {
     id: 'trk-dc-001',
@@ -31,8 +42,9 @@ export const mockEquipment: EquipmentDetail[] = [
     reservedUnits: 1,
     borrowedUnits: 2,
     damagedUnits: 0,
+    repairUnits: 0,
     borrowCount: 42,
-    createdAt: '2026-08-01',
+    createdAt: '2026-01-20',
     clubName: 'ชมรมถ่ายภาพ',
     unitLabel: 'ชิ้น',
     maxPerRequest: 1,
@@ -40,6 +52,13 @@ export const mockEquipment: EquipmentDetail[] = [
     sourceLabel: 'งบสโมสร 2568',
     addedLabel: '15 เม.ย. 2568',
     assetPrefix: 'CAM-',
+    units: units('CAM-', RECEIVED_2568, [
+      ['available'],
+      ['reserved', 'ว่าง 14 มี.ค.'],
+      ['borrowed', 'ว่าง 14 มี.ค.'],
+      ['borrowed', 'ว่าง 15 มี.ค.'],
+      ['available'],
+    ]),
     openIssueCount: 0,
     reservedRequestCount: 1,
   },
@@ -56,16 +75,21 @@ export const mockEquipment: EquipmentDetail[] = [
     reservedUnits: 0,
     borrowedUnits: 2,
     damagedUnits: 0,
+    repairUnits: 0,
     nextAvailableLabel: '16 มี.ค.',
     borrowCount: 18,
-    createdAt: '2026-11-27',
+    createdAt: '2026-02-27',
     clubName: 'ชมรมถ่ายภาพ',
     unitLabel: 'ชิ้น',
     maxPerRequest: 2,
     maxDays: 3,
     sourceLabel: 'งบสโมสร 2569',
-    addedLabel: '27 พ.ย. 2569',
+    addedLabel: '27 ก.พ. 2569',
     assetPrefix: 'MIC-',
+    units: units('MIC-', 'รับ 27 ก.พ. 2569 · งบสโมสร', [
+      ['borrowed', 'ว่าง 16 มี.ค.'],
+      ['borrowed', 'ว่าง 16 มี.ค.'],
+    ]),
     openIssueCount: 0,
     reservedRequestCount: 0,
   },
@@ -82,8 +106,9 @@ export const mockEquipment: EquipmentDetail[] = [
     reservedUnits: 3,
     borrowedUnits: 0,
     damagedUnits: 2,
+    repairUnits: 0,
     borrowCount: 65,
-    createdAt: '2026-05-10',
+    createdAt: '2026-01-10',
     clubName: 'ชมรมถ่ายภาพ',
     unitLabel: 'ตัว',
     maxPerRequest: 10,
@@ -91,10 +116,11 @@ export const mockEquipment: EquipmentDetail[] = [
     sourceLabel: 'งบสโมสร 2568',
     addedLabel: '5 ส.ค. 2568',
     conditionLabel: 'ดี',
+    description: 'เมมโมรีการ์ด',
     lots: [
       { id: 'lot-a-2568', name: 'Lot A-2568', quantity: 12, receivedLabel: 'รับ 5 ส.ค. 2568 · งบสโมสร', unitPrice: 280 },
       { id: 'lot-b-2569', name: 'Lot B-2569', quantity: 8, receivedLabel: 'รับ 2 ก.พ. 2569 · บริจาค', unitPrice: null },
-      { id: 'lot-c-2569', name: 'Lot C-2569', quantity: 10, receivedLabel: 'รับ 12 มี.ค. 2569 · งบสโมสร', unitPrice: 350 },
+      { id: 'lot-c-2569', name: 'Lot C-2569', quantity: 10, receivedLabel: 'รับ 9 มี.ค. 2569 · งบสโมสร', unitPrice: 350 },
     ],
     openIssueCount: 0,
     reservedRequestCount: 1,
@@ -111,15 +137,17 @@ export const mockEquipment: EquipmentDetail[] = [
     reservedUnits: 0,
     borrowedUnits: 0,
     damagedUnits: 1,
+    repairUnits: 0,
     borrowCount: 9,
-    createdAt: '2026-10-02',
+    createdAt: '2026-02-02',
     clubName: 'ชมรมถ่ายภาพ',
     unitLabel: 'ชิ้น',
     maxPerRequest: 2,
     maxDays: 7,
     sourceLabel: 'บริจาค',
-    addedLabel: '2 ต.ค. 2569',
+    addedLabel: '2 ก.พ. 2569',
     assetPrefix: 'LT-',
+    units: units('LT-', 'รับ 2 ก.พ. 2569 · บริจาค', [['available'], ['available'], ['available'], ['damaged', 'ยังไม่ทราบ']]),
     openIssueCount: 0,
     reservedRequestCount: 0,
   },
@@ -135,29 +163,65 @@ export const mockEquipment: EquipmentDetail[] = [
     reservedUnits: 40,
     borrowedUnits: 0,
     damagedUnits: 0,
+    repairUnits: 0,
     nextAvailableLabel: '20 มี.ค.',
     borrowCount: 30,
-    createdAt: '2026-03-15',
+    createdAt: '2026-01-05',
     clubName: 'ชมรมถ่ายภาพ',
     unitLabel: 'ตัว',
     maxPerRequest: 20,
     maxDays: 3,
     sourceLabel: 'งบสโมสร 2569',
-    addedLabel: '15 มี.ค. 2569',
+    addedLabel: '5 ม.ค. 2569',
     conditionLabel: 'ดี',
     lots: [
-      { id: 'lot-fn-a', name: 'Lot A-2569', quantity: 20, receivedLabel: 'รับ 15 มี.ค. 2569 · งบสโมสร', unitPrice: null },
-      { id: 'lot-fn-b', name: 'Lot B-2569', quantity: 20, receivedLabel: 'รับ 1 เม.ย. 2569 · งบสโมสร', unitPrice: null },
+      { id: 'lot-fn-a', name: 'Lot A-2569', quantity: 20, receivedLabel: 'รับ 5 ม.ค. 2569 · งบสโมสร', unitPrice: null },
+      { id: 'lot-fn-b', name: 'Lot B-2569', quantity: 20, receivedLabel: 'รับ 22 ม.ค. 2569 · งบสโมสร', unitPrice: null },
     ],
     openIssueCount: 0,
     reservedRequestCount: 2,
   },
 ]
 
-/** MOCK: removes an item from the in-memory store; returns false when it does not exist. */
-export function removeMockEquipment(id: string): boolean {
-  const index = mockEquipment.findIndex((item) => item.id === id)
-  if (index === -1) return false
-  mockEquipment.splice(index, 1)
-  return true
-}
+/** MOCK: the signed-in staff in the seeded history rows. */
+const MALAKO = 'มะละกอ'
+const SOMKIAOWAN = 'ส้มเขียวหวาน'
+
+type SeedRow = [
+  itemId: string,
+  date: string,
+  time: string,
+  type: Movement['type'],
+  title: string,
+  detail: string,
+  actor: string,
+  delta: number,
+]
+
+// Oldest first (insertion order). The MEM-010 rows follow Figma `1:6057` (drawn there as
+// "เก้าอี้พับ CH-010"); the damage row's counts are shifted so they end at the current stock.
+const seedRows: SeedRow[] = [
+  ['pool-mem-010', '2026-03-05', '10:40', 'disposal', 'ตัดจำหน่าย · ซ่อมไม่ได้', 'ทั้งหมด 22→20', SOMKIAOWAN, -2],
+  ['pool-mem-010', '2026-03-05', '11:00', 'repair', 'ซ่อมเสร็จ คืนเข้าพร้อมใช้', 'ชำรุด 2→1', SOMKIAOWAN, 1],
+  ['trk-lt-004', '2026-03-07', '15:10', 'damage', 'ชำรุด · หลอดไฟไม่ติด', 'LT-004 · พร้อมใช้ 4→3 · ชำรุด 0→1', MALAKO, -1],
+  ['pool-mem-010', '2026-03-08', '10:24', 'borrow', 'ส่งมอบ #TX001 · ส้มโอ', 'Lot A 12 · Lot B 8', MALAKO, -20],
+  ['trk-dc-001', '2026-03-08', '13:00', 'borrow', 'ส่งมอบ #TX010 · ส้มโอ', 'CAM-003 · CAM-004', MALAKO, -2],
+  ['pool-mem-010', '2026-03-09', '16:20', 'purchase', 'รับเข้า Lot C-2569', 'ทั้งหมด 20→30 · 350 บาท', MALAKO, 10],
+  ['pool-mem-010', '2026-03-10', '09:30', 'return', 'คืน #TX001', 'พร้อมใช้ 8→26', MALAKO, 18],
+  ['pool-mem-010', '2026-03-10', '14:05', 'damage', 'ชำรุด · ขาหัก', 'พร้อมใช้ 26→25 · ชำรุด 1→2', MALAKO, -1],
+]
+
+export const mockMovements: Movement[] = seedRows.map(
+  ([itemId, date, time, type, title, detail, actor, delta], index) => ({
+    id: `seed-${index + 1}`,
+    itemId,
+    type,
+    title,
+    detail,
+    actor,
+    date,
+    time,
+    quantity: Math.abs(delta),
+    delta,
+  }),
+)

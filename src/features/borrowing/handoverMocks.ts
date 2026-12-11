@@ -4,12 +4,14 @@
 //   with the Dashboard card and the review page. Approved quantity = min(requested, available), so req-2
 //   is 4 of 5 (Figma "อนุมัติบางส่วน (4/5)"). req-2 is the ส้มโอ / TX001 shown on `1:3452` and `1:6285`.
 // - tx-004 copies the no-show screen `1:3679`; tx-005 … tx-009 are invented.
+import { MOCK_TODAY } from '../../services/mockToday'
+import { formatThaiDate } from '../../utils/date'
 import { maxApprovable } from './approval'
 import type { Handover, HandoverItem, HandoverLot, HandoverUnit } from './handoverTypes'
 import { mockRequests } from './mocks'
 
 /** The mock "today" of the Figma list header (`1:1079`). */
-export const MOCK_TODAY_LABEL = '10 มี.ค. 69 (วันนี้)'
+export const MOCK_TODAY_LABEL = `${formatThaiDate(MOCK_TODAY).replace(' 25', ' ')} (วันนี้)`
 
 const STAFF_NAME = 'มะละกอ หวานเจี๊ยบ'
 const OWNER_CLUB = 'ชมรมถ่ายภาพ'
@@ -81,6 +83,14 @@ function fromRequest(
   }
 }
 
+/** Whole days between two "d/m/yyyy" labels of the same month (the mock periods never cross a month). */
+function daysBetween(from: string, to: string): number {
+  return Number(to.split('/')[0]) - Number(from.split('/')[0])
+}
+
+const SEEDED_BORROW_LABEL = '9/3/2569'
+const SEEDED_RETURN_LABEL = '14/3/2569'
+
 function seed(
   id: string,
   code: string,
@@ -92,7 +102,7 @@ function seed(
     id,
     code,
     // 14 and up, so they never collide with the Figma receipt (-07) or the other pickups.
-    receiptCode: `HO-20690311-${10 + Number(code.slice(2))}`,
+    receiptCode: `HO-20690309-${10 + Number(code.slice(2))}`,
     status,
     borrower,
     ownerClubName: OWNER_CLUB,
@@ -100,12 +110,14 @@ function seed(
     crossClub: borrower.clubName !== OWNER_CLUB,
     activityName: 'กิจกรรมชมรม',
     location: LOCATION,
-    borrowDateLabel: '11/3/2569',
-    returnDateLabel: '14/3/2569',
-    durationDays: 3,
+    // Past pickups: the appointment is the day they were handed over / flagged no-show (9/3).
+    borrowDateLabel: SEEDED_BORROW_LABEL,
+    returnDateLabel: SEEDED_RETURN_LABEL,
+    durationDays: daysBetween(SEEDED_BORROW_LABEL, SEEDED_RETURN_LABEL),
     pickupTime: '10:00',
-    submittedLabel: '9/3/2569 14:20',
-    approvedLabel: '10/3/2569 15:00',
+    // Seeded records are past events: they stay in order and end by the mock today.
+    submittedLabel: '7/3/2569 14:20',
+    approvedLabel: '8/3/2569 15:00',
     approvedByName: 'มะละกอ',
     requestedTotal: item.quantity,
     items: [
@@ -119,12 +131,12 @@ function seed(
     ],
     staffName: STAFF_NAME,
     ...(status === 'completed'
-      ? { handedOver: { date: '11/3/2569', time: '10:24:18', receiverTime: '10:24:41', photos: [null, null] } }
+      ? { handedOver: { date: '9/3/2569', time: '10:24:18', receiverTime: '10:24:41', photos: [null, null] } }
       : {
           noShow: {
-            remindedAtLabel: '11/3/2569 08:00',
-            deadlineLabel: '11/3/2569 10:00',
-            flaggedAtLabel: '12/3/2569 10:00',
+            remindedAtLabel: '9/3/2569 08:00',
+            deadlineLabel: '9/3/2569 10:00',
+            flaggedAtLabel: '10/3/2569 10:00',
             overdueLabel: '26 ชม. 14 นาที',
           },
         }),

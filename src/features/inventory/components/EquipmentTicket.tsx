@@ -1,10 +1,11 @@
 import Badge from '../../../components/ui/Badge'
 import Icon from '../../../components/ui/Icon'
 import type { EquipmentDetail } from '../types'
+import { isAllDamaged, isOutOfStock } from '../utils'
 
 /**
- * "Equipment pass" ticket of the detail pages: trackable `1:5433`, pool `1:5253`.
- * Photo header → perforation → 2-column facts → perforation → footer (pool adds the stock counts).
+ * "Equipment pass" ticket of the detail pages: trackable `1:5533`, pool `1:5253`.
+ * Photo header → perforation → 2-column facts → perforation → footer then stock counts and the code line.
  */
 export default function EquipmentTicket({ item }: { item: EquipmentDetail }) {
   const isPool = item.trackingType === 'pool'
@@ -18,7 +19,17 @@ export default function EquipmentTicket({ item }: { item: EquipmentDetail }) {
   ]
   const footer = isPool
     ? `${item.code}  ·  ${item.lots?.length ?? item.quantity} LOTS  ·  POOL`
-    : `${item.code}  ·  TRACKABLE`
+    : `${item.code}  ·  ${item.totalUnits} UNITS  ·  TRACKABLE`
+  const countSize = isPool ? 'text-stat-lg' : 'text-stat-number font-semibold'
+  const counts: Array<[number, string, string]> = [
+    [item.totalUnits, 'ทั้งหมด', 'text-brand-primary'],
+    [item.availableUnits, 'ว่าง', 'text-status-success-deep'],
+    [item.reservedUnits, 'จองไว้', 'text-status-warning-deep'],
+  ]
+  // The trackable ticket (`1:5591`) also counts borrowed pieces.
+  if (!isPool) counts.push([item.borrowedUnits, 'ถูกยืม', 'text-status-borrowed'])
+  counts.push([item.damagedUnits, 'ชำรุด', 'text-status-danger-text'])
+  if (item.repairUnits > 0) counts.push([item.repairUnits, 'ส่งซ่อม', 'text-status-warning'])
 
   return (
     <section aria-label="ข้อมูลอุปกรณ์" className="flex w-full flex-col drop-shadow-ticket">
@@ -44,12 +55,17 @@ export default function EquipmentTicket({ item }: { item: EquipmentDetail }) {
           <p className="text-caption leading-[15px] font-medium text-text-on-brand-soft">
             {item.code} · {isPool ? 'POOL · นับจำนวน' : 'TRACKABLE · ID รายชิ้น'}
           </p>
-          {isPool &&
-            (item.availableUnits > 0 ? (
-              <Badge tone="success">● พร้อมให้ยืม</Badge>
-            ) : (
-              <Badge tone="danger">● หมด</Badge>
-            ))}
+          {item.lendingEnabled === false ? (
+            <Badge tone="neutral">● ปิดให้ยืม</Badge>
+          ) : isAllDamaged(item) ? (
+            <Badge tone="neutral">● ชำรุดทั้งหมด</Badge>
+          ) : isOutOfStock(item) ? (
+            <Badge tone="danger">● หมด</Badge>
+          ) : (
+            <Badge tone="success">
+              {isPool ? '● พร้อมให้ยืม' : `● ว่าง ${item.availableUnits} จาก ${item.totalUnits}`}
+            </Badge>
+          )}
         </div>
       </div>
 
@@ -67,21 +83,18 @@ export default function EquipmentTicket({ item }: { item: EquipmentDetail }) {
       <Perforation />
 
       <div className="flex flex-col gap-2 rounded-b-ticket bg-white px-4 pt-0.5 pb-4">
-        {isPool && (
-          <div className="flex h-16 items-center rounded-stat bg-surface-stat px-1 py-2.5">
-            <PoolCount value={item.totalUnits} label="ทั้งหมด" className="text-brand-primary" />
-            <PoolCount value={item.availableUnits} label="ว่าง" className="text-status-success-deep" divider />
-            <PoolCount value={item.reservedUnits} label="จองไว้" className="text-status-warning-deep" divider />
-            <PoolCount value={item.damagedUnits} label="ชำรุด" className="text-status-danger-text" divider />
-          </div>
-        )}
+        <div className="flex h-16 items-center rounded-stat bg-surface-stat px-1 py-2.5">
+          {counts.map(([value, label, color], index) => (
+            <PoolCount key={label} value={value} label={label} className={`${countSize} ${color}`} divider={index > 0} />
+          ))}
+        </div>
         <p className="text-center text-micro tracking-[3px] whitespace-pre text-text-muted">{footer}</p>
       </div>
     </section>
   )
 }
 
-function Perforation() {
+export function Perforation() {
   return (
     <div aria-hidden="true" className="relative h-[26px] shrink-0 bg-white ticket-perforation">
       <span className="absolute inset-x-[22px] top-[11px] h-0.5 rounded-full dashes-x" />
@@ -96,7 +109,7 @@ function PoolCount({ value, label, className, divider = false }: PoolCountProps)
     <>
       {divider && <span aria-hidden="true" className="h-[30px] w-px shrink-0 bg-border-chip" />}
       <p className="flex min-w-0 flex-1 flex-col items-center">
-        <span className={`text-stat-lg ${className}`}>{value}</span>
+        <span className={className}>{value}</span>
         <span className="text-micro-xs text-text-muted">{label}</span>
       </p>
     </>

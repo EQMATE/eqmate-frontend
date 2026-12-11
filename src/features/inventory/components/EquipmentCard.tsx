@@ -2,11 +2,12 @@ import Button from '../../../components/ui/Button'
 import { cardClass } from '../../../components/ui/card'
 import Icon from '../../../components/ui/Icon'
 import type { EquipmentItem } from '../types'
-import { equipmentDetailPath } from '../utils'
+import { equipmentDetailPath, isAllDamaged, isOutOfStock } from '../utils'
 
 export default function EquipmentCard({ item }: { item: EquipmentItem }) {
   const ratio = item.totalUnits > 0 ? item.availableUnits / item.totalUnits : 0
-  const isOut = item.availableUnits === 0
+  const isOut = isOutOfStock(item)
+  const allDamaged = isAllDamaged(item)
 
   return (
     <article className={cardClass('elevated', 'flex h-[119px] w-full max-w-content-w overflow-hidden')}>
@@ -44,6 +45,12 @@ export default function EquipmentCard({ item }: { item: EquipmentItem }) {
           <p className="flex items-center gap-[5px] text-micro whitespace-nowrap text-status-danger-text">
             <span aria-hidden="true" className="size-[7px] shrink-0 rounded-full bg-status-danger-text" />
             หมด{item.nextAvailableLabel ? ` ว่าง ${item.nextAvailableLabel}` : ''}
+          </p>
+        )}
+        {allDamaged && (
+          <p className="flex items-center gap-[5px] text-micro whitespace-nowrap text-text-muted">
+            <span aria-hidden="true" className="size-[7px] shrink-0 rounded-full bg-status-neutral" />
+            ชำรุดทั้งหมด
           </p>
         )}
       </div>

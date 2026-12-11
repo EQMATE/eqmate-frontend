@@ -10,7 +10,9 @@
 import alert from './alert.svg'
 import alertThin from './alert-thin.svg'
 import arrowRight from './arrow-right.svg'
+import calendarField from './calendar-field.svg'
 import calendarTime from './calendar-time.svg'
+import chevronDown from './chevron-down.svg'
 import camera from './camera.svg'
 import circleAlert from './circle-alert.svg'
 import circleCheck from './circle-check.svg'
@@ -34,19 +36,26 @@ import edit from './edit.svg'
 import fabPlus from './fab-plus.svg'
 import history from './history.svg'
 import home from './home.png'
+import image from './image.svg'
+import info from './info.svg'
 import purchaseOrder from './Purchase Order.png'
 import plus from './plus.svg'
 import receive from './Recieve.png'
 import search from './search.svg'
 import shareExport from './share-export.svg'
 import shield from './shield.svg'
+import sparkle from './sparkle.svg'
+import swap from './swap.svg'
+import cart from './cart.svg'
 import sliders from './sliders.png'
 import time from './time.png'
 import trash from './trash.svg'
 import trashSm from './trash-sm.svg'
 import unavailable from './iconamoon_unavailable.png'
 import warning from './ant-design_warning-twotone.png'
+import warningAlt from './warning-alt.svg'
 import warningCircle from './warning-circle.svg'
+import wrench from './wrench.svg'
 import x from './x.svg'
 import xBold from './x-bold.svg'
 
@@ -54,7 +63,9 @@ export const icons = {
   alert,
   alertThin,
   arrowRight,
+  calendarField,
   calendarTime,
+  chevronDown,
   camera,
   circleAlert,
   circleCheck,
@@ -78,19 +89,26 @@ export const icons = {
   fabPlus,
   history,
   home,
+  image,
+  info,
   purchaseOrder,
   plus,
   receive,
   search,
   shareExport,
   shield,
+  sparkle,
+  swap,
+  cart,
   sliders,
   time,
   trash,
   trashSm,
   unavailable,
   warning,
+  warningAlt,
   warningCircle,
+  wrench,
   x,
   xBold,
 } as const

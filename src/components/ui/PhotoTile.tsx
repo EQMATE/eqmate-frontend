@@ -5,16 +5,17 @@ type PhotoTileProps = {
   /** `null` → placeholder with the camera icon (`1:3543`). */
   src: string | null
   alt: string
-  /** md: 70 px (confirm / done); sm: 64 px (receipt `1:6412`). */
-  size?: 'md' | 'sm'
+  /** md: 70 px (confirm / done); sm: 64 px (receipt `1:6412`); xs: 58 px (edit unit `1:6253`). */
+  size?: 'md' | 'sm' | 'xs'
 }
 
 export default function PhotoTile({ src, alt, size = 'md' }: PhotoTileProps) {
   return (
     <span
       className={cn(
-        'flex shrink-0 items-center justify-center overflow-hidden rounded-sm bg-photo-placeholder',
-        size === 'md' ? 'size-[70px]' : 'size-16',
+        'flex shrink-0 items-center justify-center overflow-hidden rounded-sm',
+        size === 'xs' ? 'bg-surface-photo-soft' : 'bg-photo-placeholder',
+        { md: 'size-[70px]', sm: 'size-16', xs: 'size-[58px]' }[size],
       )}
     >
       {src ? (

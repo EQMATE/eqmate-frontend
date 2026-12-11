@@ -35,7 +35,11 @@ export default function LandingPage() {
               <AlertBanner
                 tone="info"
                 title={`รออนุมัติ ${dashboard.data.pendingApprovalCount} รายการ`}
-                subtitle={`มี ${dashboard.data.crossClubPendingCount} รายการ cross club รออยู่`}
+                subtitle={
+                  dashboard.data.crossClubPendingCount > 0
+                    ? `มี ${dashboard.data.crossClubPendingCount} รายการ cross club รออยู่`
+                    : undefined
+                }
                 action={{ label: 'ดูทั้งหมด', to: '/staff/requests' }}
               />
             )}

@@ -6,6 +6,18 @@ export function equipmentDetailPath(item: EquipmentItem): string {
   return item.trackingType === 'pool' ? `/staff/stock/pools/${item.id}` : `/staff/stock/trackables/${item.id}`
 }
 
+type Counts = Pick<EquipmentItem, 'totalUnits' | 'availableUnits' | 'damagedUnits' | 'repairUnits'>
+
+/** Every unit is ชำรุด / ส่งซ่อม: nothing is lent, but the item is not "หมด" (§2.7, round B follow-up 8). */
+export function isAllDamaged(item: Counts): boolean {
+  return item.totalUnits > 0 && item.damagedUnits + item.repairUnits === item.totalUnits
+}
+
+/** หมด: nothing available, and not because every unit is damaged. Reserved / borrowed units stay หมด. */
+export function isOutOfStock(item: Counts): boolean {
+  return item.availableUnits === 0 && !isAllDamaged(item)
+}
+
 /** Chip colour per status (`1:5104` success, `1:5112` danger, others brand). */
 export function statusTone(status: AvailabilityStatus): ChipTone {
   if (status === 'available') return 'success'

@@ -1,3 +1,4 @@
+import { isOutOfStock } from './utils'
 import type { AvailabilityStatus, EquipmentCategory, EquipmentItem, StockSort, TrackingType } from './types'
 
 /** Stock list filters; all live in the URL search params (implementation-plan §3.3). */
@@ -102,9 +103,10 @@ export function matchesStatus(item: EquipmentItem, status: AvailabilityStatus): 
     case 'reserved-or-borrowed':
       return item.reservedUnits > 0 || item.borrowedUnits > 0
     case 'damaged':
-      return item.damagedUnits > 0
+      // The "ชำรุด" card / filter includes ส่งซ่อม so those items stay findable.
+      return item.damagedUnits + item.repairUnits > 0
     case 'out':
-      return item.availableUnits === 0
+      return isOutOfStock(item)
   }
 }
 

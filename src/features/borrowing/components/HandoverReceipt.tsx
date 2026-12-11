@@ -64,8 +64,10 @@ function Signer({ role, name, detail }: { role: string; name: string; detail: st
 /** Ticket-shaped handover receipt (`1:6296`). Before handover it has no signatures or photos. */
 export default function HandoverReceipt({ handover }: { handover: Handover }) {
   const { borrower, handedOver } = handover
+  // Only a no-show can be cancelled, so a cancelled record was never picked up.
+  const cancelled = handover.status === 'cancelled'
   const stats = [
-    ['รับของ', shortDate(handover.borrowDateLabel)],
+    [cancelled ? 'นัดรับ' : 'รับของ', shortDate(handover.borrowDateLabel)],
     ['กำหนดคืน', shortDate(handover.returnDateLabel)],
     ['ระยะ', `${handover.durationDays} วัน`],
   ]
@@ -93,7 +95,9 @@ export default function HandoverReceipt({ handover }: { handover: Handover }) {
         <p className="text-caption font-medium text-white/90">
           {handedOver
             ? `ส่งมอบ ${handedOver.date} ${handedOver.time} น.`
-            : `นัดรับ ${handover.borrowDateLabel} ${handover.pickupTime} น.`}
+            : cancelled
+              ? `ยกเลิกเพราะไม่มารับตามนัด ${handover.borrowDateLabel} ${handover.pickupTime} น.`
+              : `นัดรับ ${handover.borrowDateLabel} ${handover.pickupTime} น.`}
         </p>
         <dl className="flex w-full gap-2 rounded-md bg-white/16 px-3 py-2.5 text-center">
           {stats.map(([label, value]) => (
@@ -119,7 +123,7 @@ export default function HandoverReceipt({ handover }: { handover: Handover }) {
         </dl>
         {divider}
         <div className="flex items-center justify-between gap-2">
-          <h3 className={sectionTitle}>{handedOver ? 'รายการที่ส่งมอบ' : 'รายการที่จะส่งมอบ'}</h3>
+          <h3 className={sectionTitle}>{handedOver ? 'รายการที่ส่งมอบ' : cancelled ? 'รายการที่ไม่ได้ส่งมอบ' : 'รายการที่จะส่งมอบ'}</h3>
           <p className="text-meta font-bold text-text-card-title">รวม {totalQuantity(handover.items)} ชิ้น</p>
         </div>
         <ul className="flex flex-col gap-3">

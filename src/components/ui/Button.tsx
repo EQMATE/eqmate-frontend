@@ -40,7 +40,7 @@ type ButtonProps = CommonProps &
     /** Mutation in flight: shows a spinner, disables the button and sets aria-busy. */
     loading?: boolean
   }
-type LinkProps = CommonProps & { to: string; 'aria-label'?: string }
+type LinkProps = CommonProps & { to: string; state?: unknown; 'aria-label'?: string }
 
 function buttonClass(variant: Variant = 'primary', size: Size = 'md', className?: string) {
   return cn(
@@ -66,7 +66,7 @@ export default function Button(props: ButtonProps | LinkProps) {
   if (props.to !== undefined) {
     const { variant, size, icon, className, children, to } = props
     return (
-      <Link to={to} className={buttonClass(variant, size, className)} aria-label={props['aria-label']}>
+      <Link to={to} state={props.state} className={buttonClass(variant, size, className)} aria-label={props['aria-label']}>
         {icon}
         {children}
       </Link>

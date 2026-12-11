@@ -74,7 +74,7 @@ export function HandoverCard({ handover }: { handover: Handover }) {
   )
 }
 
-/** "ประวัติ" tab: one white card with a row per completed handover (`1:1095`). */
+/** "ประวัติ" tab: one white card with a row per completed or cancelled handover (`1:1095`; cancelled is not in Figma). */
 export function HandoverHistoryList({ handovers }: { handovers: Handover[] }) {
   return (
     <ul aria-label="ประวัติการส่งมอบ" className="w-full divide-y-2 divide-border-chip rounded-sm bg-white px-[18px]">
@@ -84,8 +84,16 @@ export function HandoverHistoryList({ handovers }: { handovers: Handover[] }) {
             to={`${HANDOVER_LIST}/${handover.id}`}
             className={cn('flex h-[61px] items-center justify-between gap-2 rounded-sm', focusRing)}
           >
-            <Icon name="circleCheck" className="size-5 text-status-success" />
-            <span className="text-title-user font-bold text-brand-indigo">{handover.code}</span>
+            {handover.status === 'cancelled' ? (
+              <Icon name="xBold" className="size-5 text-status-danger" />
+            ) : (
+              <Icon name="circleCheck" className="size-5 text-status-success" />
+            )}
+            {/* Stacked under the code so the row gets no wider on small phones. */}
+            <span className="flex flex-col whitespace-nowrap">
+              <span className="text-title-user font-bold text-brand-indigo">{handover.code}</span>
+              {handover.status === 'cancelled' && <span className="text-micro font-bold text-status-danger">ยกเลิก</span>}
+            </span>
             <DateColumn label="วันที่ยืม" value={handover.borrowDateLabel} />
             <DateColumn label="วันที่คืน" value={handover.returnDateLabel} />
             <span className="text-caption whitespace-nowrap text-brand-primary">รายละเอียด →</span>

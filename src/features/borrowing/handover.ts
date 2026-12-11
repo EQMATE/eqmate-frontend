@@ -1,5 +1,5 @@
-import type { ConfirmHandoverPayload, Handover, HandoverItem } from './handoverTypes'
-import type { DashboardSummary } from './types'
+import type { ConfirmHandoverPayload, Handover, HandoverItem, HandoverStatus } from './handoverTypes'
+import type { BorrowRequest, DashboardSummary } from './types'
 
 export const HANDOVER_LIST = '/staff/handovers'
 
@@ -13,26 +13,47 @@ export function handoverListPath(tab: HandoverTab): string {
   return tab === 'waiting' ? HANDOVER_LIST : `${HANDOVER_LIST}?tab=${tab}`
 }
 
-const tabStatus = { waiting: 'waiting', 'no-show': 'no-show', history: 'completed' } as const
+const tabStatuses: Record<HandoverTab, HandoverStatus[]> = {
+  waiting: ['waiting'],
+  'no-show': ['no-show'],
+  history: ['completed', 'cancelled'],
+}
 
 /** One tab's records, filtered by borrower name, student id or transaction code. */
 export function filterHandovers(handovers: Handover[], tab: HandoverTab, query: string): Handover[] {
   const needle = query.trim().toLowerCase()
   return handovers.filter(
     (handover) =>
-      handover.status === tabStatus[tab] &&
+      tabStatuses[tab].includes(handover.status) &&
       [handover.borrower.name, handover.borrower.studentId, handover.code].some((text) =>
         text.toLowerCase().includes(needle),
       ),
   )
 }
 
-/** Handed-over pickups leave "Pickup วันนี้" and are counted as "มารับแล้ว". */
-export function dashboardAfterHandovers(summary: DashboardSummary, handovers: Handover[]): DashboardSummary {
+/**
+ * Handed-over pickups leave "Pickup วันนี้" and are counted as "มารับแล้ว"; rejected ones just leave.
+ * The pending counts are static Figma numbers, so decided requests are subtracted from them.
+ */
+export function dashboardAfterHandovers(
+  summary: DashboardSummary,
+  handovers: Handover[],
+  requests: BorrowRequest[],
+): DashboardSummary {
   const done = new Set(handovers.filter((handover) => handover.status === 'completed').map((handover) => handover.id))
-  const pickupsToday = summary.pickupsToday.filter((pickup) => !done.has(pickup.requestId))
-  const collected = summary.pickupsToday.length - pickupsToday.length
-  return { ...summary, pickupsToday, overview: { ...summary.overview, pickedUp: summary.overview.pickedUp + collected } }
+  const decided = requests.filter((request) => request.status !== 'pending')
+  const rejected = new Set(decided.filter((request) => request.status === 'rejected').map((request) => request.id))
+  const uncollected = summary.pickupsToday.filter((pickup) => !done.has(pickup.requestId))
+  const collected = summary.pickupsToday.length - uncollected.length
+  const crossClubDecided = decided.filter((request) => request.scope === 'cross-club').length
+  const pending = Math.max(0, summary.pendingApprovalCount - decided.length)
+  return {
+    ...summary,
+    pendingApprovalCount: pending,
+    crossClubPendingCount: Math.min(pending, Math.max(0, summary.crossClubPendingCount - crossClubDecided)),
+    pickupsToday: uncollected.filter((pickup) => !rejected.has(pickup.requestId)),
+    overview: { ...summary.overview, pickedUp: summary.overview.pickedUp + collected },
+  }
 }
 
 const MONTHS = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.']

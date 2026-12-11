@@ -7,6 +7,10 @@ type BackHeaderProps = {
   /** Parent route used when there is no in-app history (deep link / refresh). */
   fallback: string
   subtitle?: ReactNode
+  /** Control on the right of the title row, e.g. the "แก้ไข" pill (`1:5663`). */
+  action?: ReactNode
+  /** Replaces the default history behaviour (forms that confirm before leaving). */
+  onBack?: () => void
 }
 
 /**
@@ -14,7 +18,7 @@ type BackHeaderProps = {
  * falls back to the parent route on the first in-app entry (implementation-plan §6).
  * Same centred 390 px box as the page content, so both share one left edge on wider screens.
  */
-export default function BackHeader({ title, fallback, subtitle }: BackHeaderProps) {
+export default function BackHeader({ title, fallback, subtitle, action, onBack }: BackHeaderProps) {
   const navigate = useNavigate()
   const location = useLocation()
   // React Router gives the first history entry of the session the key "default".
@@ -24,7 +28,7 @@ export default function BackHeader({ title, fallback, subtitle }: BackHeaderProp
     <header className="mx-auto w-full max-w-[390px] px-[25px] pt-[calc(env(safe-area-inset-top)+26px)]">
       <button
         type="button"
-        onClick={() => (hasHistory ? navigate(-1) : navigate(fallback, { replace: true }))}
+        onClick={onBack ?? (() => (hasHistory ? navigate(-1) : navigate(fallback, { replace: true })))}
         className="hit-area flex h-[23px] items-center rounded-sm text-[11px] leading-none text-brand-primary focus-visible:outline-2 focus-visible:outline-brand-primary"
       >
         <span aria-hidden="true" className="relative h-[23px] w-[19px] shrink-0">
@@ -33,7 +37,10 @@ export default function BackHeader({ title, fallback, subtitle }: BackHeaderProp
         </span>
         <span className="ml-[3px]">ย้อนกลับ</span>
       </button>
-      <h1 className="-mt-[7px] text-page-title leading-[37px] text-text-primary">{title}</h1>
+      <div className="-mt-[7px] flex items-center justify-between gap-0.5">
+        <h1 className="min-w-0 text-page-title leading-[37px] text-text-primary">{title}</h1>
+        {action}
+      </div>
       {subtitle && <p className="text-[13px] leading-4 font-medium text-text-muted">{subtitle}</p>}
     </header>
   )

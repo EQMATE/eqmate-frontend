@@ -2,13 +2,15 @@ import { Outlet, useMatch, useSearchParams } from 'react-router-dom'
 import background from '../assets/staff-bg.webp'
 import BottomNav from '../components/common/BottomNav'
 import OfflineBanner from '../components/common/OfflineBanner'
+import Toast from '../components/ui/Toast'
 import { hasSheetFilters, parseStockFilters } from '../features/inventory/filters'
 import { cn } from '../utils/cn'
 
 /**
  * Staff app shell: fixed "Bg1" background (approved OQ-3), centred mobile column
  * (max 430 px, approved OQ-8), safe-area padding and the route-driven bottom nav, which is
- * hidden on the stock filtered-list view (implementation-plan §2.4) and the handover receipt.
+ * hidden on the stock filtered-list view (implementation-plan §2.4), the handover receipt and the
+ * stock forms (edit, receive, create).
  * Pages render their own header because the header differs per screen.
  */
 export default function StaffLayout() {
@@ -16,7 +18,14 @@ export default function StaffLayout() {
   const [params] = useSearchParams()
   // The handover receipt frame (`1:6285`) has no Home Bar.
   const onReceipt = useMatch('/staff/handovers/:handoverId') !== null
-  const hideNav = onReceipt || (onStock && hasSheetFilters(parseStockFilters(params)))
+  // The edit forms (`1:5704`, `1:6199`) have no Home Bar either.
+  const onEditPool = useMatch('/staff/stock/pools/:poolId/edit') !== null
+  const onEditUnit = useMatch('/staff/stock/trackables/:itemId/edit') !== null
+  // Neither do the receive screen (`1:4543`) and the create wizard (`1:4640`…`1:5016`).
+  const onReceive = useMatch('/staff/stock/receive') !== null
+  const onCreate = useMatch('/staff/stock/new') !== null
+  const onForm = onEditPool || onEditUnit || onReceive || onCreate
+  const hideNav = onReceipt || onForm || (onStock && hasSheetFilters(parseStockFilters(params)))
 
   return (
     <>
@@ -36,6 +45,7 @@ export default function StaffLayout() {
         <OfflineBanner />
         <Outlet />
       </div>
+      <Toast />
       {!hideNav && <BottomNav />}
     </>
   )

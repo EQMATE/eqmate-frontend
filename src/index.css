@@ -53,6 +53,15 @@
   --color-status-danger-tint: #ffe9e9;
   --color-brand-tint: #eeedfc;
   --color-neutral-tint: #f0eff7;
+  /* Stock edit / trackable detail (`1:5664`, `1:5592`, `1:5759`, `1:6235`, `1:6253`) */
+  --color-brand-edit-pill: #6551ff82;
+  --color-status-borrowed: #9c94f0;
+  --color-surface-segment: #f1f0fb;
+  --color-surface-card-near: #ffffffeb;
+  --color-surface-photo-soft: #e8e5fb;
+  /* Create wizard (`1:4640`, `1:5016`) */
+  --color-surface-icon-soft: #e8e6fa;
+  --color-step-track: #e1dff3;
 
   /* Dashboard overview card inner rings (flattened SVG strokes 1:441/445/449) */
   --color-ring-warning: #fef3e8;
@@ -93,6 +102,12 @@
   --color-overdue-surface: #fff1f1;
   --color-timeline-pending: #c9c7e0;
   --color-photo-placeholder: #dcd8fa;
+
+  /* Calendar, statistics and AI insights (`1:5800`, `1:5921`, `1:6476`) */
+  --color-surface-card-soft: #ffffffcc;
+  --color-surface-ai: #f6eefc;
+  --color-track-soft: #eeedf8;
+  --color-brand-pink: #d98bd0;
 
   /* ---------- Typography scale (size / line-height / tracking / weight) ---------- */
   --text-display-stat: 80px;
@@ -210,6 +225,7 @@
   --gradient-avatar-brand: linear-gradient(135deg, #6c63e0 0%, #8b85f0 100%);
   --gradient-avatar-success: linear-gradient(135deg, #4ccdba 0%, #7fe0d1 100%);
   --gradient-ticket: linear-gradient(to top, #000000, #c5c5c5);
+  --gradient-ticket-new: linear-gradient(to right, #6c63e0, #d98bd0);
   --gradient-card-tinted: linear-gradient(to bottom, #e1daf7bf, #d2ddfdbf);
   --gradient-overlay-image: linear-gradient(to top, #0000008c, #6666668c);
   --gradient-status-brand: linear-gradient(to bottom, #aba7f8, #4f46e5);

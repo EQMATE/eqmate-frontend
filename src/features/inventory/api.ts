@@ -1,20 +1,36 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { mockDelay } from '../../services/mockDelay'
-import { mockEquipment, mockInventorySummary, removeMockEquipment } from './mocks'
+import {
+  addUnits,
+  createEquipment,
+  getEquipment,
+  getSummary,
+  listEquipment,
+  listMovements,
+  receiveLot,
+  removeEquipment,
+  saveEquipment,
+  type AddUnits,
+  type NewEquipment,
+  type ReceiveLot,
+  type SaveEquipment,
+} from './store'
 import type { EquipmentDetail, TrackingType } from './types'
 import { getDeleteChecks } from './utils'
 
 export const inventoryKeys = {
+  all: ['inventory'] as const,
   summary: ['inventory', 'summary'] as const,
   equipment: ['inventory', 'equipment'] as const,
   detail: (id: string) => ['inventory', 'equipment', id] as const,
+  movements: ['inventory', 'movements'] as const,
 }
 
 /** MOCK: stock totals for the stat cards and the out-of-stock banner. */
 export function useInventorySummary() {
   return useQuery({
     queryKey: inventoryKeys.summary,
-    queryFn: () => mockDelay(mockInventorySummary),
+    queryFn: () => mockDelay(null).then(getSummary),
   })
 }
 
@@ -22,20 +38,68 @@ export function useInventorySummary() {
 export function useEquipmentList() {
   return useQuery({
     queryKey: inventoryKeys.equipment,
-    queryFn: () => mockDelay([...mockEquipment]),
+    queryFn: () => mockDelay(null).then(listEquipment),
   })
 }
 
 /**
- * MOCK: one item for the pool / trackable detail page. Resolves `null` when the id is unknown or
- * belongs to the other tracking type (the page shows its not-found state).
+ * MOCK: one item for the pool / trackable detail and edit pages. Resolves `null` when the id is
+ * unknown or belongs to the other tracking type (the page shows its not-found state).
  */
 export function useEquipmentDetail(id: string, trackingType: TrackingType) {
   return useQuery({
     queryKey: inventoryKeys.detail(id),
-    queryFn: () => mockDelay(mockEquipment.find((item) => item.id === id) ?? null),
+    queryFn: () => mockDelay(null).then(() => getEquipment(id)),
     select: (item): EquipmentDetail | null => (item && item.trackingType === trackingType ? item : null),
   })
+}
+
+/** MOCK: the movement log (newest first) plus the current items, for names and totals. */
+export function useMovementHistory() {
+  return useQuery({
+    queryKey: inventoryKeys.movements,
+    queryFn: () => mockDelay(null).then(() => ({ rows: listMovements(), items: listEquipment() })),
+  })
+}
+
+/** A write that returns the saved item, with the cached views brought up to date. */
+function useItemMutation<T>(write: (input: T) => EquipmentDetail) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (input: T) => mockDelay(null).then(() => write(input)),
+    onSuccess: (item) => {
+      // Drop the other cached views so none of them flashes old counts, then seed the detail page.
+      queryClient.removeQueries({ queryKey: inventoryKeys.all, type: 'inactive' })
+      queryClient.setQueryData(inventoryKeys.detail(item.id), item)
+      // The forms keep the list query active, so patch it instead of relying on the removal.
+      queryClient.setQueryData<EquipmentDetail[]>(inventoryKeys.equipment, (list) => {
+        if (!list) return list
+        return list.some((entry) => entry.id === item.id)
+          ? list.map((entry) => (entry.id === item.id ? item : entry))
+          : [...list, item]
+      })
+    },
+  })
+}
+
+/** MOCK: saves the edit screens to the in-memory store (a reload restores the seed). */
+export function useSaveEquipment() {
+  return useItemMutation<SaveEquipment>(saveEquipment)
+}
+
+/** MOCK: the create wizard. */
+export function useCreateEquipment() {
+  return useItemMutation<NewEquipment>(createEquipment)
+}
+
+/** MOCK: "เพิ่มชิ้น" on a trackable item. */
+export function useAddUnits() {
+  return useItemMutation<AddUnits>(addUnits)
+}
+
+/** MOCK: the receive form. */
+export function useReceiveLot() {
+  return useItemMutation<ReceiveLot>(receiveLot)
 }
 
 /**
@@ -47,17 +111,15 @@ export function useDeleteEquipment() {
   return useMutation({
     mutationFn: async (id: string) => {
       await mockDelay(null)
-      const item = mockEquipment.find((entry) => entry.id === id)
+      const item = getEquipment(id)
       if (!item) throw new Error('ไม่พบอุปกรณ์นี้ อาจถูกลบไปแล้ว')
       if (getDeleteChecks(item).some((check) => !check.ok)) throw new Error('ยังลบอุปกรณ์นี้ไม่ได้')
-      removeMockEquipment(id)
+      removeEquipment(id)
       return id
     },
     onSuccess: (id) => {
-      queryClient.setQueryData<EquipmentDetail[]>(inventoryKeys.equipment, (list) =>
-        list?.filter((item) => item.id !== id),
-      )
       queryClient.removeQueries({ queryKey: inventoryKeys.detail(id), exact: true })
+      queryClient.removeQueries({ queryKey: inventoryKeys.all, type: 'inactive' })
     },
   })
 }
