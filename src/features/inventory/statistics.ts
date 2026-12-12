@@ -1,5 +1,5 @@
 import { CATEGORY_OPTIONS } from './filters'
-import type { EquipmentCategory, EquipmentItem } from './types'
+import type { EquipmentCategory, InventorySummary } from './types'
 
 export type StatsTab = 'overview' | 'ai'
 export type StatsPeriod = '7' | '30' | 'term'
@@ -24,10 +24,8 @@ export function parsePeriod(value: string | null): StatsPeriod {
 export type StockKpis = {
   total: number
   available: number
-  /** กำลังถูกยืม. */
-  borrowed: number
-  /** "จองไว้ N". */
-  reserved: number
+  /** Card 3: borrowed + reserved, the same combined figure as the stock-home card. */
+  reservedOrBorrowed: number
   /** ชำรุด + ส่งซ่อม. */
   damaged: number
   /** "71%" or "–" when there is no stock. */
@@ -36,30 +34,23 @@ export type StockKpis = {
   damagedRate: string
 }
 
+/** "จองไว้ N" under card 3: fixed mock text as in Figma (not derived). */
+export const RESERVED_NOTE = 'จองไว้ 7'
+
 /** Percentage of `part` in `total`; "–" when `total` is 0 (never NaN/Infinity). */
 export function formatRate(part: number, total: number, decimals: number): string {
   return total > 0 ? `${((part / total) * 100).toFixed(decimals)}%` : '–'
 }
 
-type KpiSource = Pick<
-  EquipmentItem,
-  'totalUnits' | 'availableUnits' | 'borrowedUnits' | 'reservedUnits' | 'damagedUnits' | 'repairUnits'
->
-
-/** The four KPI cards, derived live from the inventory items (they follow every stock write). */
-export function deriveKpis(items: KpiSource[]): StockKpis {
-  const sum = (pick: (item: KpiSource) => number) => items.reduce((total, item) => total + pick(item), 0)
-  const total = sum((item) => item.totalUnits)
-  const available = sum((item) => item.availableUnits)
-  const damaged = sum((item) => item.damagedUnits + item.repairUnits)
+/** The KPI cards come from the same summary as the stock home (getSummary), so both pages agree. */
+export function deriveKpis(summary: InventorySummary): StockKpis {
   return {
-    total,
-    available,
-    borrowed: sum((item) => item.borrowedUnits),
-    reserved: sum((item) => item.reservedUnits),
-    damaged,
-    availableRate: formatRate(available, total, 0),
-    damagedRate: formatRate(damaged, total, 1),
+    total: summary.total,
+    available: summary.available,
+    reservedOrBorrowed: summary.reservedOrBorrowed,
+    damaged: summary.damaged,
+    availableRate: formatRate(summary.available, summary.total, 0),
+    damagedRate: formatRate(summary.damaged, summary.total, 1),
   }
 }
 

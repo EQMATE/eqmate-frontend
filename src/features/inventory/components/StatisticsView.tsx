@@ -1,14 +1,15 @@
 import { useSearchParams } from 'react-router-dom'
 import PageTitle from '../../../components/common/PageTitle'
-import { EmptyState, ErrorState } from '../../../components/common/States'
+import { ErrorState } from '../../../components/common/States'
 import { cardClass } from '../../../components/ui/card'
 import { cn } from '../../../utils/cn'
-import { useEquipmentList } from '../api'
+import { useInventorySummary } from '../api'
 import {
   barHeight,
   categoryLabel,
   deriveKpis,
   parsePeriod,
+  RESERVED_NOTE,
   PERIOD_OPTIONS,
   PERIOD_STATS,
   type CategoryTone,
@@ -75,9 +76,9 @@ export default function StatisticsView() {
 }
 
 function KpiCards({ totalDelta }: { totalDelta: string }) {
-  const equipment = useEquipmentList()
+  const summary = useInventorySummary()
 
-  if (equipment.isPending) {
+  if (summary.isPending) {
     return (
       <div role="status" aria-live="polite" className="grid grid-cols-2 gap-3">
         <span className="sr-only">กำลังโหลด</span>
@@ -87,14 +88,13 @@ function KpiCards({ totalDelta }: { totalDelta: string }) {
       </div>
     )
   }
-  if (equipment.isError) return <ErrorState onRetry={() => equipment.refetch()} />
-  if (equipment.data.length === 0) return <EmptyState message="ยังไม่มีอุปกรณ์ในคลัง" />
+  if (summary.isError) return <ErrorState onRetry={() => summary.refetch()} />
 
-  const kpis: StockKpis = deriveKpis(equipment.data)
+  const kpis: StockKpis = deriveKpis(summary.data)
   const cards = [
     { value: kpis.total, label: 'อุปกรณ์ทั้งหมด', note: totalDelta, color: 'text-brand-primary' },
     { value: kpis.available, label: 'พร้อมใช้', note: kpis.availableRate, color: 'text-status-success-deep' },
-    { value: kpis.borrowed, label: 'กำลังถูกยืม', note: `จองไว้ ${kpis.reserved}`, color: 'text-status-warning-deep' },
+    { value: kpis.reservedOrBorrowed, label: 'กำลังถูกยืม', note: RESERVED_NOTE, color: 'text-status-warning-deep' },
     { value: kpis.damaged, label: 'ชำรุด/ซ่อม', note: `อัตราชำรุด ${kpis.damagedRate}`, color: 'text-status-danger-text' },
   ]
   return (

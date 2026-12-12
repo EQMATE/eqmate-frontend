@@ -56,6 +56,7 @@ import warning from './ant-design_warning-twotone.png'
 import warningAlt from './warning-alt.svg'
 import warningCircle from './warning-circle.svg'
 import wrench from './wrench.svg'
+import wrenchLight from './wrench-light.svg'
 import x from './x.svg'
 import xBold from './x-bold.svg'
 
@@ -109,6 +110,7 @@ export const icons = {
   warningAlt,
   warningCircle,
   wrench,
+  wrenchLight,
   x,
   xBold,
 } as const

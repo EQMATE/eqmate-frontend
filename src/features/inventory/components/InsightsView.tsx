@@ -77,7 +77,7 @@ export default function InsightsView() {
         ))}
         <article className={cn(card, 'flex items-center justify-between p-3')}>
           <div className="flex items-center gap-2">
-            <Icon name="wrench" className="size-4 text-status-warning-deep" />
+            <Icon name="wrenchLight" className="size-4 text-status-warning-deep" />
             <div className="flex flex-col gap-px leading-[normal]">
               <h3 className="text-caption font-bold text-text-card-title">{MAINTENANCE.title}</h3>
               <p className="text-micro font-normal text-text-muted">{MAINTENANCE.subtitle}</p>
