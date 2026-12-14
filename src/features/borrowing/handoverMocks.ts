@@ -1,14 +1,19 @@
 // MOCK DATA (implementation-plan OQ-A). Replace with the real endpoints when the backend contract exists.
 //
-// - req-1 … req-3 are the Dashboard pickups, built from `mockRequests` so borrower, dates and items agree
-//   with the Dashboard card and the review page. Approved quantity = min(requested, available), so req-2
-//   is 4 of 5 (Figma "อนุมัติบางส่วน (4/5)"). req-2 is the ส้มโอ / TX001 shown on `1:3452` and `1:6285`.
-// - tx-004 copies the no-show screen `1:3679`; tx-005 … tx-009 are invented.
+// - req-1 … req-3 are the approved Dashboard pickups (status `waiting`), built from `mockRequests` so
+//   borrower, dates, items and approved quantities agree with the Dashboard card and the review page.
+//   req-2 is 4 of 5 (Figma "อนุมัติบางส่วน (4/5)") and is the ส้มโอ / TX001 shown on `1:3452` and `1:6285`.
+// - tx-004 copies the no-show screen `1:3679`; tx-004 … tx-006 are no-shows (รับของ · ไม่มารับ).
+// - Active loans (request list "กำลังยืม", status `completed`): tx-007 … tx-009 (due 14/3), tx-010
+//   (overdue: due 8/3, 2 items), tx-011 (due today 10/3, 2 items).
+// - History (request list "ประวัติ"): tx-012 no-show cancelled, tx-013 returned on time, tx-014 returned late.
+// Round D seeds only use LT-001 / DC-002 for the new loans, so the stock calendar mappings are unchanged.
+// Every request code (REQ) and transaction code (TX) is unique across both mock sets.
 import { MOCK_TODAY } from '../../services/mockToday'
-import { formatThaiDate } from '../../utils/date'
+import { addDays, daysBetween, formatNumericDate, formatNumericDateTime, formatThaiDate } from '../../utils/date'
 import { maxApprovable } from './approval'
 import type { Handover, HandoverItem, HandoverLot, HandoverUnit } from './handoverTypes'
-import { mockRequests } from './mocks'
+import { mockBorrowers, mockRequests } from './mocks'
 
 /** The mock "today" of the Figma list header (`1:1079`). */
 export const MOCK_TODAY_LABEL = `${formatThaiDate(MOCK_TODAY).replace(' 25', ' ')} (วันนี้)`
@@ -46,36 +51,42 @@ function allocate(code: string, quantity: number): HandoverLot[] {
   })
 }
 
-function fromRequest(
-  requestId: string,
-  extra: Pick<Handover, 'code' | 'receiptCode' | 'pickupTime' | 'approvedLabel'>,
-): Handover {
+function borrower(entry: Handover['borrower']): Handover['borrower'] {
+  return { id: entry.id, name: entry.name, studentId: entry.studentId, clubName: entry.clubName }
+}
+
+function dateFields(borrowDate: string, returnDate: string) {
+  return {
+    borrowDate,
+    returnDate,
+    borrowDateLabel: formatNumericDate(borrowDate),
+    returnDateLabel: formatNumericDate(returnDate),
+  }
+}
+
+function fromRequest(requestId: string, extra: Pick<Handover, 'code' | 'receiptCode' | 'pickupTime'>): Handover {
   const request = mockRequests.find((entry) => entry.id === requestId)!
   const items = request.items.map((item): HandoverItem => {
-    const base = { code: item.code, name: item.name, approvedQuantity: maxApprovable(item) }
+    const approvedQuantity = request.approvedQuantities?.[item.id] ?? maxApprovable(item)
+    const base = { code: item.code, name: item.name, approvedQuantity }
     return item.trackingType === 'trackable'
-      ? { ...base, trackingType: 'trackable', units: units[item.code].slice(0, base.approvedQuantity) }
-      : { ...base, trackingType: 'pool', lots: allocate(item.code, base.approvedQuantity) }
+      ? { ...base, trackingType: 'trackable', units: units[item.code].slice(0, approvedQuantity) }
+      : { ...base, trackingType: 'pool', lots: allocate(item.code, approvedQuantity) }
   })
   return {
     ...extra,
     id: requestId,
     status: 'waiting',
-    borrower: {
-      id: request.borrower.id,
-      name: request.borrower.name,
-      studentId: request.borrower.studentId,
-      clubName: request.borrower.clubName,
-    },
+    borrower: borrower(request.borrower),
     ownerClubName: OWNER_CLUB,
     requestCode: request.code,
     crossClub: request.scope === 'cross-club',
     activityName: request.activityName,
     location: LOCATION,
-    borrowDateLabel: request.borrowDateLabel,
-    returnDateLabel: request.returnDateLabel,
+    ...dateFields(request.borrowDate, request.returnDate),
     durationDays: request.durationDays,
     submittedLabel: request.submittedLabel,
+    approvedLabel: request.decidedAt ? formatNumericDateTime(request.decidedAt) : '',
     approvedByName: 'มะละกอ',
     requestedTotal: request.items.reduce((sum, item) => sum + item.requestedQuantity, 0),
     items,
@@ -83,79 +94,144 @@ function fromRequest(
   }
 }
 
-/** Whole days between two "d/m/yyyy" labels of the same month (the mock periods never cross a month). */
-function daysBetween(from: string, to: string): number {
-  return Number(to.split('/')[0]) - Number(from.split('/')[0])
+/** One pool line taken from a single lot. */
+function poolItem(code: string, name: string, quantity: number): HandoverItem {
+  return {
+    code,
+    name,
+    approvedQuantity: quantity,
+    trackingType: 'pool',
+    lots: [{ id: 'Lot A-2568', receivedLabel: '5/8/2568', remaining: quantity, quantity }],
+  }
 }
 
-const SEEDED_BORROW_LABEL = '9/3/2569'
-const SEEDED_RETURN_LABEL = '14/3/2569'
+type SeedInput = {
+  id: string
+  code: string
+  requestCode: string
+  status: 'no-show' | 'completed' | 'cancelled' | 'returned'
+  borrower: Handover['borrower']
+  items: HandoverItem[]
+  borrowDate: string
+  returnDate: string
+  /** Set for `returned`. */
+  returnedDate?: string
+}
 
-function seed(
-  id: string,
-  code: string,
-  status: 'no-show' | 'completed',
-  borrower: Handover['borrower'],
-  item: { code: string; name: string; quantity: number },
-): Handover {
+/** A past record: submitted two days and approved one day before the pickup date. */
+function seed({ id, code, requestCode, status, borrower, items, borrowDate, returnDate, returnedDate }: SeedInput): Handover {
+  const n = Number(code.slice(2))
+  const handedOver = status === 'completed' || status === 'returned'
   return {
     id,
     code,
     // 14 and up, so they never collide with the Figma receipt (-07) or the other pickups.
-    receiptCode: `HO-20690309-${10 + Number(code.slice(2))}`,
+    receiptCode: `HO-20690309-${10 + n}`,
     status,
     borrower,
     ownerClubName: OWNER_CLUB,
-    requestCode: `REQ-0${130 + Number(code.slice(2))}`,
+    requestCode,
     crossClub: borrower.clubName !== OWNER_CLUB,
     activityName: 'กิจกรรมชมรม',
     location: LOCATION,
-    // Past pickups: the appointment is the day they were handed over / flagged no-show (9/3).
-    borrowDateLabel: SEEDED_BORROW_LABEL,
-    returnDateLabel: SEEDED_RETURN_LABEL,
-    durationDays: daysBetween(SEEDED_BORROW_LABEL, SEEDED_RETURN_LABEL),
+    ...dateFields(borrowDate, returnDate),
+    durationDays: daysBetween(borrowDate, returnDate),
     pickupTime: '10:00',
-    // Seeded records are past events: they stay in order and end by the mock today.
-    submittedLabel: '7/3/2569 14:20',
-    approvedLabel: '8/3/2569 15:00',
+    submittedLabel: `${formatNumericDate(addDays(borrowDate, -2))} 14:20`,
+    approvedLabel: `${formatNumericDate(addDays(borrowDate, -1))} 15:00`,
     approvedByName: 'มะละกอ',
-    requestedTotal: item.quantity,
-    items: [
-      {
-        code: item.code,
-        name: item.name,
-        approvedQuantity: item.quantity,
-        trackingType: 'pool',
-        lots: [{ id: 'Lot A-2568', receivedLabel: '5/8/2568', remaining: item.quantity, quantity: item.quantity }],
-      },
-    ],
+    requestedTotal: items.reduce((sum, item) => sum + item.approvedQuantity, 0),
+    items,
     staffName: STAFF_NAME,
-    ...(status === 'completed'
-      ? { handedOver: { date: '9/3/2569', time: '10:24:18', receiverTime: '10:24:41', photos: [null, null] } }
+    ...(handedOver
+      ? { handedOver: { date: formatNumericDate(borrowDate), time: '10:24:18', receiverTime: '10:24:41', photos: [null, null] } }
       : {
           noShow: {
-            remindedAtLabel: '9/3/2569 08:00',
-            deadlineLabel: '9/3/2569 10:00',
-            flaggedAtLabel: '10/3/2569 10:00',
+            remindedAtLabel: `${formatNumericDate(borrowDate)} 08:00`,
+            deadlineLabel: `${formatNumericDate(borrowDate)} 10:00`,
+            flaggedAtLabel: `${formatNumericDate(addDays(borrowDate, 1))} 10:00`,
             overdueLabel: '26 ชม. 14 นาที',
           },
         }),
+    ...(status === 'cancelled' ? { cancelledAt: addDays(borrowDate, 1) } : {}),
+    ...(returnedDate ? { returned: { date: returnedDate } } : {}),
   }
 }
 
-const tonkhao = { id: 'b-tonkhao', name: 'ต้นข้าว', studentId: '650610123', clubName: 'ชมรมถ่ายภาพ' }
-const lamyai = { id: 'b-lamyai', name: 'ลำไย', studentId: '660610811', clubName: 'ชมรมถ่ายภาพ' }
-const somo = { id: 'b-somo', name: 'ส้มโอ', studentId: '660610999', clubName: 'ชมรมดนตรี' }
+const tonkhao = borrower(mockBorrowers.tonkhao)
+const lamyai = borrower(mockBorrowers.lamyai)
+const somo = borrower(mockBorrowers.somo)
+const mangkhut = borrower(mockBorrowers.mangkhut)
+const kluay = borrower(mockBorrowers.kluay)
+
+const LED = { code: 'LT-001', name: 'ไฟสตูดิโอ LED' }
+const TRIPOD = { code: 'DC-002', name: 'ขาตั้งกล้อง Manfrotto' }
+const CHAIR = { code: 'CH-010', name: 'เก้าอี้พับ' }
+
+// Past pickups: the appointment is the day they were handed over / flagged no-show.
+const PAST = { borrowDate: '2026-03-09', returnDate: '2026-03-14' }
 
 /** Mutable in-memory store: confirm / cancel change `status` (see handoverApi.ts). */
 export const mockHandovers: Handover[] = [
-  fromRequest('req-1', { code: 'TX002', receiptCode: 'HO-20690311-06', pickupTime: '08:00', approvedLabel: '9/3/2569 16:30' }),
-  fromRequest('req-2', { code: 'TX001', receiptCode: 'HO-20690311-07', pickupTime: '09:00', approvedLabel: '10/3/2569 09:42' }),
-  fromRequest('req-3', { code: 'TX003', receiptCode: 'HO-20690311-08', pickupTime: '14:00', approvedLabel: '10/3/2569 10:05' }),
-  seed('tx-004', 'TX004', 'no-show', tonkhao, { code: 'LT-001', name: 'ไฟสตูดิโอ LED', quantity: 2 }),
-  seed('tx-005', 'TX005', 'no-show', lamyai, { code: 'DC-002', name: 'ขาตั้งกล้อง Manfrotto', quantity: 1 }),
-  seed('tx-006', 'TX006', 'no-show', somo, { code: 'CH-010', name: 'เก้าอี้พับ', quantity: 10 }),
-  seed('tx-007', 'TX007', 'completed', somo, { code: 'CH-010', name: 'เก้าอี้พับ', quantity: 20 }),
-  seed('tx-008', 'TX008', 'completed', tonkhao, { code: 'DC-002', name: 'ขาตั้งกล้อง Manfrotto', quantity: 2 }),
-  seed('tx-009', 'TX009', 'completed', lamyai, { code: 'LT-001', name: 'ไฟสตูดิโอ LED', quantity: 1 }),
+  fromRequest('req-1', { code: 'TX002', receiptCode: 'HO-20690311-06', pickupTime: '08:00' }),
+  fromRequest('req-2', { code: 'TX001', receiptCode: 'HO-20690311-07', pickupTime: '09:00' }),
+  fromRequest('req-3', { code: 'TX003', receiptCode: 'HO-20690311-08', pickupTime: '14:00' }),
+  seed({ id: 'tx-004', code: 'TX004', requestCode: 'REQ-0124', status: 'no-show', borrower: tonkhao, items: [poolItem(LED.code, LED.name, 2)], ...PAST }),
+  seed({ id: 'tx-005', code: 'TX005', requestCode: 'REQ-0125', status: 'no-show', borrower: lamyai, items: [poolItem(TRIPOD.code, TRIPOD.name, 1)], ...PAST }),
+  seed({ id: 'tx-006', code: 'TX006', requestCode: 'REQ-0126', status: 'no-show', borrower: somo, items: [poolItem(CHAIR.code, CHAIR.name, 10)], ...PAST }),
+  seed({ id: 'tx-007', code: 'TX007', requestCode: 'REQ-0127', status: 'completed', borrower: somo, items: [poolItem(CHAIR.code, CHAIR.name, 20)], ...PAST }),
+  seed({ id: 'tx-008', code: 'TX008', requestCode: 'REQ-0128', status: 'completed', borrower: tonkhao, items: [poolItem(TRIPOD.code, TRIPOD.name, 2)], ...PAST }),
+  seed({ id: 'tx-009', code: 'TX009', requestCode: 'REQ-0129', status: 'completed', borrower: lamyai, items: [poolItem(LED.code, LED.name, 1)], ...PAST }),
+  seed({
+    id: 'tx-010',
+    code: 'TX010',
+    requestCode: 'REQ-0130',
+    status: 'completed',
+    borrower: kluay,
+    items: [poolItem(LED.code, LED.name, 1), poolItem(TRIPOD.code, TRIPOD.name, 2)],
+    borrowDate: '2026-03-05',
+    returnDate: '2026-03-08',
+  }),
+  seed({
+    id: 'tx-011',
+    code: 'TX011',
+    requestCode: 'REQ-0131',
+    status: 'completed',
+    borrower: mangkhut,
+    items: [poolItem(TRIPOD.code, TRIPOD.name, 1), poolItem(LED.code, LED.name, 2)],
+    borrowDate: '2026-03-08',
+    returnDate: '2026-03-10',
+  }),
+  seed({
+    id: 'tx-012',
+    code: 'TX012',
+    requestCode: 'REQ-0132',
+    status: 'cancelled',
+    borrower: tonkhao,
+    items: [poolItem(TRIPOD.code, TRIPOD.name, 1)],
+    borrowDate: '2026-03-06',
+    returnDate: '2026-03-08',
+  }),
+  seed({
+    id: 'tx-013',
+    code: 'TX013',
+    requestCode: 'REQ-0133',
+    status: 'returned',
+    borrower: somo,
+    items: [poolItem(LED.code, LED.name, 2)],
+    borrowDate: '2026-03-02',
+    returnDate: '2026-03-05',
+    returnedDate: '2026-03-05',
+  }),
+  seed({
+    id: 'tx-014',
+    code: 'TX014',
+    requestCode: 'REQ-0134',
+    status: 'returned',
+    borrower: lamyai,
+    items: [poolItem(TRIPOD.code, TRIPOD.name, 1)],
+    borrowDate: '2026-03-03',
+    returnDate: '2026-03-06',
+    returnedDate: '2026-03-07',
+  }),
 ]

@@ -16,7 +16,7 @@ export function handoverListPath(tab: HandoverTab): string {
 const tabStatuses: Record<HandoverTab, HandoverStatus[]> = {
   waiting: ['waiting'],
   'no-show': ['no-show'],
-  history: ['completed', 'cancelled'],
+  history: ['completed', 'cancelled', 'returned'],
 }
 
 /** One tab's records, filtered by borrower name, student id or transaction code. */
@@ -33,24 +33,23 @@ export function filterHandovers(handovers: Handover[], tab: HandoverTab, query: 
 
 /**
  * Handed-over pickups leave "Pickup วันนี้" and are counted as "มารับแล้ว"; rejected ones just leave.
- * The pending counts are static Figma numbers, so decided requests are subtracted from them.
+ * The pending counts are derived from the requests, so they always equal the request list's รออนุมัติ
+ * tab and its cross-club subset (implementation-plan AC-0.4).
  */
 export function dashboardAfterHandovers(
-  summary: DashboardSummary,
+  summary: Omit<DashboardSummary, 'pendingApprovalCount' | 'crossClubPendingCount'>,
   handovers: Handover[],
   requests: BorrowRequest[],
 ): DashboardSummary {
   const done = new Set(handovers.filter((handover) => handover.status === 'completed').map((handover) => handover.id))
-  const decided = requests.filter((request) => request.status !== 'pending')
-  const rejected = new Set(decided.filter((request) => request.status === 'rejected').map((request) => request.id))
+  const rejected = new Set(requests.filter((request) => request.status === 'rejected').map((request) => request.id))
+  const pending = requests.filter((request) => request.status === 'pending')
   const uncollected = summary.pickupsToday.filter((pickup) => !done.has(pickup.requestId))
   const collected = summary.pickupsToday.length - uncollected.length
-  const crossClubDecided = decided.filter((request) => request.scope === 'cross-club').length
-  const pending = Math.max(0, summary.pendingApprovalCount - decided.length)
   return {
     ...summary,
-    pendingApprovalCount: pending,
-    crossClubPendingCount: Math.min(pending, Math.max(0, summary.crossClubPendingCount - crossClubDecided)),
+    pendingApprovalCount: pending.length,
+    crossClubPendingCount: pending.filter((request) => request.scope === 'cross-club').length,
     pickupsToday: uncollected.filter((pickup) => !rejected.has(pickup.requestId)),
     overview: { ...summary.overview, pickedUp: summary.overview.pickedUp + collected },
   }

@@ -6,6 +6,8 @@
 // Round 2 exports (detail / review screens): alert, check, check-bold, close, edit, shield, trash,
 // trash-sm, x, x-bold (SVG from Figma `icon/*` nodes) and back-chevron (PNG: the Figma "Back" node
 // `1:5428` is a raster image fill, so it cannot be exported as a true SVG).
+// Round D (request list): chevron-right (`1:619`) and error-filled (`1:850`) are PNG: both Figma nodes are
+// raster image fills, so no true SVG exists (same as back-chevron).
 // Handover exports (Phase 2.6): SVGs from `1:1087`, `1:1206`, `1:3452`, `1:3569`, `1:3679`, `1:6285`.
 import alert from './alert.svg'
 import alertThin from './alert-thin.svg'
@@ -13,6 +15,8 @@ import arrowRight from './arrow-right.svg'
 import calendarField from './calendar-field.svg'
 import calendarTime from './calendar-time.svg'
 import chevronDown from './chevron-down.svg'
+import chevronRight from './chevron-right.png'
+import errorFilled from './error-filled.png'
 import camera from './camera.svg'
 import circleAlert from './circle-alert.svg'
 import circleCheck from './circle-check.svg'
@@ -67,6 +71,8 @@ export const icons = {
   calendarField,
   calendarTime,
   chevronDown,
+  chevronRight,
+  errorFilled,
   camera,
   circleAlert,
   circleCheck,

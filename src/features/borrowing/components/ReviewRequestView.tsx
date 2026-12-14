@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import BackHeader from '../../../components/common/BackHeader'
 import { EmptyState, ErrorState, LoadingState } from '../../../components/common/States'
 import Badge, { type BadgeTone } from '../../../components/ui/Badge'
@@ -9,6 +9,7 @@ import Icon from '../../../components/ui/Icon'
 import { useOnlineStatus } from '../../../hooks/useOnlineStatus'
 import { useApproveRequest, useBorrowRequest, useRejectRequest } from '../api'
 import { approvalTotals, initialApprovals, maxApprovable } from '../approval'
+import { REQUEST_LIST } from '../requestFilters'
 import { getReviewVariant } from '../reviewVariant'
 import type { BorrowRequest, BorrowRequestStatus } from '../types'
 import ApprovalSummaryCard from './ApprovalSummaryCard'
@@ -16,12 +17,18 @@ import RejectRequestSheet from './RejectRequestSheet'
 import { BorrowerCard, PolicyCard } from './RequestInfoCards'
 import ReviewItemCard from './ReviewItemCard'
 
-const REQUEST_LIST = '/staff/requests'
 
 const statusBadge: Record<BorrowRequestStatus, { label: string; tone: BadgeTone }> = {
   pending: { label: 'รออนุมัติ', tone: 'brand' },
   approved: { label: 'อนุมัติแล้ว', tone: 'success' },
   rejected: { label: 'ปฏิเสธแล้ว', tone: 'danger' },
+  cancelled: { label: 'ยกเลิกแล้ว', tone: 'neutral' },
+}
+
+const decidedText: Record<Exclude<BorrowRequestStatus, 'pending'>, string> = {
+  approved: 'คำขอนี้อนุมัติแล้ว',
+  rejected: 'คำขอนี้ถูกปฏิเสธแล้ว',
+  cancelled: 'คำขอนี้ถูกยกเลิกแล้ว',
 }
 
 /**
@@ -60,8 +67,11 @@ export default function ReviewRequestView({ id }: { id: string }) {
 
 function ReviewContent({ request }: { request: BorrowRequest }) {
   const navigate = useNavigate()
+  const location = useLocation()
+  // The request list passes its URL (tab + filters), so leaving after a reject restores it.
+  const listPath = (location.state as { from?: string } | null)?.from ?? REQUEST_LIST
   const online = useOnlineStatus()
-  const [quantities, setQuantities] = useState(() => initialApprovals(request.items))
+  const [quantities, setQuantities] = useState(() => request.approvedQuantities ?? initialApprovals(request.items))
   const [rejectOpen, setRejectOpen] = useState(false)
   const approve = useApproveRequest(request.id)
   const reject = useRejectRequest(request.id)
@@ -166,7 +176,7 @@ function ReviewContent({ request }: { request: BorrowRequest }) {
         </>
       ) : (
         <p role="status" className={cardClass('glass', 'px-5 py-4 text-center text-body text-text-muted')}>
-          คำขอนี้{request.status === 'approved' ? 'อนุมัติแล้ว' : 'ถูกปฏิเสธแล้ว'}
+          {request.status !== 'pending' && decidedText[request.status]}
         </p>
       )}
 
@@ -180,7 +190,7 @@ function ReviewContent({ request }: { request: BorrowRequest }) {
         submitting={reject.isPending}
         error={reject.isError ? reject.error.message : null}
         disabled={!online}
-        onSubmit={(payload) => reject.mutate(payload, { onSuccess: () => navigate(REQUEST_LIST) })}
+        onSubmit={(payload) => reject.mutate(payload, { onSuccess: () => navigate(listPath) })}
       />
     </>
   )

@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import BottomSheet from '../../../components/ui/BottomSheet'
 import Button from '../../../components/ui/Button'
 import Chip from '../../../components/ui/Chip'
@@ -54,6 +54,12 @@ function RejectForm({ titleId, summary, onCancel, onSubmit, submitting, error, d
   const [touched, setTouched] = useState(false)
   const errors = validateReject({ reason, details })
   const showError = touched && errors.details
+  // A double tap fires two submits before `submitting` re-renders the button as disabled: only the
+  // first one may reach the mutation. Re-armed once the request settles (e.g. to retry after an error).
+  const inFlight = useRef(false)
+  useEffect(() => {
+    if (!submitting) inFlight.current = false
+  }, [submitting])
 
   return (
     <form
@@ -62,7 +68,8 @@ function RejectForm({ titleId, summary, onCancel, onSubmit, submitting, error, d
       onSubmit={(event) => {
         event.preventDefault()
         setTouched(true)
-        if (errors.details || disabled) return
+        if (errors.details || disabled || submitting || inFlight.current) return
+        inFlight.current = true
         onSubmit({ reason, details: details.trim() })
       }}
     >

@@ -29,6 +29,7 @@ export type ReturnToday = {
 }
 
 export type DashboardSummary = {
+  /** Derived from the request data (= the รออนุมัติ tab and its cross-club subset). */
   pendingApprovalCount: number
   crossClubPendingCount: number
   overview: {
@@ -49,7 +50,8 @@ export type ReviewItem = RequestedItem & {
   damagedQuantity: number
 }
 
-export type BorrowRequestStatus = 'pending' | 'approved' | 'rejected'
+/** `cancelled`: withdrawn before handover (by the borrower, or a no-show cancelled by staff). */
+export type BorrowRequestStatus = 'pending' | 'approved' | 'rejected' | 'cancelled'
 
 export type PolicyRule = {
   /** e.g. "ระยะยืม 3 วัน" */
@@ -62,9 +64,17 @@ export type BorrowRequest = {
   id: string
   /** Display code, e.g. "REQ-0142". */
   code: string
-  /** e.g. "9/3/2569 14:20" */
+  /** ISO date-time "2026-03-09T14:20"; the source of `submittedLabel`. */
+  submittedAt: string
+  /** e.g. "9/3/2569 14:20" (derived from `submittedAt`). */
   submittedLabel: string
   status: BorrowRequestStatus
+  /** ISO date-time of the approve / reject / cancel. */
+  decidedAt?: string
+  /** MOCK: stored on approve (item id → quantity). Validation against stock is round E. */
+  approvedQuantities?: Record<string, number>
+  /** Stored on reject; shown in the request list "ประวัติ". */
+  rejection?: RejectPayload
   scope: 'cross-club' | 'in-club'
   urgent: boolean
   borrower: {
@@ -74,6 +84,9 @@ export type BorrowRequest = {
     clubName: string
     score: { value: number; label: string }
   }
+  /** ISO dates; the labels, `durationDays` and `periodLabel` are derived from them. */
+  borrowDate: string
+  returnDate: string
   borrowDateLabel: string
   returnDateLabel: string
   durationDays: number

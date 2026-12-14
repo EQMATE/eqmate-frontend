@@ -9,7 +9,7 @@ import { MOCK_TODAY } from './mockToday'
 export type CalendarHandover = {
   id: string
   code: string
-  status: 'waiting' | 'no-show' | 'completed' | 'cancelled'
+  status: 'waiting' | 'no-show' | 'completed' | 'cancelled' | 'returned'
   borrower: { name: string }
   /** Thai calendar "d/m/yyyy". */
   borrowDateLabel: string

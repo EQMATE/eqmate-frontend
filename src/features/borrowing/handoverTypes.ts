@@ -1,4 +1,8 @@
-export type HandoverStatus = 'waiting' | 'no-show' | 'completed' | 'cancelled'
+/**
+ * waiting → completed (handed over = an active loan) → returned; waiting → no-show → cancelled.
+ * `returned` is the round D minimum (MOCK): round E builds the real return model on top of it.
+ */
+export type HandoverStatus = 'waiting' | 'no-show' | 'completed' | 'cancelled' | 'returned'
 
 /** One trackable instance to hand over, identified by its ID. */
 export type HandoverUnit = { id: string; condition: string }
@@ -26,6 +30,9 @@ export type Handover = {
   crossClub: boolean
   activityName: string
   location: string
+  /** ISO dates; the labels below are derived from them. `returnDate` is the due date. */
+  borrowDate: string
+  returnDate: string
   /** Thai calendar "d/m/yyyy". */
   borrowDateLabel: string
   returnDateLabel: string
@@ -47,6 +54,10 @@ export type Handover = {
     /** `null` = a stored photo with no local preview (mock records). */
     photos: (string | null)[]
   }
+  /** ISO date the no-show was cancelled (status `cancelled`). */
+  cancelledAt?: string
+  /** MOCK (round D minimum): set once everything is back. Late = `date` after `returnDate`. */
+  returned?: { date: string }
   /** Set for no-show records. */
   noShow?: {
     remindedAtLabel: string

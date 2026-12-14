@@ -1,10 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { mockDelay } from '../../services/mockDelay'
-import { MOCK_TODAY } from '../../services/mockToday'
+import { MOCK_NOW_TIME, MOCK_TODAY } from '../../services/mockToday'
 import { formatNumericDate } from '../../utils/date'
 import { borrowingKeys, handoverKeys } from './api'
 import { validateHandover } from './handover'
 import { mockHandovers } from './handoverMocks'
+import { mockRequests } from './mocks'
 import type { ConfirmHandoverPayload, Handover, HandoverStatus } from './handoverTypes'
 
 /** MOCK: every handover record; the list tabs filter on the client. */
@@ -45,6 +46,9 @@ function useHandoverMutation<T>(id: string, mutationFn: (payload: T) => Promise<
       // Drop the cached list so a tab never flashes the pre-mutation rows.
       queryClient.removeQueries({ queryKey: handoverKeys.all, exact: true })
       queryClient.removeQueries({ queryKey: borrowingKeys.dashboard })
+      queryClient.removeQueries({ queryKey: borrowingKeys.list })
+      // The linked request may change too (no-show cancel → cancelled).
+      queryClient.removeQueries({ queryKey: ['borrowing', 'requests'] })
     },
   })
 }
@@ -70,11 +74,17 @@ export function useConfirmHandover(id: string) {
   )
 }
 
-/** MOCK: cancels a request that was not picked up (status → cancelled). */
+/** MOCK: cancels a request that was not picked up (status → cancelled; the linked request too). */
 export function useCancelNoShow(id: string) {
   return useHandoverMutation(id, () =>
     update(id, 'no-show', (handover) => {
       handover.status = 'cancelled'
+      handover.cancelledAt = MOCK_TODAY
+      const request = mockRequests.find((entry) => entry.code === handover.requestCode)
+      if (request) {
+        request.status = 'cancelled'
+        request.decidedAt = `${MOCK_TODAY}T${MOCK_NOW_TIME}`
+      }
     }),
   )
 }

@@ -9,6 +9,7 @@ const statusLabel: Record<HandoverStatus, string> = {
   'no-show': 'ไม่มารับ',
   completed: 'Active · กำลังยืม',
   cancelled: 'ยกเลิกแล้ว',
+  returned: 'คืนแล้ว',
 }
 
 const sectionTitle = 'text-micro-xs font-bold text-brand-primary'

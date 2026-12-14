@@ -109,6 +109,19 @@
   --color-track-soft: #eeedf8;
   --color-brand-pink: #d98bd0;
 
+  /* Request list (`1:582`, `1:740`, `1:868`) */
+  --color-quick-chip-selected-bg: #e8daf4;
+  --color-quick-chip-selected: #ca8cff;
+  --color-quick-chip-idle: #ffffff80;
+  --color-quick-chip-danger-border: #ef7b7bbf;
+  --color-badge-member-bg: #eaebff;
+  --color-badge-member: #8f97ef;
+  --color-text-date-soft: #a8a7c4;
+  --color-text-card-more: #4a4878bf;
+  --color-border-loan-card: #e1daf7;
+  --color-overdue-card: #f9e5e8cc;
+  --color-overdue-card-border: #ef7b7bb3;
+
   /* ---------- Typography scale (size / line-height / tracking / weight) ---------- */
   --text-display-stat: 80px;
   --text-display-stat--line-height: 1;
