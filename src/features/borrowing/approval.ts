@@ -1,4 +1,4 @@
-import type { RejectPayload, ReviewItem } from './types'
+import type { ApprovalRecord, ApprovalSnapshotLine, BorrowRequest, RejectPayload, ReviewItem } from './types'
 
 /** The most a staff member can approve for one line: never more than requested or available. */
 export function maxApprovable(item: ReviewItem): number {
@@ -58,4 +58,44 @@ export function toggleRejectSuggestion(draft: RejectDraft, suggestion: string): 
   const untouched = draft.details.trim() === '' || (draft.reason !== REJECT_OTHER && draft.details === draft.reason)
   if (suggestion === REJECT_OTHER) return { reason: suggestion, details: untouched ? '' : draft.details }
   return { reason: suggestion, details: untouched ? suggestion : `${draft.details.trimEnd()}\n${suggestion}` }
+}
+
+// ---------------------------------------------------------------------------------------------------
+// Approved screen (`1:2992` / `1:3222`, AC-E1): read from the stored snapshot only, never from live stock.
+
+/** Full approval (title "อนุมัติสำเร็จ") when every line got all it asked for; otherwise "อนุมัติบางส่วนสำเร็จ". */
+export function isFullApproval(record: ApprovalRecord): boolean {
+  return record.lines.every((line) => line.approved === line.requested)
+}
+
+export type ApprovalLineTag = 'full' | 'partial' | 'none'
+
+export function approvalLineTag(line: ApprovalSnapshotLine): ApprovalLineTag {
+  if (line.approved === 0) return 'none'
+  return line.approved >= line.requested ? 'full' : 'partial'
+}
+
+export type StockSegmentKind = 'this' | 'other' | 'borrowed' | 'damaged' | 'available'
+
+/**
+ * Stacked bar after approval, in Figma order: this request, other reservations, borrowed, ชำรุด, available.
+ * Every kind is returned (the legend lists all five); the bar draws only the non-zero ones.
+ */
+export function stockSegments(line: ApprovalSnapshotLine): Array<{ kind: StockSegmentKind; count: number }> {
+  return [
+    { kind: 'this', count: line.approved },
+    { kind: 'other', count: line.after.reserved - line.approved },
+    { kind: 'borrowed', count: line.borrowed },
+    { kind: 'damaged', count: line.damaged },
+    { kind: 'available', count: line.after.available },
+  ]
+}
+
+/** Which page the Approved screen can show for a request (or why it cannot). */
+export type ApprovedScreenState = 'not-found' | 'not-approved' | 'no-snapshot' | 'ok'
+
+export function approvedScreenState(request: BorrowRequest | null | undefined): ApprovedScreenState {
+  if (!request) return 'not-found'
+  if (request.status !== 'approved') return 'not-approved'
+  return request.approval ? 'ok' : 'no-snapshot'
 }

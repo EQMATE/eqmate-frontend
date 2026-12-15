@@ -33,7 +33,7 @@ export type EquipmentItem = {
   damagedUnits: number
   /** ส่งซ่อม. total = available + reserved + borrowed + damaged + repair. */
   repairUnits: number
-  /** Shown when nothing is available, e.g. "16 มี.ค." */
+  /** Shown when nothing is available, e.g. "16 มี.ค."; derived on read from the borrowing records. */
   nextAvailableLabel?: string
   borrowCount: number
   /** ISO date the item was added. */
@@ -44,6 +44,8 @@ export type InventorySummary = {
   total: number
   available: number
   reservedOrBorrowed: number
+  /** The reserved part of `reservedOrBorrowed` ("จองไว้ N" on the statistics card). */
+  reserved: number
   damaged: number
   outOfStockCount: number
 }
@@ -59,6 +61,15 @@ export type PoolLot = {
   unitPrice: number | null
   /** "หมายเหตุ" of the receive form. */
   note?: string
+  /**
+   * Current state written by request returns (round E1, E-Q7: a return goes to its source lot).
+   * `quantity` stays the amount received; on hand = quantity − lost − usedUp. Absent = 0.
+   * Edit-pool condition changes are item-level only and never touch these (Unresolved, plan §2.10).
+   */
+  damaged?: number
+  lost?: number
+  /** หมด (Pool only): used up on a loan, never back to stock. */
+  usedUp?: number
 }
 
 export type UnitStatus = 'available' | 'reserved' | 'borrowed' | 'damaged' | 'repair'
@@ -100,7 +111,21 @@ export type EquipmentInfo = {
   lendingEnabled: boolean
 }
 
-export type MovementType = 'purchase' | 'borrow' | 'return' | 'damage' | 'repair' | 'disposal' | 'lost'
+/**
+ * `reserve` (approve), `release` (no-show cancel) and `used-up` (หมด on a Pool return) are round E1
+ * workflow rows; they appear under the ทั้งหมด chip only.
+ */
+export type MovementType =
+  | 'purchase'
+  | 'borrow'
+  | 'return'
+  | 'damage'
+  | 'repair'
+  | 'disposal'
+  | 'lost'
+  | 'reserve'
+  | 'release'
+  | 'used-up'
 
 /** One row of the movement history (`1:6057`). */
 export type Movement = {

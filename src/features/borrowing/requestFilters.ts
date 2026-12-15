@@ -26,7 +26,7 @@ export type RequestFilters = {
   from: string | null
   to: string | null
   club: string | null
-  /** Tab-specific status (loans: overdue / due-today; history: rejected / cancelled / returned). */
+  /** Tab-specific status (loans: overdue / due-today; history: rejected / cancelled / no-show / returned). */
   status: string | null
   /** Tab-specific sort; `null` = the tab default. */
   sort: string | null
@@ -62,7 +62,9 @@ export const STATUS_OPTIONS: Record<RequestTab, Option[]> = {
   history: [
     { value: 'rejected', label: 'ปฏิเสธ' },
     { value: 'cancelled', label: 'ยกเลิก' },
+    { value: 'no-show', label: 'ไม่มารับ' },
     { value: 'returned', label: 'คืนแล้ว' },
+    { value: 'completed', label: 'เสร็จสิ้น' },
   ],
 }
 

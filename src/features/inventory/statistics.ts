@@ -28,14 +28,13 @@ export type StockKpis = {
   reservedOrBorrowed: number
   /** ชำรุด + ส่งซ่อม. */
   damaged: number
+  /** "จองไว้ N" under card 3. */
+  reservedNote: string
   /** "71%" or "–" when there is no stock. */
   availableRate: string
   /** "4.2%" or "–" when there is no stock. */
   damagedRate: string
 }
-
-/** "จองไว้ N" under card 3: fixed mock text as in Figma (not derived). */
-export const RESERVED_NOTE = 'จองไว้ 7'
 
 /** Percentage of `part` in `total`; "–" when `total` is 0 (never NaN/Infinity). */
 export function formatRate(part: number, total: number, decimals: number): string {
@@ -49,6 +48,7 @@ export function deriveKpis(summary: InventorySummary): StockKpis {
     available: summary.available,
     reservedOrBorrowed: summary.reservedOrBorrowed,
     damaged: summary.damaged,
+    reservedNote: `จองไว้ ${summary.reserved}`,
     availableRate: formatRate(summary.available, summary.total, 0),
     damagedRate: formatRate(summary.damaged, summary.total, 1),
   }

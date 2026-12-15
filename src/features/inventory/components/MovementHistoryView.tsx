@@ -47,6 +47,13 @@ function rowStyle({ type, delta }: Movement): RowStyle {
       return { ...neutral, icon: 'trash' }
     case 'lost':
       return { ...neutral, icon: 'unavailable' }
+    // Round E1 workflow rows (not in Figma `1:6057`): existing icons and tones.
+    case 'reserve':
+      return { ...warning, icon: 'clock' }
+    case 'release':
+      return { ...brand, icon: 'arrowRight', iconClass: 'rotate-90' }
+    case 'used-up':
+      return { ...neutral, icon: 'unavailable' }
   }
 }
 

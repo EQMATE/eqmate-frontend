@@ -122,6 +122,10 @@
   --color-overdue-card: #f9e5e8cc;
   --color-overdue-card-border: #ef7b7bb3;
 
+  /* Approved screen (`1:2992`, `1:3222`) */
+  --color-stock-borrowed: #b4aef0;
+  --color-pickup-notice: #fff8ec;
+
   /* ---------- Typography scale (size / line-height / tracking / weight) ---------- */
   --text-display-stat: 80px;
   --text-display-stat--line-height: 1;

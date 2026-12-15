@@ -1,13 +1,15 @@
-import { useState } from 'react'
-import { useLocation, useSearchParams } from 'react-router-dom'
+import { useRef, useState } from 'react'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { EmptyState, ErrorState, LoadingState } from '../../../components/common/States'
 import Icon from '../../../components/ui/Icon'
 import SegmentedTabs from '../../../components/ui/SegmentedTabs'
 import { useOnlineStatus } from '../../../hooks/useOnlineStatus'
-import { MOCK_TODAY } from '../../../services/mockToday'
+import { MOCK_NOW, MOCK_TODAY } from '../../../services/mockToday'
+import { pickupWindowEnded } from '../../../services/pickupRule'
 import { cn } from '../../../utils/cn'
-import { useRejectRequest, useRequestList } from '../api'
+import { useApproveRequest, useRejectRequest, useRequestList } from '../api'
 import {
+  REQUEST_LIST,
   activeQuickChip,
   applyQuickChip,
   applyRequestFilters,
@@ -23,6 +25,8 @@ import {
   type RequestFilters,
 } from '../requestFilters'
 import type { RequestListItem } from '../requestList'
+import { getReviewVariant } from '../reviewVariant'
+import ApproveRequestDialog from './ApproveRequestDialog'
 import RejectRequestSheet from './RejectRequestSheet'
 import { HistoryCard, LoanCard, PendingRequestCard } from './RequestCards'
 import RequestFilterSheet from './RequestFilterSheet'
@@ -41,6 +45,7 @@ export default function RequestListView() {
   const filters = parseRequestFilters(params, tab)
   const [sheetOpen, setSheetOpen] = useState(false)
   const [rejecting, setRejecting] = useState<RequestListItem | null>(null)
+  const [approving, setApproving] = useState<RequestListItem | null>(null)
   const [announcement, setAnnouncement] = useState('')
   const query = useRequestList()
 
@@ -131,6 +136,7 @@ export default function RequestListView() {
                   from={from}
                   onReject={setRejecting}
                   rejectDisabled={!online}
+                  onApprove={canApproveInline(item) ? setApproving : undefined}
                 />
               ) : tab === 'loans' ? (
                 <LoanCard key={item.id} item={item} today={MOCK_TODAY} />
@@ -153,6 +159,9 @@ export default function RequestListView() {
           setSheetOpen(false)
         }}
       />
+      {approving?.request && (
+        <InlineApprove key={approving.id} item={approving} from={from} online={online} onClose={() => setApproving(null)} />
+      )}
       {rejecting?.request && (
         <InlineReject
           key={rejecting.id}
@@ -198,5 +207,72 @@ function InlineReject({ item, online, onClose, onRejected }: InlineRejectProps) 
         onSubmit={(payload) => reject.mutate(payload, { onSuccess: onRejected })}
       />
     </>
+  )
+}
+
+/**
+ * One-tap approve only when every line is fully available in live stock (D-Q2, round E) and the pickup
+ * window has not ended (E2b-Q7); otherwise อนุมัติ opens the review page, which says why.
+ */
+function canApproveInline(item: RequestListItem): boolean {
+  const { request } = item
+  return (
+    request?.status === 'pending' &&
+    !pickupWindowEnded(request.borrowDate, MOCK_NOW) &&
+    getReviewVariant(request.items) === 'all-available'
+  )
+}
+
+type InlineApproveProps = {
+  item: RequestListItem
+  /** The list URL (tab + filters), handed on so "กลับคิวคำขอ" restores it. */
+  from: string
+  online: boolean
+  onClose: () => void
+}
+
+/**
+ * Confirm, then approve every requested quantity through the workflow service (E1); success opens the
+ * Approved screen. A blocked approval (stock changed meanwhile) shows the service message and writes
+ * nothing. Keyed by request, so its mutation is per request; a second tap while it runs is ignored.
+ */
+function InlineApprove({ item, from, online, onClose }: InlineApproveProps) {
+  const navigate = useNavigate()
+  const approve = useApproveRequest(item.id)
+  const sent = useRef(false)
+  const request = item.request!
+  const confirm = () => {
+    if (sent.current || !online) return
+    sent.current = true
+    const quantities = Object.fromEntries(request.items.map((line) => [line.id, line.requestedQuantity]))
+    approve.mutate(
+      { quantities },
+      {
+        onSuccess: () => navigate(`${REQUEST_LIST}/${item.id}/approved`, { state: { from } }),
+        onSettled: () => {
+          sent.current = false
+        },
+      },
+    )
+  }
+  return (
+    <ApproveRequestDialog
+      open
+      summary={`#${item.code} · ${item.borrower.name}`}
+      items={request.items.map((line) => ({ name: line.name, quantity: line.requestedQuantity }))}
+      onClose={() => {
+        if (!approve.isPending) onClose()
+      }}
+      onConfirm={confirm}
+      submitting={approve.isPending}
+      error={
+        !online
+          ? 'ออฟไลน์อยู่ — ต้องเชื่อมต่ออินเทอร์เน็ตเพื่ออนุมัติหรือปฏิเสธ'
+          : approve.isError
+            ? approve.error.message
+            : null
+      }
+      disabled={!online || approve.isPending}
+    />
   )
 }

@@ -3,13 +3,14 @@
  * records. It lives outside `features/` because features must not import each other: the page passes the
  * handover records in (structurally typed below), so this file imports nothing from a feature.
  */
-import { MOCK_TODAY } from './mockToday'
+import { MOCK_NOW, MOCK_TODAY } from './mockToday'
+import { overdueText, pickupPhase, releaseDeadline } from './pickupRule'
 
 /** The fields of a handover record the calendar reads (structurally satisfied by `Handover`). */
 export type CalendarHandover = {
   id: string
   code: string
-  status: 'waiting' | 'no-show' | 'completed' | 'cancelled' | 'returned'
+  status: 'waiting' | 'completed' | 'cancelled' | 'returned'
   borrower: { name: string }
   /** Thai calendar "d/m/yyyy". */
   borrowDateLabel: string
@@ -17,7 +18,8 @@ export type CalendarHandover = {
   /** "09:00" */
   pickupTime: string
   items: Array<{ code: string; name: string; approvedQuantity: number }>
-  noShow?: { flaggedAtLabel: string; overdueLabel: string }
+  /** Recorded return visits of a loan. */
+  returns?: Array<{ units: unknown[]; lots: Array<{ quantities: Partial<Record<string, number>> }> }>
 }
 
 export type CalendarEventKind = 'pickup' | 'return' | 'overdue' | 'busy'
@@ -63,14 +65,22 @@ const BUSY_EVENT: CalendarEvent = {
 }
 
 /**
- * Explicit mapping: handover equipment code → inventory item id. Codes differ between the two mock
- * sets (`CH-010` is stock `FN-002`). Only mappings with evidence are listed: shared asset IDs
- * (CAM-001…, MIC-001…) or the same name. Unmapped codes (DC-002, LT-001) never match an item filter.
+ * Explicit mapping: handover equipment code → inventory item id. Since round E0 every borrowing code
+ * is a real inventory item with the same code (features/inventory/mocks.ts); only `CH-010` differs
+ * (stock `FN-002`, user decision). `services/itemIdentity.test.ts` checks every code resolves to
+ * exactly one item. The earlier `DC-003` → Sony and `AU-003` → ACT-261127-02 stand-ins are retired.
  */
 export const HANDOVER_CODE_TO_INVENTORY_ID: Record<string, string> = {
-  'DC-003': 'trk-dc-001',
-  'AU-003': 'trk-act-261127-02',
+  'ACT-261127-02': 'trk-act-261127-02',
+  'AU-003': 'trk-au-003',
   'CH-010': 'pool-fn-002',
+  'DC-001': 'trk-dc-001',
+  'DC-002': 'pool-dc-002',
+  'DC-003': 'trk-dc-003',
+  'LT-001': 'pool-lt-001',
+  'MEM-010': 'pool-mem-010',
+  'OF-001': 'pool-of-001',
+  'OF-002': 'pool-of-002',
 }
 
 /** "d/m/yyyy" (Buddhist year) → ISO date; "d/m/yyyy HH:mm" → also the minutes. */
@@ -86,37 +96,49 @@ function toMinutes(time: string): number {
   return hours * 60 + minutes
 }
 
+/** Pieces on the return card: what is still out on an active loan, else everything on the record. */
 function quantity(handover: CalendarHandover): number {
-  return handover.items.reduce((sum, item) => sum + item.approvedQuantity, 0)
+  const total = handover.items.reduce((sum, item) => sum + item.approvedQuantity, 0)
+  if (handover.status !== 'completed') return total
+  const recorded = (handover.returns ?? []).flatMap((batch) => [
+    batch.units.length,
+    ...batch.lots.flatMap((lot) => Object.values(lot.quantities).map((value) => value ?? 0)),
+  ])
+  return total - recorded.reduce((sum, value) => sum + value, 0)
 }
 
-export function buildCalendarEvents(handovers: CalendarHandover[]): CalendarEvent[] {
+export function buildCalendarEvents(handovers: CalendarHandover[], now: string = MOCK_NOW): CalendarEvent[] {
   const events: CalendarEvent[] = [BUSY_EVENT]
   for (const handover of handovers) {
     const itemCodes = handover.items.map((item) => item.code)
     const to = `/staff/handovers/${handover.id}`
     const who = handover.borrower.name
-    if (handover.status === 'no-show' && handover.noShow) {
-      const flagged = parseThaiLabel(handover.noShow.flaggedAtLabel)
+    // Cancelled records are resolved: nothing is scheduled any more.
+    if (handover.status === 'cancelled') continue
+    const borrowDate = parseThaiLabel(handover.borrowDateLabel).date
+    const phase = handover.status === 'waiting' ? pickupPhase(borrowDate, now) : 'open'
+    // Past the deadline = released (the sweep runs before the records are read).
+    if (phase === 'expired') continue
+    if (phase === 'grace') {
+      // A no-show sits at its release deadline.
+      const [date, time] = releaseDeadline(borrowDate).split('T')
       events.push({
         id: `${handover.id}-overdue`,
         kind: 'overdue',
-        date: flagged.date,
-        startMinutes: flagged.minutes ?? toMinutes(handover.pickupTime),
+        date,
+        startMinutes: toMinutes(time),
         durationMinutes: OVERDUE_MINUTES,
         title: `ไม่มารับ · ${who}`,
-        detail: `#${handover.code} · เกิน ${handover.noShow.overdueLabel}`,
+        detail: `#${handover.code} · เกิน ${overdueText(borrowDate, now)}`,
         itemCodes,
         to,
       })
       continue
     }
-    // Cancelled records are resolved: nothing is scheduled any more.
-    if (handover.status === 'cancelled') continue
     events.push({
       id: `${handover.id}-pickup`,
       kind: 'pickup',
-      date: parseThaiLabel(handover.borrowDateLabel).date,
+      date: borrowDate,
       startMinutes: toMinutes(handover.pickupTime),
       durationMinutes: PICKUP_MINUTES,
       title: `รับ · ${who}`,
@@ -133,7 +155,9 @@ export function buildCalendarEvents(handovers: CalendarHandover[]): CalendarEven
       title: `คืน · ${who}`,
       detail: `#${handover.code} · ${quantity(handover)} ชิ้น`,
       itemCodes,
-      // The staff return detail page does not exist yet (stub): return cards stay non-interactive.
+      // Round E3: a handed-over loan (active or closed) opens its return detail; a waiting one has
+      // nothing to return yet, so its card stays non-interactive.
+      ...(handover.status === 'completed' || handover.status === 'returned' ? { to: `/staff/returns/${handover.id}` } : {}),
     })
   }
   return events.sort((a, b) => a.date.localeCompare(b.date) || a.startMinutes - b.startMinutes || a.id.localeCompare(b.id))

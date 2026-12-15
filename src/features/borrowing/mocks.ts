@@ -3,18 +3,16 @@
 // Request records (round D seeds, implementation-plan §2.10 D-Q1). Dates are ISO and every label is
 // derived from them (`requestRecord`). Mock today is 10 มี.ค. 2569 (services/mockToday.ts).
 // - req-1 … req-3 are APPROVED: they are the waiting handovers TX002 / TX001 / TX003 (handoverMocks.ts)
-//   and the Dashboard pickups. req-2 copies Figma "Check & Approve" `1:2327` (ส้มโอ, REQ-0142).
+//   (req-1 is today's Dashboard pickup). req-2 copies Figma "Check & Approve" `1:2327` (ส้มโอ, REQ-0142).
 // - PENDING (รออนุมัติ): req-4 copies "All Available" `1:2813` (ลำไย, REQ-0145); req-5 reproduces the
 //   `1:2327` check-and-approve demo (cross-club + ด่วน); req-6 is ด่วน and borrows today (วันนี้);
 //   req-7 is a second cross-club request (all available).
 // - HISTORY: req-8 is rejected with a stored reason; req-9 was cancelled by the borrower before handover.
 // The Canon camera is DC-003: DC-001 is the Sony A7III of the stock screens (features/inventory).
-// The Dashboard pickups are derived from the requests so the Dashboard card and the review page agree
-// (req-2 therefore shows "x3" instead of the Dashboard frame's "x2"). The pending counts are derived
-// from these records in `dashboardAfterHandovers`.
+// The Dashboard is derived from these records and the handovers (handover.ts `buildDashboard`).
 import { formatNumericDate, formatNumericDateTime, formatShortPeriod, daysBetween } from '../../utils/date'
 import { initialApprovals } from './approval'
-import type { BorrowRequest, DashboardSummary, PolicyRule, RequestedItem, ReviewItem } from './types'
+import type { BorrowRequest, PolicyRule, ReviewItem } from './types'
 
 type RequestSeed = Omit<
   BorrowRequest,
@@ -251,52 +249,34 @@ export const mockRequests: BorrowRequest[] = [
       { id: 'lt-001', name: 'ไฟสตูดิโอ LED', code: 'LT-001', trackingType: 'pool', requestedQuantity: 1, availableQuantity: 3, reservedQuantity: 0, damagedQuantity: 0 },
     ],
   }),
+  // Approved and never collected: waiting handover TX021, in its no-show grace period on mock today.
+  approved({
+    id: 'req-10',
+    code: 'REQ-0151',
+    submittedAt: '2026-03-07T13:00',
+    decidedAt: '2026-03-08T15:00',
+    scope: 'cross-club',
+    urgent: false,
+    borrower: borrowers.kluay,
+    borrowDate: '2026-03-09',
+    returnDate: '2026-03-12',
+    activityName: 'จัดสถานที่กิจกรรมชมรม',
+    policy: crossClubPolicy('ชมรมคอมพิวเตอร์', 3, 2),
+    items: [
+      { id: 'of-002', name: 'เทปพันสายไฟ', code: 'OF-002', trackingType: 'pool', requestedQuantity: 2, availableQuantity: 5, reservedQuantity: 0, damagedQuantity: 0 },
+    ],
+  }),
 ]
 
-function pickupItems(requestId: string): RequestedItem[] {
-  const request = mockRequests.find((entry) => entry.id === requestId)
-  return (request?.items ?? []).map(({ name, requestedQuantity, availableQuantity }) => ({
-    name,
-    requestedQuantity,
-    availableQuantity,
-  }))
-}
-
-/** The static part of the Dashboard (`1:236`); the pending counts are derived (see dashboardAfterHandovers). */
-export const mockDashboard: Omit<DashboardSummary, 'pendingApprovalCount' | 'crossClubPendingCount'> = {
-  overview: { inProgress: 12, pickedUp: 4, returned: 2 },
-  pickupsToday: [
-    {
-      id: 'ho-1',
-      requestId: 'req-1',
-      borrowerName: 'สมชาย ใจดี',
-      items: pickupItems('req-1'),
-      time: '08.00',
-      confirmed: true,
-    },
-    {
-      id: 'ho-2',
-      requestId: 'req-2',
-      borrowerName: 'ส้มโอ',
-      items: pickupItems('req-2'),
-      time: '09.00',
-      confirmed: false,
-      dueInLabel: '1 ชั่วโมง',
-    },
-    {
-      id: 'ho-3',
-      requestId: 'req-3',
-      borrowerName: 'มังคุด',
-      items: pickupItems('req-3'),
-      time: '14.00',
-      confirmed: false,
-      dueInLabel: '4 ชั่วโมง',
-    },
-  ],
-  // Round E: returns are not modelled yet (three fixed Figma rows).
-  returnsToday: [
-    { id: 'rt-1', borrowerName: 'มังคุด', time: '14.00' },
-    { id: 'rt-2', borrowerName: 'มังคุด', time: '14.00' },
-    { id: 'rt-3', borrowerName: 'มังคุด', time: '14.00' },
-  ],
+/**
+ * The Dashboard (`1:236`) values with no data source; everything else is derived from the records
+ * (handover.ts `buildDashboard`).
+ */
+export const mockDashboard = {
+  /** "อยู่ระหว่างดำเนินการ": no rule defines it, so the Figma sample stays. */
+  inProgress: 12,
+  /** Records carry no return time: the calendar's mock return time (16:00). */
+  returnTime: '16.00',
+  /** Handover ids whose borrower confirmed the pickup appointment ("นัดแล้ว"). */
+  confirmedPickups: ['req-1'],
 }

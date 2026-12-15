@@ -14,7 +14,7 @@ import {
   type LotInput,
   type UnitRow,
 } from './intake'
-import { mockEquipment, mockInventorySummary, mockMovements } from './mocks'
+import { mockEquipment, mockMovements } from './mocks'
 import type {
   AssetUnit,
   ConditionChange,
@@ -41,6 +41,7 @@ function totalsOf(items: EquipmentDetail[]): InventorySummary {
     total: sum((item) => item.totalUnits),
     available: sum((item) => item.availableUnits),
     reservedOrBorrowed: sum((item) => item.reservedUnits + item.borrowedUnits),
+    reserved: sum((item) => item.reservedUnits),
     damaged: sum((item) => item.damagedUnits + item.repairUnits),
     outOfStockCount: items.filter(isOutOfStock).length,
   }
@@ -48,7 +49,6 @@ function totalsOf(items: EquipmentDetail[]): InventorySummary {
 
 const seedEquipment = mockEquipment.map(copyItem)
 const seedMovements = mockMovements.map((movement) => ({ ...movement }))
-const seedTotals = totalsOf(seedEquipment)
 
 /** From the seed, so deleting an item does not lose its category's prefix. */
 export const CODE_PREFIXES = codePrefixes(seedEquipment)
@@ -60,17 +60,9 @@ export function resetInventoryStore(): void {
   mockMovements.splice(0, mockMovements.length, ...seedMovements.map((movement) => ({ ...movement })))
 }
 
-/** The Figma stat-card numbers (`1:2175`) moved by whatever changed since the seed. */
+/** The stat cards and หมด count, derived from the items (E0-Q3, AC-E4). */
 export function getSummary(): InventorySummary {
-  const now = totalsOf(mockEquipment)
-  const moved = (key: keyof InventorySummary) => mockInventorySummary[key] + now[key] - seedTotals[key]
-  return {
-    total: moved('total'),
-    available: moved('available'),
-    reservedOrBorrowed: moved('reservedOrBorrowed'),
-    damaged: moved('damaged'),
-    outOfStockCount: moved('outOfStockCount'),
-  }
+  return totalsOf(mockEquipment)
 }
 
 export function listEquipment(): EquipmentDetail[] {
@@ -106,12 +98,18 @@ function record(itemId: string, movement: NewMovement, now: Date) {
   })
 }
 
-/** The write path of an existing item: replaces it and records its movement (if any). */
-export function commit(next: EquipmentDetail, movement?: NewMovement, now = new Date()): EquipmentDetail {
+/** The write path of an existing item: replaces it and records its movement(s) (if any), in order. */
+export function commit(
+  next: EquipmentDetail,
+  movement?: NewMovement | NewMovement[],
+  now = new Date(),
+): EquipmentDetail {
   const index = mockEquipment.findIndex((entry) => entry.id === next.id)
   if (index === -1) throw new Error('ไม่พบอุปกรณ์นี้ อาจถูกลบไปแล้ว')
   mockEquipment[index] = copyItem(next)
-  if (movement) record(next.id, movement, now)
+  for (const row of movement === undefined ? [] : Array.isArray(movement) ? movement : [movement]) {
+    record(next.id, row, now)
+  }
   return copyItem(next)
 }
 

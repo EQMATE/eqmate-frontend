@@ -1,7 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { mockDelay } from '../../services/mockDelay'
 import { MOCK_NOW_TIME, MOCK_TODAY } from '../../services/mockToday'
-import { dashboardAfterHandovers } from './handover'
+import {
+  approveRequest,
+  INVENTORY_QUERY_ROOT,
+  readRequest,
+  readRequests,
+  REQUEST_QUERY_ROOT,
+  sweepNoShows,
+} from '../../services/staffWorkflow'
+import { buildDashboard } from './handover'
 import { mockHandovers } from './handoverMocks'
 import { mockDashboard, mockRequests } from './mocks'
 import { buildRequestListItems } from './requestList'
@@ -11,7 +19,7 @@ export const borrowingKeys = {
   dashboard: ['borrowing', 'dashboard'] as const,
   /** Request list (all tabs): requests and handovers together, so one snapshot feeds every tab. */
   list: ['borrowing', 'request-list'] as const,
-  request: (id: string) => ['borrowing', 'requests', id] as const,
+  request: (id: string) => [...REQUEST_QUERY_ROOT, id] as const,
 }
 
 /** Defined here (not in handoverApi) so decisions can drop them without an import cycle. */
@@ -24,26 +32,34 @@ export const handoverKeys = {
 export function useDashboardSummary() {
   return useQuery({
     queryKey: borrowingKeys.dashboard,
-    queryFn: () => mockDelay(dashboardAfterHandovers(mockDashboard, mockHandovers, mockRequests)),
+    queryFn: () => {
+      sweepNoShows()
+      return mockDelay(buildDashboard(mockDashboard, mockHandovers, mockRequests))
+    },
   })
 }
 
-/** MOCK: every request-list record (รออนุมัติ / กำลังยืม / ประวัติ), built from the same stores as the dashboard. */
+/**
+ * MOCK: every request-list record (รออนุมัติ / กำลังยืม / ประวัติ), built from the same stores as the dashboard.
+ * Pending requests carry live stock, so a card knows whether it is all-available (inline approve, D-Q2).
+ */
 export function useRequestList() {
   return useQuery({
     queryKey: borrowingKeys.list,
-    queryFn: () => mockDelay(buildRequestListItems(structuredClone(mockRequests), structuredClone(mockHandovers))),
+    queryFn: () => mockDelay(null).then(() => buildRequestListItems(readRequests(), structuredClone(mockHandovers))),
+    // Stock screens do not invalidate this list; refetch on every visit so the all-available check is current.
+    staleTime: 0,
   })
 }
 
-/** MOCK: one borrow request for the review page; `null` when the id is unknown. */
+/**
+ * MOCK: one borrow request for the review page; `null` when the id is unknown. A pending request carries
+ * the live stock of each line from inventory (E0-Q1); a decided one keeps what was stored.
+ */
 export function useBorrowRequest(id: string) {
   return useQuery({
     queryKey: borrowingKeys.request(id),
-    queryFn: () => {
-      const request = mockRequests.find((entry) => entry.id === id)
-      return mockDelay(request ? structuredClone(request) : null)
-    },
+    queryFn: () => mockDelay(null).then(() => readRequest(id)),
   })
 }
 
@@ -69,23 +85,34 @@ function useDecisionSuccess(id: string) {
     queryClient.removeQueries({ queryKey: borrowingKeys.list, type: 'inactive' })
     queryClient.removeQueries({ queryKey: handoverKeys.all, exact: true })
     queryClient.removeQueries({ queryKey: handoverKeys.detail(id) })
-    await queryClient.invalidateQueries({ queryKey: borrowingKeys.list })
+    // Approve reserves stock: no stock screen, and no other request's review page (live stock), may show old counts.
+    queryClient.removeQueries({ queryKey: INVENTORY_QUERY_ROOT, type: 'inactive' })
+    queryClient.removeQueries({ queryKey: REQUEST_QUERY_ROOT, type: 'inactive' })
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: borrowingKeys.list }),
+      queryClient.invalidateQueries({ queryKey: INVENTORY_QUERY_ROOT }),
+    ])
   }
 }
 
 /**
- * MOCK: approve with the chosen quantities. The quantities are stored; the stock check, reservation and
- * waiting handover are round E (AC-E1), so an approved request is not yet listed in รับของ.
+ * MOCK: approve with the chosen quantities (services/staffWorkflow.ts, AC-E1): validated against live
+ * stock (E-Q2, nothing is written when a line exceeds it), stock reserved, quantities and a before/after
+ * snapshot stored, and the waiting handover created, so the request moves from รออนุมัติ to รับของ.
  */
 export function useApproveRequest(id: string) {
+  const queryClient = useQueryClient()
   const onSuccess = useDecisionSuccess(id)
   return useMutation({
-    mutationFn: (payload: ApprovePayload) =>
-      decide(id, (request) => {
-        request.status = 'approved'
-        request.approvedQuantities = { ...payload.quantities }
-      }),
+    mutationFn: (payload: ApprovePayload) => mockDelay(null).then(() => approveRequest(id, payload.quantities)),
     onSuccess,
+    // A blocked approval (E-Q2) redraws the page with the live numbers its message quotes, and the list
+    // re-checks which cards may still approve inline.
+    onError: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: borrowingKeys.request(id) }),
+        queryClient.invalidateQueries({ queryKey: borrowingKeys.list }),
+      ]),
   })
 }
 

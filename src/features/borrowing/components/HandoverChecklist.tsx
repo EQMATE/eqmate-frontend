@@ -77,23 +77,27 @@ export function PoolLotCard({ item, quantities, onChange }: PoolLotCardProps) {
           {total}/{item.approvedQuantity}
         </Badge>
       </div>
-      {item.lots.map((lot) => (
-        <div key={lot.id} className={row}>
-          <div className="flex min-w-0 flex-col gap-0.5">
-            <p className="text-caption text-text-card-title">{lot.id}</p>
-            <p className="truncate text-micro font-normal text-text-muted">
-              รับเข้า {lot.receivedLabel} · คงเหลือ {lot.remaining}
-            </p>
+      {item.lots.map((lot) => {
+        // Live stock this handover may take from the lot (read from inventory); stored records have none.
+        const remaining = lot.remaining ?? lot.quantity
+        return (
+          <div key={lot.id} className={row}>
+            <div className="flex min-w-0 flex-col gap-0.5">
+              <p className="text-caption text-text-card-title">{lot.name}</p>
+              <p className="truncate text-micro font-normal text-text-muted">
+                รับเข้า {lot.receivedLabel} · คงเหลือ {remaining}
+              </p>
+            </div>
+            <QuantityStepper
+              value={quantities[lot.id] ?? 0}
+              // "+" stops once the lots already add up to the approved quantity.
+              max={Math.min(remaining, (quantities[lot.id] ?? 0) + Math.max(0, item.approvedQuantity - total))}
+              onChange={(value) => onChange(lot.id, value)}
+              label={`จำนวนจาก ${lot.name}`}
+            />
           </div>
-          <QuantityStepper
-            value={quantities[lot.id] ?? 0}
-            // "+" stops once the lots already add up to the approved quantity.
-            max={Math.min(lot.remaining, (quantities[lot.id] ?? 0) + Math.max(0, item.approvedQuantity - total))}
-            onChange={(value) => onChange(lot.id, value)}
-            label={`จำนวนจาก ${lot.id}`}
-          />
-        </div>
-      ))}
+        )
+      })}
       <p
         aria-live="polite"
         className={cn(

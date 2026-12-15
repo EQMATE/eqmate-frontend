@@ -1,19 +1,25 @@
 import { daysBetween } from '../../utils/date'
-import type { Handover } from './handoverTypes'
+import type { CancelReason, Handover } from './handoverTypes'
+import { outstandingOf, outstandingOfLine } from './returns'
 import type { BorrowRequest } from './types'
 
 /**
  * Where a record lives (implementation-plan §2.10 D-Q3, AC-0.1):
  * - `pending`  → request list รออนุมัติ
  * - `loans`    → request list กำลังยืม (handed over, not yet returned; incl. overdue)
- * - `history`  → request list ประวัติ (rejected, cancelled / no-show cancelled, returned)
- * - `handover` → รับของ only (approved, not picked up: waiting or flagged no-show)
+ * - `history`  → request list ประวัติ (rejected, cancelled by the borrower, no-show cancelled by staff, returned)
+ * - `handover` → รับของ only (approved, not picked up: waiting, incl. ไม่มารับ in its grace period)
  */
 export type RequestBucket = 'pending' | 'loans' | 'history' | 'handover'
 
 export type RequestTab = Exclude<RequestBucket, 'handover'>
 
-export type HistoryStatus = 'rejected' | 'cancelled' | 'returned' | 'returned-late'
+/**
+ * `cancelled`: by the borrower (ยกเลิก); `no-show`: released because it was never picked up (ไม่มารับ, U-3).
+ * A closed loan is `returned` (คืนแล้ว: everything back ปกติ or ชำรุด; `returned-late` when late, เกินกำหนด) or
+ * `completed` (เสร็จสิ้น: any quantity สูญหาย or หมด; lateness is kept in `late`).
+ */
+export type HistoryStatus = 'rejected' | 'cancelled' | 'no-show' | 'returned' | 'returned-late' | 'completed'
 
 /** One record of the request list: a request without a handover, or a handover (with its request, if any). */
 export type RequestListItem = {
@@ -27,7 +33,7 @@ export type RequestListItem = {
   borrower: { id: string; name: string; studentId: string; clubName: string }
   crossClub: boolean
   urgent: boolean
-  /** ISO dates; `returnDate` is the due date. */
+  /** ISO dates; `returnDate` is the due date (the borrower's expected return date, U-1). */
   borrowDate: string
   returnDate: string
   /** ISO date-time the request was submitted (requests only). */
@@ -35,10 +41,20 @@ export type RequestListItem = {
   items: Array<{ name: string; quantity: number }>
   totalQuantity: number
   historyStatus?: HistoryStatus
-  /** ISO date (or date-time) of the history event (decision, cancellation or return); sorts ประวัติ. */
+  /**
+   * ISO date (or date-time) of the history event (decision, cancellation or actual return); sorts ประวัติ.
+   * Not displayed: the card shows the expected `returnDate` (U-1).
+   */
   historyDate?: string
   /** Stored reject reason (history, rejected). */
   reason?: string
+  /** Closed loans: returned after the expected return date (label only, E-Q4). */
+  late?: boolean
+  /**
+   * Loans after a partial return (round E3): pieces handed over in total. `items` / `totalQuantity` then
+   * hold only what is still out.
+   */
+  borrowedTotal?: number
   /** The underlying request (for the inline reject sheet). */
   request?: BorrowRequest
   handover?: Handover
@@ -47,7 +63,6 @@ export type RequestListItem = {
 function handoverBucket(status: Handover['status']): RequestBucket {
   switch (status) {
     case 'waiting':
-    case 'no-show':
       return 'handover'
     case 'completed':
       return 'loans'
@@ -70,6 +85,11 @@ function requestBucket(status: BorrowRequest['status']): RequestBucket {
   }
 }
 
+/** A cancel reads ไม่มารับ when staff cancelled a no-show, else ยกเลิก (borrower; U-3). */
+function cancelStatus(reason: CancelReason | undefined): HistoryStatus {
+  return reason === 'no-show' ? 'no-show' : 'cancelled'
+}
+
 function fromRequest(request: BorrowRequest): RequestListItem {
   const bucket = requestBucket(request.status)
   const history = request.status === 'rejected' || request.status === 'cancelled'
@@ -87,7 +107,7 @@ function fromRequest(request: BorrowRequest): RequestListItem {
     items: request.items.map((item) => ({ name: item.name, quantity: item.requestedQuantity })),
     totalQuantity: request.items.reduce((sum, item) => sum + item.requestedQuantity, 0),
     ...(history && {
-      historyStatus: request.status as 'rejected' | 'cancelled',
+      historyStatus: request.status === 'rejected' ? 'rejected' : cancelStatus(request.cancelReason),
       historyDate: request.decidedAt ?? request.submittedAt,
     }),
     ...(request.status === 'rejected' && { reason: rejectReasonText(request) }),
@@ -98,13 +118,25 @@ function fromRequest(request: BorrowRequest): RequestListItem {
 function fromHandover(handover: Handover, request: BorrowRequest | undefined): RequestListItem {
   const bucket = handoverBucket(handover.status)
   const cancelled = handover.status === 'cancelled'
+  const closed = handover.status === 'returned'
   const returnedDate = handover.returned?.date
+  const late = closed && !!returnedDate && returnedDate > handover.returnDate
+  const borrowedTotal = handover.items.reduce((sum, item) => sum + item.approvedQuantity, 0)
+  // An active loan shows what is still out (a partial return keeps it in กำลังยืม with the remainder).
+  const open = handover.status === 'completed' && (handover.returns?.length ?? 0) > 0 ? outstandingOf(handover) : null
+  const items = open
+    ? handover.items
+        .map((item) => ({ name: item.name, quantity: outstandingOfLine(open, item) }))
+        .filter((item) => item.quantity > 0)
+    : handover.items.map((item) => ({ name: item.name, quantity: item.approvedQuantity }))
   const historyStatus: HistoryStatus | undefined = cancelled
-    ? 'cancelled'
-    : handover.status === 'returned'
-      ? returnedDate && returnedDate > handover.returnDate
-        ? 'returned-late'
-        : 'returned'
+    ? cancelStatus(handover.cancelReason)
+    : closed
+      ? handover.returned?.outcome === 'completed'
+        ? 'completed'
+        : late
+          ? 'returned-late'
+          : 'returned'
       : undefined
   return {
     id: handover.id,
@@ -118,12 +150,14 @@ function fromHandover(handover: Handover, request: BorrowRequest | undefined): R
     borrowDate: handover.borrowDate,
     returnDate: handover.returnDate,
     submittedAt: request?.submittedAt,
-    items: handover.items.map((item) => ({ name: item.name, quantity: item.approvedQuantity })),
-    totalQuantity: handover.items.reduce((sum, item) => sum + item.approvedQuantity, 0),
+    items,
+    totalQuantity: open ? open.total : borrowedTotal,
+    ...(open && { borrowedTotal }),
     ...(historyStatus && {
       historyStatus,
       historyDate: cancelled ? (handover.cancelledAt ?? handover.borrowDate) : (returnedDate ?? handover.returnDate),
     }),
+    ...(closed && { late }),
     request,
     handover,
   }

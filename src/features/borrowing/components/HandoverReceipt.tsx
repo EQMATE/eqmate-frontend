@@ -1,15 +1,24 @@
 import Icon from '../../../components/ui/Icon'
 import PhotoTile from '../../../components/ui/PhotoTile'
+import { MOCK_NOW } from '../../../services/mockToday'
+import { AUTO_RELEASE_TEXT, isNoShow } from '../../../services/pickupRule'
 import { cn } from '../../../utils/cn'
 import { shortDate, totalQuantity } from '../handover'
 import type { Handover, HandoverItem, HandoverStatus } from '../handoverTypes'
 
 const statusLabel: Record<HandoverStatus, string> = {
   waiting: 'รอส่งมอบ',
-  'no-show': 'ไม่มารับ',
   completed: 'Active · กำลังยืม',
   cancelled: 'ยกเลิกแล้ว',
   returned: 'คืนแล้ว',
+}
+
+/** A no-show (grace period or released) reads ไม่มารับ, not ยกเลิกแล้ว (U-3); a loan closed with สูญหาย / หมด reads เสร็จสิ้น. */
+function receiptStatus(handover: Handover): string {
+  if (handover.status === 'cancelled' && handover.cancelReason === 'no-show') return 'ไม่มารับ'
+  if (isNoShow(handover, MOCK_NOW)) return 'ไม่มารับ'
+  if (handover.status === 'returned' && handover.returned?.outcome === 'completed') return 'เสร็จสิ้น'
+  return statusLabel[handover.status]
 }
 
 const sectionTitle = 'text-micro-xs font-bold text-brand-primary'
@@ -26,8 +35,10 @@ function Perforation() {
 function ReceiptItem({ item }: { item: HandoverItem }) {
   const lines =
     item.trackingType === 'trackable'
-      ? item.units.map((unit) => ({ id: unit.id, note: unit.condition }))
-      : item.lots.filter((lot) => lot.quantity > 0).map((lot) => ({ id: lot.id, note: `${lot.quantity} ชิ้น` }))
+      ? item.units.map((unit) => ({ id: unit.id, label: unit.id, note: unit.condition }))
+      : item.lots
+          .filter((lot) => lot.quantity > 0)
+          .map((lot) => ({ id: lot.id, label: lot.name, note: `${lot.quantity} ชิ้น` }))
 
   return (
     <li className="flex w-full flex-col gap-1.5 rounded-md bg-surface-field px-3 py-2.5">
@@ -41,7 +52,7 @@ function ReceiptItem({ item }: { item: HandoverItem }) {
       </div>
       {lines.map((line) => (
         <p key={line.id} className="flex items-center gap-2 pl-5 text-micro">
-          <span className="shrink-0 text-text-card-title">{line.id}</span>
+          <span className="shrink-0 text-text-card-title">{line.label}</span>
           <span className="min-w-0 flex-1 font-normal text-text-muted">{line.note}</span>
         </p>
       ))}
@@ -89,16 +100,18 @@ export default function HandoverReceipt({ handover }: { handover: Handover }) {
         <div className="flex items-center justify-between gap-2">
           <p className="text-micro font-bold tracking-[2px] text-text-on-brand-soft">HANDOVER RECEIPT</p>
           <p className="rounded-pill bg-white px-[9px] py-[3px] text-micro whitespace-nowrap text-brand-primary">
-            {statusLabel[handover.status]}
+            {receiptStatus(handover)}
           </p>
         </div>
         <h2 className="text-ticket-qty">{handover.receiptCode}</h2>
         <p className="text-caption font-medium text-white/90">
           {handedOver
             ? `ส่งมอบ ${handedOver.date} ${handedOver.time} น.`
-            : cancelled
-              ? `ยกเลิกเพราะไม่มารับตามนัด ${handover.borrowDateLabel} ${handover.pickupTime} น.`
-              : `นัดรับ ${handover.borrowDateLabel} ${handover.pickupTime} น.`}
+            : handover.autoReleased
+              ? AUTO_RELEASE_TEXT
+              : cancelled
+                ? `ยกเลิกเพราะไม่มารับตามนัด ${handover.borrowDateLabel} ${handover.pickupTime} น.`
+                : `นัดรับ ${handover.borrowDateLabel} ${handover.pickupTime} น.`}
         </p>
         <dl className="flex w-full gap-2 rounded-md bg-white/16 px-3 py-2.5 text-center">
           {stats.map(([label, value]) => (

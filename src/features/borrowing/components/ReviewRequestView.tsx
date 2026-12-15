@@ -7,6 +7,8 @@ import Button from '../../../components/ui/Button'
 import { cardClass } from '../../../components/ui/card'
 import Icon from '../../../components/ui/Icon'
 import { useOnlineStatus } from '../../../hooks/useOnlineStatus'
+import { MOCK_NOW } from '../../../services/mockToday'
+import { APPROVAL_WINDOW_ENDED, AUTO_RELEASE_TEXT, pickupWindowEnded } from '../../../services/pickupRule'
 import { useApproveRequest, useBorrowRequest, useRejectRequest } from '../api'
 import { approvalTotals, initialApprovals, maxApprovable } from '../approval'
 import { REQUEST_LIST } from '../requestFilters'
@@ -24,6 +26,9 @@ const statusBadge: Record<BorrowRequestStatus, { label: string; tone: BadgeTone 
   rejected: { label: 'ปฏิเสธแล้ว', tone: 'danger' },
   cancelled: { label: 'ยกเลิกแล้ว', tone: 'neutral' },
 }
+
+/** A no-show cancelled by staff reads ไม่มารับ (U-3), with the no-show page's danger tone (`1:3679`). */
+const NO_SHOW_BADGE: { label: string; tone: BadgeTone } = { label: 'ไม่มารับ', tone: 'danger' }
 
 const decidedText: Record<Exclude<BorrowRequestStatus, 'pending'>, string> = {
   approved: 'คำขอนี้อนุมัติแล้ว',
@@ -79,7 +84,9 @@ function ReviewContent({ request }: { request: BorrowRequest }) {
   const allAvailable = getReviewVariant(request.items) === 'all-available'
   const totals = approvalTotals(request.items, quantities)
   const pending = request.status === 'pending'
-  const status = statusBadge[request.status]
+  // E2b-Q7: the service blocks the write too; rejecting stays possible.
+  const windowEnded = pending && pickupWindowEnded(request.borrowDate, MOCK_NOW)
+  const status = request.status === 'cancelled' && request.cancelReason === 'no-show' ? NO_SHOW_BADGE : statusBadge[request.status]
   const busy = approve.isPending || reject.isPending
   const [firstItem] = request.items
 
@@ -138,7 +145,12 @@ function ReviewContent({ request }: { request: BorrowRequest }) {
 
       {pending ? (
         <>
-          {approve.isError && (
+          {windowEnded && (
+            <p role="status" className="text-meta text-status-danger-text">
+              {APPROVAL_WINDOW_ENDED}
+            </p>
+          )}
+          {approve.isError && !windowEnded && (
             <p role="alert" className="text-meta text-status-danger-text">
               {approve.error.message}
             </p>
@@ -160,12 +172,13 @@ function ReviewContent({ request }: { request: BorrowRequest }) {
             <Button
               variant="success"
               className="flex-1"
-              disabled={!online || totals.approved === 0 || reject.isPending}
+              disabled={!online || windowEnded || totals.approved === 0 || reject.isPending}
               loading={approve.isPending}
               onClick={() =>
                 approve.mutate(
                   { quantities },
-                  { onSuccess: () => navigate(`/staff/requests/${request.id}/approved`) },
+                  // Replace: back from Approved returns to the list, not to a decided review page.
+                  { onSuccess: () => navigate(`/staff/requests/${request.id}/approved`, { replace: true, state: { from: listPath } }) },
                 )
               }
               icon={<Icon name="check" className="size-3.5" />}
@@ -176,7 +189,9 @@ function ReviewContent({ request }: { request: BorrowRequest }) {
         </>
       ) : (
         <p role="status" className={cardClass('glass', 'px-5 py-4 text-center text-body text-text-muted')}>
-          {request.status !== 'pending' && decidedText[request.status]}
+          {request.autoReleased
+            ? AUTO_RELEASE_TEXT
+            : request.status !== 'pending' && decidedText[request.status]}
         </p>
       )}
 

@@ -1,4 +1,7 @@
-import type { ConfirmHandoverPayload, Handover, HandoverItem, HandoverStatus } from './handoverTypes'
+import { MOCK_NOW } from '../../services/mockToday'
+import { pickupPhase } from '../../services/pickupRule'
+import { formatNumericDate } from '../../utils/date'
+import type { ConfirmHandoverPayload, Handover, HandoverItem } from './handoverTypes'
 import type { BorrowRequest, DashboardSummary } from './types'
 
 export const HANDOVER_LIST = '/staff/handovers'
@@ -13,18 +16,22 @@ export function handoverListPath(tab: HandoverTab): string {
   return tab === 'waiting' ? HANDOVER_LIST : `${HANDOVER_LIST}?tab=${tab}`
 }
 
-const tabStatuses: Record<HandoverTab, HandoverStatus[]> = {
-  waiting: ['waiting'],
-  'no-show': ['no-show'],
-  history: ['completed', 'cancelled', 'returned'],
+/**
+ * รอรับ: pickup window not ended; ไม่มารับ: window ended, deadline not passed (stock still held);
+ * ประวัติ: handed over, returned or released. An expired record is released by the sweep before any read.
+ */
+function inTab(handover: Handover, tab: HandoverTab, now: string): boolean {
+  if (handover.status !== 'waiting') return tab === 'history'
+  const phase = pickupPhase(handover.borrowDate, now)
+  return (tab === 'waiting' && phase === 'open') || (tab === 'no-show' && phase === 'grace')
 }
 
 /** One tab's records, filtered by borrower name, student id or transaction code. */
-export function filterHandovers(handovers: Handover[], tab: HandoverTab, query: string): Handover[] {
+export function filterHandovers(handovers: Handover[], tab: HandoverTab, query: string, now = MOCK_NOW): Handover[] {
   const needle = query.trim().toLowerCase()
   return handovers.filter(
     (handover) =>
-      tabStatuses[tab].includes(handover.status) &&
+      inTab(handover, tab, now) &&
       [handover.borrower.name, handover.borrower.studentId, handover.code].some((text) =>
         text.toLowerCase().includes(needle),
       ),
@@ -32,26 +39,50 @@ export function filterHandovers(handovers: Handover[], tab: HandoverTab, query: 
 }
 
 /**
- * Handed-over pickups leave "Pickup วันนี้" and are counted as "มารับแล้ว"; rejected ones just leave.
- * The pending counts are derived from the requests, so they always equal the request list's รออนุมัติ
- * tab and its cross-club subset (implementation-plan AC-0.4).
+ * The staff Dashboard, derived from the same records as every other screen (AC-E4). "Today" is the date
+ * of `now`:
+ * - pending: the request list's รออนุมัติ tab and its cross-club subset (AC-0.4);
+ * - pickups today: waiting records to be borrowed today, pickup window not ended;
+ * - มารับแล้ว: records handed over today; คืนแล้ว: loans closed today (คืนแล้ว or เสร็จสิ้น);
+ * - returns today: active loans due today.
+ * `base` holds what has no data source (see `mockDashboard`).
  */
-export function dashboardAfterHandovers(
-  summary: Omit<DashboardSummary, 'pendingApprovalCount' | 'crossClubPendingCount'>,
+export function buildDashboard(
+  base: { inProgress: number; returnTime: string; confirmedPickups: readonly string[] },
   handovers: Handover[],
   requests: BorrowRequest[],
+  now: string = MOCK_NOW,
 ): DashboardSummary {
-  const done = new Set(handovers.filter((handover) => handover.status === 'completed').map((handover) => handover.id))
-  const rejected = new Set(requests.filter((request) => request.status === 'rejected').map((request) => request.id))
+  const today = now.slice(0, 10)
+  const todayLabel = formatNumericDate(today)
   const pending = requests.filter((request) => request.status === 'pending')
-  const uncollected = summary.pickupsToday.filter((pickup) => !done.has(pickup.requestId))
-  const collected = summary.pickupsToday.length - uncollected.length
   return {
-    ...summary,
     pendingApprovalCount: pending.length,
     crossClubPendingCount: pending.filter((request) => request.scope === 'cross-club').length,
-    pickupsToday: uncollected.filter((pickup) => !rejected.has(pickup.requestId)),
-    overview: { ...summary.overview, pickedUp: summary.overview.pickedUp + collected },
+    overview: {
+      inProgress: base.inProgress,
+      pickedUp: handovers.filter((handover) => handover.handedOver?.date === todayLabel).length,
+      // คืนแล้ว only: loans closed as เสร็จสิ้น are not counted.
+      returned: handovers.filter(
+        (handover) => handover.returned?.date === today && handover.returned.outcome === 'returned',
+      ).length,
+    },
+    pickupsToday: handovers
+      .filter(
+        (handover) =>
+          handover.status === 'waiting' && handover.borrowDate === today && pickupPhase(today, now) === 'open',
+      )
+      .sort((a, b) => a.pickupTime.localeCompare(b.pickupTime))
+      .map((handover) => ({
+        id: handover.id,
+        borrowerName: handover.borrower.name,
+        items: handover.items.map((item) => ({ name: item.name, quantity: item.approvedQuantity })),
+        time: handover.pickupTime.replace(':', '.'),
+        confirmed: base.confirmedPickups.includes(handover.id),
+      })),
+    returnsToday: handovers
+      .filter((handover) => handover.status === 'completed' && handover.returnDate === today)
+      .map((handover) => ({ id: handover.id, borrowerName: handover.borrower.name, time: base.returnTime })),
   }
 }
 

@@ -1,4 +1,6 @@
 import Button from '../../../components/ui/Button'
+import { MOCK_NOW } from '../../../services/mockToday'
+import { isNoShow } from '../../../services/pickupRule'
 import { HANDOVER_LIST, handoverListPath } from '../handover'
 import HandoverReceipt from './HandoverReceipt'
 import HandoverScreen from './HandoverScreen'
@@ -15,12 +17,13 @@ export default function HandoverReceiptView({ id }: { id: string }) {
       {(handover) => (
         <>
           <HandoverReceipt handover={handover} />
-          {handover.status === 'waiting' && (
+          {/* A no-show links to its page, which offers ส่งมอบ → and ยกเลิก (E2b-Q5). */}
+          {handover.status === 'waiting' && !isNoShow(handover, MOCK_NOW) && (
             <Button variant="success" className="w-full" to={`${HANDOVER_LIST}/${handover.id}/confirm`}>
               ส่งมอบ →
             </Button>
           )}
-          {handover.status === 'no-show' && (
+          {isNoShow(handover, MOCK_NOW) && (
             <Button variant="outline" className="w-full" to={`${HANDOVER_LIST}/${handover.id}/no-show`}>
               ดูรายการไม่มารับ
             </Button>

@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { mockDelay } from '../../services/mockDelay'
+import { decorateItem, readEquipment, readEquipmentList, sweepNoShows } from '../../services/staffWorkflow'
 import {
   addUnits,
   createEquipment,
@@ -18,6 +19,13 @@ import {
 import type { EquipmentDetail, TrackingType } from './types'
 import { getDeleteChecks } from './utils'
 
+/**
+ * Query-key roots of borrowing views that read live stock (features do not import each other):
+ * the handover records (= borrowing `handoverKeys.all`, pickup lots) and the review-page requests.
+ */
+export const HANDOVER_QUERY_ROOT = ['borrowing', 'handovers'] as const
+export const REVIEW_QUERY_ROOT = ['borrowing', 'requests'] as const
+
 export const inventoryKeys = {
   all: ['inventory'] as const,
   summary: ['inventory', 'summary'] as const,
@@ -26,11 +34,19 @@ export const inventoryKeys = {
   movements: ['inventory', 'movements'] as const,
 }
 
+/** MOCK: every stock read runs the no-show sweep first, so released reservations never show as held. */
+function read<T>(value: () => T): Promise<T> {
+  return mockDelay(null).then(() => {
+    sweepNoShows()
+    return value()
+  })
+}
+
 /** MOCK: stock totals for the stat cards and the out-of-stock banner. */
 export function useInventorySummary() {
   return useQuery({
     queryKey: inventoryKeys.summary,
-    queryFn: () => mockDelay(null).then(getSummary),
+    queryFn: () => read(getSummary),
   })
 }
 
@@ -38,7 +54,7 @@ export function useInventorySummary() {
 export function useEquipmentList() {
   return useQuery({
     queryKey: inventoryKeys.equipment,
-    queryFn: () => mockDelay(null).then(listEquipment),
+    queryFn: () => read(readEquipmentList),
   })
 }
 
@@ -49,7 +65,7 @@ export function useEquipmentList() {
 export function useEquipmentDetail(id: string, trackingType: TrackingType) {
   return useQuery({
     queryKey: inventoryKeys.detail(id),
-    queryFn: () => mockDelay(null).then(() => getEquipment(id)),
+    queryFn: () => read(() => readEquipment(id)),
     select: (item): EquipmentDetail | null => (item && item.trackingType === trackingType ? item : null),
   })
 }
@@ -58,7 +74,7 @@ export function useEquipmentDetail(id: string, trackingType: TrackingType) {
 export function useMovementHistory() {
   return useQuery({
     queryKey: inventoryKeys.movements,
-    queryFn: () => mockDelay(null).then(() => ({ rows: listMovements(), items: listEquipment() })),
+    queryFn: () => read(() => ({ rows: listMovements(), items: listEquipment() })),
   })
 }
 
@@ -66,10 +82,13 @@ export function useMovementHistory() {
 function useItemMutation<T>(write: (input: T) => EquipmentDetail) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (input: T) => mockDelay(null).then(() => write(input)),
+    mutationFn: (input: T) => mockDelay(null).then(() => decorateItem(write(input))),
     onSuccess: (item) => {
       // Drop the other cached views so none of them flashes old counts, then seed the detail page.
       queryClient.removeQueries({ queryKey: inventoryKeys.all, type: 'inactive' })
+      // The pickup screen reads live lots and stock (services/staffWorkflow.ts), e.g. a lot just received.
+      queryClient.removeQueries({ queryKey: HANDOVER_QUERY_ROOT, type: 'inactive' })
+      queryClient.removeQueries({ queryKey: REVIEW_QUERY_ROOT, type: 'inactive' })
       queryClient.setQueryData(inventoryKeys.detail(item.id), item)
       // The forms keep the list query active, so patch it instead of relying on the removal.
       queryClient.setQueryData<EquipmentDetail[]>(inventoryKeys.equipment, (list) => {
@@ -120,6 +139,8 @@ export function useDeleteEquipment() {
     onSuccess: (id) => {
       queryClient.removeQueries({ queryKey: inventoryKeys.detail(id), exact: true })
       queryClient.removeQueries({ queryKey: inventoryKeys.all, type: 'inactive' })
+      queryClient.removeQueries({ queryKey: HANDOVER_QUERY_ROOT, type: 'inactive' })
+      queryClient.removeQueries({ queryKey: REVIEW_QUERY_ROOT, type: 'inactive' })
     },
   })
 }

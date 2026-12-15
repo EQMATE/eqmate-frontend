@@ -4,6 +4,8 @@ import Button from '../../../components/ui/Button'
 import { cardClass } from '../../../components/ui/card'
 import PhotoUpload from '../../../components/ui/PhotoUpload'
 import { useOnlineStatus } from '../../../hooks/useOnlineStatus'
+import { MOCK_TODAY } from '../../../services/mockToday'
+import { AUTO_RELEASE_TEXT } from '../../../services/pickupRule'
 import { allUnitIds, HANDOVER_LIST, initialLotQuantities, periodRange, validateHandover } from '../handover'
 import { useConfirmHandover } from '../handoverApi'
 import type { ConfirmHandoverPayload, Handover } from '../handoverTypes'
@@ -19,7 +21,12 @@ export default function HandoverConfirmView({ id }: { id: string }) {
     <HandoverScreen
       id={id}
       title="ยืนยันส่งมอบ"
-      subtitle={(handover) => `#${handover.code} · คิวรอรับวันนี้ ${handover.pickupTime}`}
+      subtitle={(handover) =>
+        // "วันนี้" only for today's queue; another day shows the record's own pickup date (E2b-Q5).
+        handover.borrowDate === MOCK_TODAY
+          ? `#${handover.code} · คิวรอรับวันนี้ ${handover.pickupTime}`
+          : `#${handover.code} · นัดรับ ${handover.borrowDateLabel} ${handover.pickupTime} น.`
+      }
     >
       {(handover) => <ConfirmContent handover={handover} />}
     </HandoverScreen>
@@ -43,7 +50,7 @@ function ConfirmContent({ handover }: { handover: Handover }) {
   if (handover.status !== 'waiting') {
     return (
       <StatusNotice
-        message="รายการนี้ไม่อยู่ในคิวรอส่งมอบแล้ว"
+        message={handover.autoReleased ? AUTO_RELEASE_TEXT : 'รายการนี้ไม่อยู่ในคิวรอส่งมอบแล้ว'}
         action="ดูใบส่งมอบ"
         to={`${HANDOVER_LIST}/${handover.id}`}
       />

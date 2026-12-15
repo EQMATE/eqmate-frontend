@@ -26,19 +26,31 @@ export function StubShell({ stub, title, meta, badge }: StubShellProps) {
   )
 }
 
-/** Pool lot stub (`1:5319`). */
+/**
+ * Pool lot stub (`1:5319`). The number is what the lot has on hand (received − สูญหาย − หมด; equal to the
+ * received quantity until a request return changes it, round E3). Returned ชำรุด / สูญหาย / หมด counts lead
+ * the meta line so they are not cut off (PROPOSAL, not in Figma).
+ */
 export default function LotStub({ lot, unitLabel }: { lot: PoolLot; unitLabel: string }) {
+  const onHand = lot.quantity - (lot.lost ?? 0) - (lot.usedUp ?? 0)
+  const changes = [
+    ['ชำรุด', lot.damaged ?? 0],
+    ['สูญหาย', lot.lost ?? 0],
+    ['หมด', lot.usedUp ?? 0],
+  ]
+    .filter(([, count]) => Number(count) > 0)
+    .map(([label, count]) => `${label} ${count}`)
   return (
     <li className="w-full rounded-[16px] shadow-neu-card">
       <StubShell
         stub={
           <>
-            <span className="text-ticket-qty leading-[34px] text-brand-primary">{lot.quantity}</span>
+            <span className="text-ticket-qty leading-[34px] text-brand-primary">{onHand}</span>
             <span className="text-micro text-text-muted">{unitLabel}</span>
           </>
         }
         title={lot.name}
-        meta={lot.receivedLabel}
+        meta={[...changes, lot.receivedLabel].join(' · ')}
         badge={<Badge tone={lot.unitPrice === null ? 'neutral' : 'brand'}>{formatLotPrice(lot.unitPrice)}</Badge>}
       />
     </li>

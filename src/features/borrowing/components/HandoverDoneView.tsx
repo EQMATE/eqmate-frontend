@@ -5,6 +5,7 @@ import Button from '../../../components/ui/Button'
 import { cardClass } from '../../../components/ui/card'
 import Icon from '../../../components/ui/Icon'
 import PhotoTile from '../../../components/ui/PhotoTile'
+import { AUTO_RELEASE_TEXT } from '../../../services/pickupRule'
 import { HANDOVER_LIST, totalQuantity } from '../handover'
 import type { Handover } from '../handoverTypes'
 import HandoverScreen, { StatusNotice } from './HandoverScreen'
@@ -31,7 +32,10 @@ function DoneContent({ handover }: { handover: Handover }) {
   const receipt = `${HANDOVER_LIST}/${handover.id}`
 
   // Never show a success screen for something that was not handed over.
-  if (!handedOver) return <StatusNotice message="รายการนี้ยังไม่ได้ส่งมอบ" action="ดูรายการ" to={receipt} />
+  if (!handedOver) {
+    const message = handover.autoReleased ? AUTO_RELEASE_TEXT : 'รายการนี้ยังไม่ได้ส่งมอบ'
+    return <StatusNotice message={message} action="ดูรายการ" to={receipt} />
+  }
 
   const total = totalQuantity(handover.items)
   const signers = [

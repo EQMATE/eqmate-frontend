@@ -1,3 +1,5 @@
+import type { CancelReason } from './handoverTypes'
+
 export type RequestedItem = {
   name: string
   requestedQuantity: number
@@ -9,20 +11,19 @@ export type RequestedItem = {
 export type ReviewVariant = 'all-available' | 'check-and-approve'
 
 export type PickupToday = {
+  /** The waiting handover the row opens. */
   id: string
-  requestId: string
   borrowerName: string
-  /** The card shows the first item and counts the rest ("+ 2 รายการเพิ่มเติม"). */
-  items: RequestedItem[]
+  /** Approved quantities; the card shows the first item and counts the rest ("+ 2 รายการเพิ่มเติม"). */
+  items: Array<{ name: string; quantity: number }>
   /** Appointment time, Thai notation "08.00". */
   time: string
-  /** Borrower confirmed the appointment → "นัดแล้ว" chip. */
+  /** Borrower confirmed the appointment → "นัดแล้ว" chip (MOCK annotation, see mockDashboard). */
   confirmed: boolean
-  /** Shown when not confirmed, e.g. "1 ชั่วโมง". */
-  dueInLabel?: string
 }
 
 export type ReturnToday = {
+  /** The loan the row opens. */
   id: string
   borrowerName: string
   time: string
@@ -32,6 +33,7 @@ export type DashboardSummary = {
   /** Derived from the request data (= the รออนุมัติ tab and its cross-club subset). */
   pendingApprovalCount: number
   crossClubPendingCount: number
+  /** Today's figures, derived from the handover records except `inProgress` (no rule yet). */
   overview: {
     inProgress: number
     pickedUp: number
@@ -50,7 +52,10 @@ export type ReviewItem = RequestedItem & {
   damagedQuantity: number
 }
 
-/** `cancelled`: withdrawn before handover (by the borrower, or a no-show cancelled by staff). */
+/**
+ * `cancelled`: withdrawn before handover, by the borrower (ยกเลิก) or a no-show cancelled by staff
+ * (`cancelReason: 'no-show'`, reads ไม่มารับ; U-3).
+ */
 export type BorrowRequestStatus = 'pending' | 'approved' | 'rejected' | 'cancelled'
 
 export type PolicyRule = {
@@ -71,8 +76,14 @@ export type BorrowRequest = {
   status: BorrowRequestStatus
   /** ISO date-time of the approve / reject / cancel. */
   decidedAt?: string
-  /** MOCK: stored on approve (item id → quantity). Validation against stock is round E. */
+  /** Set with `cancelled` when staff cancelled a no-show (reads ไม่มารับ); absent = cancelled by the borrower. */
+  cancelReason?: CancelReason
+  /** Set with `cancelReason` when the deadline sweep released it, not a staff member (E2b-Q8). */
+  autoReleased?: boolean
+  /** Stored on approve (item id → quantity), validated against live stock (E-Q2). */
   approvedQuantities?: Record<string, number>
+  /** Stored on approve (round E1, AC-E1): the before/after stock per line, never recomputed. */
+  approval?: ApprovalRecord
   /** Stored on reject; shown in the request list "ประวัติ". */
   rejection?: RejectPayload
   scope: 'cross-club' | 'in-club'
@@ -103,3 +114,37 @@ export type BorrowRequest = {
 
 export type ApprovePayload = { quantities: Record<string, number> }
 export type RejectPayload = { reason: string | null; details: string }
+
+/** Stock of one inventory item as the review page showed it. */
+export type StockFigures = { available: number; reserved: number }
+
+/** One request line at approval time (for the Approved screen `1:2992` / `1:3222`). */
+export type ApprovalSnapshotLine = {
+  /** Request line id. */
+  id: string
+  code: string
+  name: string
+  trackingType: 'trackable' | 'pool'
+  requested: number
+  approved: number
+  before: StockFigures
+  after: StockFigures
+  /**
+   * Counts approval does not change, captured with the before/after figures so the Approved screen never
+   * reads live stock (AC-E1): units in the item, borrowed, and ชำรุด + ส่งซ่อม (as the review page).
+   * Bar segments = approved + before.reserved + borrowed + damaged + after.available = total.
+   */
+  total: number
+  borrowed: number
+  damaged: number
+}
+
+export type ApprovalRecord = {
+  /** The waiting handover the approval created (same id as the request). */
+  handoverId: string
+  /** ISO date-time. */
+  approvedAt: string
+  /** Full name of the approving staff (MOCK: the signed-in staff of the mock data). */
+  approvedByName: string
+  lines: ApprovalSnapshotLine[]
+}

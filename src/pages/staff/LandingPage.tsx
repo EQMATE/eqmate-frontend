@@ -31,18 +31,17 @@ export default function LandingPage() {
           <ErrorState onRetry={() => dashboard.refetch()} className="max-w-content-w" />
         ) : (
           <>
-            {dashboard.data.pendingApprovalCount > 0 && (
-              <AlertBanner
-                tone="info"
-                title={`รออนุมัติ ${dashboard.data.pendingApprovalCount} รายการ`}
-                subtitle={
-                  dashboard.data.crossClubPendingCount > 0
-                    ? `มี ${dashboard.data.crossClubPendingCount} รายการ cross club รออยู่`
-                    : undefined
-                }
-                action={{ label: 'ดูทั้งหมด', to: '/staff/requests' }}
-              />
-            )}
+            {/* Always shown, including at 0 (U-2); the subtitle only when cross-club requests wait. */}
+            <AlertBanner
+              tone="info"
+              title={`รออนุมัติ ${dashboard.data.pendingApprovalCount} รายการ`}
+              subtitle={
+                dashboard.data.crossClubPendingCount > 0
+                  ? `มี ${dashboard.data.crossClubPendingCount} รายการ cross club รออยู่`
+                  : undefined
+              }
+              action={{ label: 'ดูทั้งหมด', to: '/staff/requests' }}
+            />
 
             <div className="relative flex w-full flex-col items-center gap-[22px]">
               {/* Faint panel behind the lower content (`1:237`). */}
@@ -70,6 +69,10 @@ export default function LandingPage() {
 
               <SectionHeader title="คิวรอคืนวันนี้" to="/staff/returns" />
               <div className="flex w-full flex-col items-center gap-[17px]">
+                {/* PROPOSAL (new UI text), in the style of the pickup empty state. */}
+                {dashboard.data.returnsToday.length === 0 && (
+                  <EmptyState message="ไม่มีรายการรอคืนวันนี้" className="max-w-content-w" />
+                )}
                 {dashboard.data.returnsToday.map((item) => (
                   <ReturnQueueCard key={item.id} item={item} />
                 ))}

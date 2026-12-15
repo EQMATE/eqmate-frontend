@@ -6,11 +6,12 @@ import type { Handover } from '../handoverTypes'
 
 type BorrowerSummaryCardProps = {
   borrower: Handover['borrower']
-  badge: { label: string; tone: BadgeTone }
+  /** Optional: the return screens (`1:1611`) have none. */
+  badge?: { label: string; tone: BadgeTone }
   rows: Array<[string, string]>
 }
 
-/** Borrower + status badge + label/value rows (`1:3463`, `1:3697`). */
+/** Borrower + status badge + label/value rows (`1:3463`, `1:3697`; return screens `1:1611` without a badge). */
 export default function BorrowerSummaryCard({ borrower, badge, rows }: BorrowerSummaryCardProps) {
   return (
     <section aria-label="ข้อมูลผู้ยืม" className={cardClass('frosted', 'flex w-full flex-col gap-2.5 p-3.5')}>
@@ -27,7 +28,7 @@ export default function BorrowerSummaryCard({ borrower, badge, rows }: BorrowerS
             </span>
           </span>
         </Link>
-        <Badge tone={badge.tone}>{badge.label}</Badge>
+        {badge && <Badge tone={badge.tone}>{badge.label}</Badge>}
       </div>
       <span aria-hidden="true" className="h-px w-full shrink-0 bg-border-chip" />
       <dl className="flex flex-col gap-2.5 text-meta leading-[14px]">

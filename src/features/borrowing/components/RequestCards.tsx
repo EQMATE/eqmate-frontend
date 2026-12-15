@@ -3,14 +3,18 @@ import Avatar from '../../../components/ui/Avatar'
 import Icon from '../../../components/ui/Icon'
 import { cn } from '../../../utils/cn'
 import { formatNumericDate } from '../../../utils/date'
-import { HANDOVER_LIST } from '../handover'
 import { REQUEST_LIST } from '../requestFilters'
 import { dueLabel, type HistoryStatus, type RequestListItem } from '../requestList'
+import { returnDetailPath } from '../returns'
 
 const focusRing = 'focus-visible:outline-2 focus-visible:outline-brand-primary'
 const cardBase = 'relative w-full rounded-lg shadow-neu-card'
 /** Pill badge on the cards (`1:627`, `1:631`, `1:661`): 18 px, 11/600. */
 const pill = 'inline-flex h-[18px] items-center rounded-pill px-2.5 text-meta whitespace-nowrap'
+const approveClass = cn(
+  'hit-area flex h-[27px] flex-1 items-center justify-center gap-1 rounded-sm bg-status-success text-caption font-bold text-text-on-brand',
+  focusRing,
+)
 
 function Borrower({ item }: { item: RequestListItem }) {
   return (
@@ -50,13 +54,19 @@ type PendingCardProps = {
   from: string
   onReject: (item: RequestListItem) => void
   rejectDisabled: boolean
+  /**
+   * Set only for an all-available request (live stock): อนุมัติ opens the one-tap confirm (D-Q2, round E).
+   * Otherwise อนุมัติ opens the review page.
+   */
+  onApprove?: (item: RequestListItem) => void
 }
 
 /**
- * รออนุมัติ card (`1:616`): the card opens the review page; ปฏิเสธ opens the reject sheet; อนุมัติ opens
- * the review page (D-Q2, round D). The buttons sit above the card link, so they never trigger it.
+ * รออนุมัติ card (`1:616`): the card opens the review page; ปฏิเสธ opens the reject sheet; อนุมัติ opens the
+ * one-tap confirm when every line is available, else the review page (D-Q2). The buttons sit above the card
+ * link, so they never trigger it.
  */
-export function PendingRequestCard({ item, from, onReject, rejectDisabled }: PendingCardProps) {
+export function PendingRequestCard({ item, from, onReject, rejectDisabled, onApprove }: PendingCardProps) {
   const reviewPath = `${REQUEST_LIST}/${item.id}`
   const state = { from }
   return (
@@ -106,26 +116,32 @@ export function PendingRequestCard({ item, from, onReject, rejectDisabled }: Pen
           <Icon name="x" className="size-[15px]" />
           ปฏิเสธ
         </button>
-        <Link
-          to={reviewPath}
-          state={state}
-          aria-label={`อนุมัติ ${item.code}`}
-          className={cn(
-            'hit-area flex h-[27px] flex-1 items-center justify-center gap-1 rounded-sm bg-status-success text-caption font-bold text-text-on-brand',
-            focusRing,
-          )}
-        >
-          <Icon name="check" className="size-[15px]" />
-          อนุมัติ
-        </Link>
+        {onApprove ? (
+          <button
+            type="button"
+            onClick={() => onApprove(item)}
+            disabled={rejectDisabled}
+            aria-haspopup="dialog"
+            aria-label={`อนุมัติ ${item.code}`}
+            className={cn(approveClass, 'disabled:opacity-40')}
+          >
+            <Icon name="check" className="size-[15px]" />
+            อนุมัติ
+          </button>
+        ) : (
+          <Link to={reviewPath} state={state} aria-label={`อนุมัติ ${item.code}`} className={approveClass}>
+            <Icon name="check" className="size-[15px]" />
+            อนุมัติ
+          </Link>
+        )}
       </div>
     </article>
   )
 }
 
 /**
- * กำลังยืม card (`1:755`, overdue `1:831`). "ตรวจสอบ →" opens the read-only handover receipt until
- * round E switches it to the return detail (D-Q6). The card itself is not a link.
+ * กำลังยืม card (`1:755`, overdue `1:831`). "ตรวจสอบ →" opens the return detail (D-Q6, round E3). After a
+ * partial return the items show what is still out, plus "ค้างคืน n/m ชิ้น". The card itself is not a link.
  */
 export function LoanCard({ item, today }: { item: RequestListItem; today: string }) {
   const due = dueLabel(item, today)
@@ -144,6 +160,12 @@ export function LoanCard({ item, today }: { item: RequestListItem; today: string
       </div>
       <div className="mt-3.5">
         <ItemSummary item={item} tone="plain" />
+        {item.borrowedTotal !== undefined && (
+          // PROPOSAL (new UI text): the remainder after a partial return.
+          <p className="mt-1 text-micro font-semibold text-brand-primary">
+            ค้างคืน {item.totalQuantity}/{item.borrowedTotal} ชิ้น
+          </p>
+        )}
       </div>
       <div className="mt-1.5 flex items-center gap-3">
         <span className={cn('text-micro whitespace-nowrap', due.overdue ? 'text-chip-danger-fg' : 'text-text-date-soft')}>
@@ -159,7 +181,7 @@ export function LoanCard({ item, today }: { item: RequestListItem; today: string
           {due.text}
         </span>
         <Link
-          to={`${HANDOVER_LIST}/${item.id}`}
+          to={returnDetailPath(item.id)}
           aria-label={`ตรวจสอบ ${item.code} ของ${item.borrower.name}`}
           className={cn(
             'hit-area ml-auto flex h-7 w-[88px] shrink-0 items-center justify-center rounded-pill text-body text-text-on-brand',
@@ -178,8 +200,12 @@ const historyBadge: Record<HistoryStatus, { label: string; className: string }> 
   'returned-late': { label: 'เกินกำหนด', className: 'border-status-warning bg-ring-warning text-status-warning' },
   rejected: { label: 'ปฏิเสธ', className: 'border-chip-danger-fg bg-chip-danger-bg text-chip-danger-fg' },
   returned: { label: 'คืนแล้ว', className: 'border-status-success-alt bg-status-success-tint text-status-success-alt' },
-  // Not in Figma: neutral, in the same pill style.
+  // Not in Figma: neutral, in the same pill style. Cancelled by the borrower only (U-3).
   cancelled: { label: 'ยกเลิก', className: 'border-status-neutral bg-neutral-tint text-text-muted' },
+  // Not in Figma: staff-cancelled no-show (U-3), the danger tokens of the no-show page's ไม่มารับ badge (`1:3679`).
+  'no-show': { label: 'ไม่มารับ', className: 'border-status-danger-text bg-status-danger-tint text-status-danger-text' },
+  // Not in Figma: closed with something สูญหาย / หมด (round E), the brand tokens in the same pill style.
+  completed: { label: 'เสร็จสิ้น', className: 'border-brand-primary bg-brand-tint text-brand-primary' },
 }
 
 function Fact({ label, value, className }: { label: string; value: string; className?: string }) {
@@ -213,8 +239,9 @@ export function HistoryCard({ item }: { item: RequestListItem }) {
         {item.historyStatus === 'rejected' ? (
           <Fact label="เหตุผล" value={item.reason ?? '-'} />
         ) : (
-          // Returned: the actual return date; otherwise the planned one.
-          <Fact label="วันที่คืน" value={formatNumericDate(item.handover?.returned?.date ?? item.returnDate)} />
+          // The borrower's expected return date, as in the handover history (U-1). The actual return
+          // date belongs to the Return workflow (round E).
+          <Fact label="วันที่คืน" value={formatNumericDate(item.returnDate)} />
         )}
       </div>
     </article>

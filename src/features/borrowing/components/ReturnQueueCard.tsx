@@ -1,12 +1,13 @@
 import { Link } from 'react-router-dom'
 import Avatar from '../../../components/ui/Avatar'
 import { cardClass } from '../../../components/ui/card'
+import { returnDetailPath } from '../returns'
 import type { ReturnToday } from '../types'
 
 export default function ReturnQueueCard({ item }: { item: ReturnToday }) {
   return (
     <Link
-      to="/staff/returns"
+      to={returnDetailPath(item.id)}
       className={cardClass(
         'tinted',
         'flex h-[69px] w-full max-w-content-w items-start pt-4 pl-[14px] focus-visible:outline-2 focus-visible:outline-brand-primary',
