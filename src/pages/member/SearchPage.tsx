@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import searchIcon from '../../assets/member/catalog/EQmateIconSearch.svg'
 import clearIcon from '../../assets/member/catalog/ClearSearch.svg'
+import infoIcon from '../../assets/member/catalog/permission-info.svg'
 import filterIcon from '../../assets/member/catalog/Frame.svg'
 import emptyIcon from '../../assets/member/filters/equipment-empty.svg'
 import sortIcon from '../../assets/member/catalog/SortUpDown.svg'
@@ -65,8 +66,11 @@ export default function SearchPage() {
     setParams(next, { replace: true })
   }
 
+  const sortSelect = <select aria-label="เรียงลำดับ" value={sort} onChange={(event) => changeParam('sort', event.target.value === 'name' ? 'name' : '')}><option value="latest">ล่าสุด</option><option value="name">ชื่ออุปกรณ์</option></select>
+  const compact = Boolean(query && !results.length)
+
   return (
-    <div className="member-catalog">
+    <div className="member-catalog" data-searching={Boolean(query)} data-compact={compact}>
       <div className="member-search-row">
         <div className="member-search">
           <button type="button" aria-label="เลือกคำค้นหาอุปกรณ์" onClick={() => setShowSuggestions(true)}><img src={searchIcon} alt="" /></button>
@@ -89,20 +93,24 @@ export default function SearchPage() {
         </section>
       )}
       <section aria-labelledby="equipment-results">
-        <div className="member-section-title"><h2 id="equipment-results">{search ? 'ผลการค้นหา' : 'รายการอุปกรณ์'}</h2><span aria-live="polite">{results.length} รายการ</span></div>
-        <div className="member-catalog-filters">
+        <div className="member-section-title"><h2 id="equipment-results">{search ? 'ผลการค้นหา' : 'รายการอุปกรณ์'}</h2><span className={compact ? 'sr-only' : undefined} aria-live="polite">{results.length} รายการ</span></div>
+        {compact ? <div className="member-catalog-filters member-empty-filters">
+          <button aria-pressed={!hasFilters} onClick={() => applyFilters(emptyFilters)}>ทั้งหมด</button>
+          <button aria-pressed={filters.stock === 'ready'} onClick={() => applyFilters({ ...filters, stock: filters.stock === 'ready' ? 'all' : 'ready' })}>พร้อมให้ยืม</button>
+          {sortSelect}
+        </div> : <div className="member-catalog-filters">
           <button aria-pressed={filters.scope === 'eligible' && filters.stock === 'ready'} onClick={() => {
             const active = filters.scope === 'eligible' && filters.stock === 'ready'
             applyFilters({ ...filters, scope: active ? 'all' : 'eligible', stock: active ? 'all' : 'ready' })
           }}>ยืมได้สำหรับฉัน</button>
           <select aria-label="ชมรม" value={filters.club} onChange={(event) => applyFilters({ ...filters, club: event.target.value })}><option value="">ชมรม</option>{equipmentOwnerClubs.map((club) => <option key={club}>{club}</option>)}</select>
           <select aria-label="หมวดหมู่" value={filters.category} onChange={(event) => applyFilters({ ...filters, category: event.target.value })}><option value="">หมวดหมู่</option>{equipmentCategories.map((category) => <option key={category}>{category}</option>)}</select>
-        </div>
+        </div>}
         {restricted && <aside className="member-catalog-permission" role="status">
           <strong>ไม่สามารถส่งคำขอยืมใหม่ได้</strong>{' '}
           <Link className="underline" to={`/member/reliability-score${caseQuery}`}>ดูคะแนนและข้อจำกัด</Link>
         </aside>}
-        {!!results.length && <div className="member-section-title member-results-title"><h3>{search ? 'อุปกรณ์ที่พบ' : 'อุปกรณ์ทั้งหมด'}</h3><div className="member-sort-control"><img src={sortIcon} alt="" /><select aria-label="เรียงลำดับ" value={sort} onChange={(event) => changeParam('sort', event.target.value === 'name' ? 'name' : '')}><option value="latest">ล่าสุด</option><option value="name">ชื่ออุปกรณ์</option></select></div></div>}
+        {!!results.length && <div className="member-section-title member-results-title"><h3>{search ? 'อุปกรณ์ที่พบ' : 'อุปกรณ์ทั้งหมด'}</h3><div className="member-sort-control"><img src={sortIcon} alt="" />{sortSelect}</div></div>}
         {results.length ? <ul className="member-equipment-list">{results.map((item) => {
           const detailPath = `/member/equipment/${item.id}${caseQuery}`
           const available = catalogAvailableStock(item, filters.date)
@@ -130,7 +138,7 @@ export default function SearchPage() {
             <button onClick={() => setShowSheet(true)}>ปรับตัวกรอง</button>
           </div>
         </div>}
-        {!!results.length && !restricted && <aside className="member-catalog-permission"><strong>เกี่ยวกับสิทธิ์การยืม</strong><p>อุปกรณ์ที่มีจำนวนพร้อมใช้อาจมีข้อจำกัดเฉพาะชมรม โปรดตรวจสอบสิทธิ์และเงื่อนไขก่อนส่งคำขอยืม</p></aside>}
+        {!!results.length && !restricted && <aside className="member-catalog-permission"><strong><img src={infoIcon} alt="" />เกี่ยวกับสิทธิ์การยืม</strong><p>อุปกรณ์ที่มีจำนวนพร้อมใช้อาจมีข้อจำกัดเฉพาะชมรม โปรดตรวจสอบสิทธิ์และเงื่อนไขก่อนส่งคำขอยืม</p></aside>}
       </section>
       {showSuggestions && <SearchSuggestions title="ค้นหาอุปกรณ์"
         terms={['แบตเตอรี่สำรองกล้อง', 'กล้อง', 'โดรน']}

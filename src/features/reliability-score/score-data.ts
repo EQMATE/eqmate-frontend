@@ -7,6 +7,7 @@ type ScoreEvent = {
   impact: string
   beforeAfter?: string
   notes?: string[]
+  pickupWarning?: { club: string; scheduled: string; check: string; released: string; rule: string }
 }
 
 type ScoreAction = {
@@ -104,7 +105,12 @@ const cases = {
   },
   'no-show-first': {
     score: 4.6, actions: [],
-    events: [{ id: 'no-show-first', title: 'ไม่มารับอุปกรณ์ครั้งแรก', reference: 'TX-PH-003', date: '27 พ.ย. 2569', detail: 'ตรวจสอบเงื่อนไขแล้ว · ไม่หักคะแนนครั้งแรก', impact: 'เตือน' }],
+    events: [{ id: 'no-show-first', title: 'ไม่มารับอุปกรณ์ครั้งแรก', reference: 'TX-PH-003', date: '27 พ.ย. 2569', detail: 'ตรวจสอบเงื่อนไขแล้ว · ไม่หักคะแนนครั้งแรก', impact: 'เตือน',
+      pickupWarning: {
+        club: 'ชมรมถ่ายภาพ', scheduled: '26 พ.ย. 2569 · 09:00 น.', check: 'ครบ 24 ชม. และตรวจสอบเงื่อนไขแล้ว',
+        released: 'คืนยอดสำรอง 2 ชิ้น', rule: 'ครั้งแรกตักเตือน · ซ้ำใน 90 วันหัก 0.2 คะแนน',
+      },
+    }],
   },
   'repeat-no-show': {
     score: 4.4, actions: [],

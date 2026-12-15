@@ -1,6 +1,8 @@
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import MemberFlowHeading from '../../components/common/MemberFlowHeading'
-import { RequestLocation } from '../../features/borrowing/components/RequestCard'
+import BookingSchedule from '../../features/borrowing/components/BookingSchedule'
+import PickupEquipmentCard from '../../features/borrowing/components/PickupEquipmentCard'
+import RequestCard, { RequestLocation } from '../../features/borrowing/components/RequestCard'
 import batteryIcon from '../../assets/member/transactions/return-battery.svg'
 import memoryIcon from '../../assets/member/transactions/return-memory.svg'
 import receiptIcon from '../../assets/member/transactions/return-receipt.svg'
@@ -12,7 +14,7 @@ import overdueMemoryIcon from '../../assets/member/transactions/return-overdueMe
 import infoIcon from '../../assets/member/transactions/return-info.svg'
 import { returnHistory, returnSummary } from '../../features/returns/return-history'
 import { getEquipment } from '../../features/equipment/catalog'
-import { getRequestLocation, getTrackedRequest } from '../../features/borrowing/tracking'
+import { getRequestLocation, getActivities, pickupSummary } from '../../features/borrowing/tracking'
 import { getScoreCase, scoreCaseQuery } from '../../features/reliability-score/score-data'
 
 export default function ReturnDetailPage() {
@@ -20,7 +22,8 @@ export default function ReturnDetailPage() {
   const { state } = useLocation()
   const [params] = useSearchParams()
   const record = returnHistory.find((entry) => entry.requestId === requestId)
-  const tracked = getTrackedRequest(requestId)
+  const activity = getActivities(true).find(entry => entry.requests.some(request => request.id === requestId))
+  const tracked = activity?.requests.find(request => request.id === requestId)
   const scoreScenario = params.get('case')
   const overdueRequested = params.get('state') === 'overdue'
   const scoreOverdue = overdueRequested && getScoreCase(scoreScenario).actions.find((action) =>
@@ -28,6 +31,40 @@ export default function ReturnDetailPage() {
   )
   const overdue = overdueRequested && (requestId === 'TX-PH-003' || Boolean(scoreOverdue))
   const early = params.get('state') === 'early'
+  if (early && tracked?.pickup && activity) {
+    const base = `/member/borrowings/${tracked.id}`
+    const pickup = tracked.pickup
+    const { received } = pickupSummary(tracked)
+    const receivedItems = tracked.items.filter(item => pickup.quantities[item.equipmentId] > 0)
+    const music = tracked.id === 'TX-MU-002'
+    return <>
+      <MemberFlowHeading title="คืนอุปกรณ์ก่อนกำหนด" backTo={base} backLabel="กลับรายละเอียดการยืม" />
+      <div className="member-booking-content member-pickup-content member-active-pickup member-partial-approval-detail member-early-return" data-music={music}>
+        <RequestCard request={tracked} overview={{ activityTitle: activity.title, static: true, summary: `รับจริง ${received} ชิ้น` }} />
+        <h2>{music ? 'อุปกรณ์ที่กำลังยืม' : 'อุปกรณ์ที่รับจริง'}</h2>
+        {receivedItems.map(item => {
+          const approved = tracked.approved?.[item.equipmentId] ?? 0
+          const count = pickup.quantities[item.equipmentId]
+          return <PickupEquipmentCard key={item.equipmentId} equipmentId={item.equipmentId}
+            equipmentCode={music ? item.equipmentId : `#${item.equipmentId}`}
+            assetCode={music ? tracked.pickupAssetCodes?.[item.equipmentId] : undefined}
+            requested={item.quantity} approved={approved}
+            badgeLabel={count < approved ? 'รับบางส่วน' : approved < item.quantity ? 'รับตามที่อนุมัติ' : 'ครบจำนวน'}
+            summary={music ? `อนุมัติ ${approved} · รับจริง ${count} ชิ้น` : `รับจริง ${count} ชิ้น`} />
+        })}
+        <section className="member-booking-panel member-pickup-reminder">
+          <h2>คืนอุปกรณ์ก่อนกำหนด</h2>
+          <p>{music ? 'นำไมค์ไปคืนที่ห้องชมรมดนตรี · อัปเดตเมื่อ Staff ตรวจรับ'
+            : <>นำอุปกรณ์ที่ไม่ต้องการใช้ไปคืนให้ Staff ·<br />คืนบางส่วนหรือทั้งหมดได้<br />อัปเดตยอดเมื่อ Staff ตรวจรับสำเร็จ</>}</p>
+        </section>
+        <BookingSchedule items={receivedItems} actualPickup={pickup} returnDay={tracked.returnDay} />
+        <div className="member-flow-actions member-stacked-actions">
+          <Link className="member-flow-primary" to={`${base}/issue${tracked.damageReport ? '/status' : ''}`}>{tracked.damageReport ? 'ติดตามผลตรวจสอบ' : 'แจ้งปัญหาอุปกรณ์'}</Link>
+          <Link to={base}>กลับรายละเอียดการยืม</Link>
+        </div>
+      </div>
+    </>
+  }
   const current = early || params.get('state') === 'current'
   const showRecordedReturn = !overdue && !current
   const currentItems = tracked?.pickup
@@ -46,7 +83,7 @@ export default function ReturnDetailPage() {
   const historySearch = typeof state?.historySearch === 'string' && state.historySearch.startsWith('?') ? state.historySearch : ''
   const backTo = scoreOverdue ? `/member/reliability-score${scoreCaseQuery(scoreScenario)}`
     : showRecordedReturn ? `/member/history${historySearch || scoreCaseQuery(scoreScenario)}` : '/member/borrowings'
-  const itemHeading = showRecordedReturn ? detailed ? 'รายการอุปกรณ์' : 'อุปกรณ์ที่รับคืน' : early ? 'อุปกรณ์ที่รับจริง' : 'อุปกรณ์ที่ต้องคืน'
+  const itemHeading = showRecordedReturn ? detailed ? 'รายการอุปกรณ์' : 'อุปกรณ์ที่รับคืน' : 'อุปกรณ์ที่ต้องคืน'
   const visibleItems = showRecordedReturn ? items.filter((item) => item.returned > 0) : items
 
   return (
@@ -90,7 +127,7 @@ export default function ReturnDetailPage() {
                   <h3>{item.name}{showRecordedReturn && !detailed && item.returned > 1 && ` · ${item.returned} ตัว`}</h3>
                   <p>{item.id}{!overdue && item.tracking && ` · ${item.tracking}`}</p>
                   {(detailed || !showRecordedReturn) && <div className="member-detail-name">
-                    <b>{showRecordedReturn ? `คืนแล้ว ${item.returned}/${item.received} ชิ้น` : `${early ? 'รับจริง' : 'ค้างคืน'} ${item.received} ชิ้น`}</b>
+                    <b>{showRecordedReturn ? `คืนแล้ว ${item.returned}/${item.received} ชิ้น` : `ค้างคืน ${item.received} ชิ้น`}</b>
                     {showRecordedReturn && <span data-condition={item.condition}>{item.condition}</span>}
                   </div>}
                   {showRecordedReturn && item.condition === 'ชำรุด' && <Link className="member-return-issue" to={`/member/borrowings/${requestId}/issue/status?case=return-investigation`} state={state}>
@@ -103,10 +140,6 @@ export default function ReturnDetailPage() {
               <strong className="member-return-outstanding" key={item.id}>ยังค้างคืน: {item.name} · {item.tracking ?? item.id} · {item.received - item.returned} ชิ้น</strong>
             ))}
           </section>
-          {early && <section className="member-booking-panel">
-            <h2>คืนอุปกรณ์ก่อนกำหนด</h2>
-            <p>นำอุปกรณ์ที่ไม่ต้องการใช้ไปคืนให้ Staff · คืนบางส่วนหรือทั้งหมดได้ อัปเดตยอดเมื่อ Staff ตรวจรับสำเร็จ</p>
-          </section>}
           <section className="member-booking-panel">
             <h2>{showRecordedReturn ? 'ข้อมูลการคืน' : 'การคืนอุปกรณ์'}</h2>
             <dl className="member-receipt-facts">
@@ -126,7 +159,7 @@ export default function ReturnDetailPage() {
               <img src={chevronIcon} alt="" />
             </Link>)}
           </section>}
-          {early && <div className="member-flow-actions"><Link to={`/member/borrowings/${requestId}`}>กลับรายละเอียดการยืม</Link></div>}
+
           {overdue && <div className="member-flow-actions"><Link to={backTo}>{scoreOverdue ? 'กลับหน้าคะแนน' : 'รายการของฉัน'}</Link></div>}
         </> : scoreOverdue && scoreOverdue.kind === 'overdue' ? <>
           <section className="member-booking-panel member-overdue">

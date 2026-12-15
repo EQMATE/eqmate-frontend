@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import BookingCalendarGrid from '../../features/borrowing/components/BookingCalendarGrid'
 import MemberFlowHeading from '../../components/common/MemberFlowHeading'
 import basketIcon from '../../assets/member/cart/basket.svg'
 import externalIcon from '../../assets/member/detail/booking-external.svg'
@@ -14,9 +15,6 @@ import { getPendingRequests } from '../../features/borrowing/tracking'
 import { getEquipment } from '../../features/equipment/catalog'
 
 type BookingWindow = Pick<Booking, 'day' | 'start' | 'end'>
-
-const weekdays = ['จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส', 'อา']
-const days = Array.from({ length: 30 }, (_, index) => index + 1)
 
 function sameWindow(first: BookingWindow, second: BookingWindow) {
   return first.day === second.day && first.start === second.start && first.end === second.end
@@ -134,22 +132,11 @@ function CartRequestForm({ items, cartItems, fields, scenario }: {
             </label>
           </div>
           <div className="member-review-heading"><img src={scheduleIcon} alt="" /><h3>พฤศจิกายน 2026</h3></div>
-          <div className="member-booking-calendar" aria-label="ปฏิทินพฤศจิกายน 2026">
-            {weekdays.map((name) => <span key={name}>{name}</span>)}
-            {days.map((day) => {
-              const available = items.every((item) => !getBookingBlock({
-                ...item, day, start: window.start, end: window.end,
-              }, pending, scenario))
-              return (
-                <button key={day} type="button" className={day === 1 ? 'member-booking-first-day' : undefined}
-                  aria-label={`${day} พฤศจิกายน 2569 ${available ? 'ว่าง' : 'เต็ม'}`}
-                  aria-pressed={!mixedWindows && window.day === day}
-                  onClick={() => setOverride({ day, start: window.start, end: window.end })}>
-                  {day}<small data-sold-out={!available}>{available ? 'ว่าง' : 'เต็ม'}</small>
-                </button>
-              )
-            })}
-          </div>
+          <BookingCalendarGrid day={mixedWindows ? undefined : window.day}
+            capacity={day => items.every(item => !getBookingBlock({
+              ...item, day, start: window.start, end: window.end,
+            }, pending, scenario))}
+            onSelect={day => setOverride({ day, start: window.start, end: window.end })} />
           <small>จำนวนว่างในปฏิทินอ้างอิงช่วง {window.start}–{window.end} น.</small>
         </section>
         <section className="member-booking-panel member-cart-request-details">

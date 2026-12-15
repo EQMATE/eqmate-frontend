@@ -14,6 +14,7 @@ import avatar from '../assets/member/catalog/Container.svg'
 import bell from '../assets/member/catalog/Container1.svg'
 import basket from '../assets/member/catalog/MageBasket.svg'
 import caret from '../assets/member/catalog/Vector.svg'
+import { clubs } from '../features/clubs/club-directory'
 import { cancellationHistoryFilter } from '../features/returns/return-history'
 import { scoreCaseQuery } from '../features/reliability-score/score-data'
 import '../styles/member.css'
@@ -24,6 +25,33 @@ const links = [
   { to: '/member/history', label: 'ประวัติ', icons: [history], activeIcons: [activeHistory] },
   { to: '/member/profile', label: 'บัญชีผู้ใช้', icons: [personHead, personShoulders], activeIcons: [activePerson] },
 ]
+const memberClubs = clubs.filter(club => club.status === 'สมาชิก').reverse()
+
+function MembershipMenu({ caseQuery }: { caseQuery: string }) {
+  function close(menu: HTMLDetailsElement) {
+    menu.open = false
+    menu.querySelector('summary')?.focus()
+  }
+
+  return <details className="member-clubs-menu" onKeyDown={(event) => {
+    if (event.key !== 'Escape' || !event.currentTarget.open) return
+    event.preventDefault()
+    close(event.currentTarget)
+  }} onBlur={(event) => {
+    if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false
+  }}>
+    <summary>สมาชิก {memberClubs.length} ชมรม <img src={caret} alt="" /></summary>
+    <button className="member-clubs-dismiss" type="button" tabIndex={-1} aria-label="ปิดรายชื่อชมรม"
+      onClick={event => {
+        const menu = event.currentTarget.closest('details')
+        if (menu) close(menu)
+      }} />
+    <div className="member-clubs-menu-panel">
+      <p>ชมรมของฉัน</p>
+      {memberClubs.map(club => <Link key={club.id} to={`/member/clubs/${club.id}${caseQuery}`}>{club.name}</Link>)}
+    </div>
+  </details>
+}
 
 export default function MemberLayout() {
   const { pathname, search } = useLocation()
@@ -74,10 +102,7 @@ export default function MemberLayout() {
           <span className="member-avatar"><img src={avatar} alt="" /></span>
           <span><strong>สมชาย ใจดี</strong><small>ID: 660610999</small></span>
         </Link>
-        {clubSection ? <span className="member-club-header-badge">สมาชิก</span> : <details className="member-clubs-menu">
-          <summary>สมาชิก 3 ชมรม <img src={caret} alt="" /></summary>
-          <div><p>ชมรมของฉัน</p><Link to={`/member/clubs/CL-03${caseQuery}`}>ชมรมถ่ายภาพ</Link><Link to={`/member/clubs/CL-02${caseQuery}`}>ชมรมคอมพิวเตอร์</Link></div>
-        </details>}
+        {clubSection ? <span className="member-club-header-badge">สมาชิก</span> : <MembershipMenu caseQuery={caseQuery} key={pathname} />}
         {showCart && <Link to={`/member/cart${caseQuery}`} className="member-quick-link" aria-label="ตะกร้า"><img src={basket} alt="" /></Link>}
         <Link to="/member/notifications" className="member-quick-link" aria-label="การแจ้งเตือน"><img src={bell} alt="" /></Link>
       </header>}

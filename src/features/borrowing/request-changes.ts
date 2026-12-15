@@ -34,8 +34,9 @@ function isChange(value: unknown): value is RequestChange {
     case 'clarification':
       return hasIssueEvidence(value)
     case 'pickup-issue':
-      return 'reason' in value && typeof value.reason === 'string' && 'note' in value && typeof value.note === 'string'
-        && 'photos' in value && Array.isArray(value.photos) && value.photos.length > 0 && value.photos.every(isPickupPhoto)
+      return 'reason' in value && typeof value.reason === 'string' && value.reason.trim().length > 0
+        && 'note' in value && typeof value.note === 'string'
+        && 'photos' in value && Array.isArray(value.photos) && value.photos.every(isPickupPhoto)
     case 'pickup':
       if (!('photos' in value) || !Array.isArray(value.photos) || !value.photos.length || !value.photos.every(isPickupPhoto)) return false
       if ('confirmedAt' in value && (typeof value.confirmedAt !== 'number' || !Number.isSafeInteger(value.confirmedAt) || value.confirmedAt <= 0 || value.confirmedAt > 8.64e15)) return false
@@ -84,6 +85,7 @@ export class RequestStateChangedError extends Error {}
 
 export function saveRequestChange(id: string, change: RequestChange, expectedRevision?: number) {
   if (change.kind === 'edit' && !isChange(change)) throw Error('Invalid request edit')
+  if (change.kind === 'pickup-issue' && !isChange(change)) throw Error('Invalid pickup issue report')
   const all = readRequestChanges()
   const changes = all[id] ?? []
   if (expectedRevision !== undefined && changes.length !== expectedRevision) {

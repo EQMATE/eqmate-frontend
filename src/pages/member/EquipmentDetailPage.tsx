@@ -60,7 +60,7 @@ export default function EquipmentDetailPage() {
         </section>}
         <section className="member-booking-panel">
           <div className="member-detail-photo"><img src={item.id === 'EQ-CAM-442' ? battery : item.image} alt={item.name} /></div>
-          <div className="member-detail-name"><h2>{item.name}</h2><span data-available={available > 0}>{status}</span></div>
+          <div className="member-detail-name"><h2>{item.name}</h2><span data-available={available > 0} data-empty={item.available === 0}>{status}</span></div>
           <p className="member-detail-caption">รหัสอุปกรณ์: #{item.id}</p>
           <div className="member-detail-stock">
             <div className="member-detail-club"><span className="member-detail-glyph"><img src={clubIcon} alt="" /></span><div><small>ชมรมเจ้าของอุปกรณ์</small><strong>{club}</strong></div><span>{category}</span></div>
@@ -80,7 +80,7 @@ export default function EquipmentDetailPage() {
           <div className="member-detail-callout member-permission-note" data-special={special}>
             <span className="member-detail-glyph"><img src={special ? specialReviewIcon : processIcon} alt="" /></span>
             <div><strong>{membersOnly ? 'ยังส่งคำขอไม่ได้' : !item.available ? item.status : specialPrinter ? 'ต้องรออนุมัติพิเศษ' : special ? 'การอนุมัติพิเศษ' : 'กระบวนการอนุมัติปกติ'}</strong>
-              <p>{membersOnly ? 'เฉพาะสมาชิกชมรมเจ้าของอุปกรณ์' : !item.available ? 'ขณะนี้ไม่มีอุปกรณ์พร้อมให้ยืม' : specialPrinter ? 'หลังส่งคำขอ ผู้ดูแลจะตรวจสอบเหตุผลและรายละเอียดกิจกรรมก่อนตัดสินใจ การส่งคำขอไม่รับประกันว่าจะได้รับอุปกรณ์' : special ? 'ผู้ดูแลชมรมจะพิจารณาเหตุผลและรายละเอียดกิจกรรม' : 'การส่งคำขอไม่ได้หมายความว่าได้รับอุปกรณ์ทันที Staff จะตรวจสอบคำขอก่อน'}</p>
+              <p>{membersOnly ? 'เฉพาะสมาชิกชมรมเจ้าของอุปกรณ์' : !item.available ? 'ขณะนี้ไม่มีอุปกรณ์พร้อมให้ยืม' : specialPrinter ? 'หลังส่งคำขอ ผู้ดูแลจะตรวจสอบเหตุผลและรายละเอียดกิจกรรมก่อนตัดสินใจ การส่งคำขอไม่รับประกันว่าจะได้รับอุปกรณ์' : special ? 'ผู้ดูแลชมรมจะพิจารณาเหตุผลและรายละเอียดกิจกรรม' : <>การส่งคำขอไม่ได้หมายความว่าได้รับอุปกรณ์ทันที<br />Staff จะตรวจสอบคำขอก่อน</>}</p>
               {owningClub && <Link to={`/member/clubs/${owningClub.id}${caseQuery}`}>ดูข้อมูลชมรม</Link>}
             </div>
           </div>

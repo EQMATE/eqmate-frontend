@@ -16,11 +16,51 @@ export default function BorrowSuccessPage() {
   const [params] = useSearchParams()
   const scenario = readBorrowingCase(params.get('case'))
   const home = `/member${borrowingCaseQuery(scenario)}`
+  const damageAppeal = params.get('case') === 'damage-appeal'
+  const requestId = params.get('request') ?? undefined
+  const appealedRequest = damageAppeal && requestId ? getTrackedRequest(requestId) : undefined
   const submission = readSubmissions().find((entry) => entry.id === params.get('activity'))
   const reapplicationOf = submission?.items.find((item) => item.reapplicationOf)?.reapplicationOf
   const total = submission?.items.reduce((sum, item) => sum + item.quantity, 0) ?? 0
   const detailQuery = submission ? borrowingCaseQuery(scenario, { submission: submission.id }) : ''
   const newRequest = reapplicationOf ? submission?.requests[0] : undefined
+
+  if (damageAppeal) {
+    return <>
+      <MemberFlowHeading title="ส่งคำชี้แจงสำเร็จ" subtitle="Reliability Score" backTo="/member/reliability-score" backLabel="กลับหน้าคะแนน" />
+      {appealedRequest?.damageReport && appealedRequest.clarification ? (
+        <div className="member-booking-content member-score member-damage-appeal-receipt">
+          <div className="member-detail-name member-score-event-heading">
+            <h2>รายละเอียดเหตุการณ์</h2>
+            <span data-status="รออนุมัติ">รอตรวจ</span>
+          </div>
+          <section className="member-booking-panel">
+            <h2>รอ Group Admin พิจารณา</h2>
+            <strong className="member-score-impact">ยังไม่ปรับคะแนน</strong>
+            <p>บันทึกหลักฐานเพิ่มเติมแล้ว</p>
+            <small>{appealedRequest.id} · ISS-{appealedRequest.id.replace(/^TX-/, '')}</small>
+          </section>
+          <section className="member-booking-panel">
+            <h2>รายละเอียดเหตุการณ์</h2>
+            <p>รับคำชี้แจงแล้ว</p>
+            <p>Group Admin ตรวจสอบ</p>
+            <strong>รอผลการพิจารณา</strong>
+            <p>หากอุทธรณ์สำเร็จ ให้แก้รายการคะแนนที่หักผิด</p>
+            <small>ระบบแจ้งผลเมื่อพิจารณาเสร็จ</small>
+          </section>
+          <section className="member-booking-panel">
+            <h2>ผลต่อสิทธิ์การยืม</h2>
+            <div className="member-detail-name"><span data-status="รออนุมัติ">รอตรวจสอบ</span></div>
+            <p>ข้อจำกัดเดิมมีผลจนกว่าจะมีผลยืนยัน</p>
+          </section>
+          <div className="member-flow-actions member-stacked-actions">
+            <Link className="member-flow-primary" to={`/member/borrowings/${appealedRequest.id}/issue/status`}>ติดตามผล</Link>
+            <Link to="/member/reliability-score">กลับหน้าคะแนน</Link>
+          </div>
+        </div>
+      ) : <div className="member-booking-content"><p className="member-catalog-empty">ไม่พบผลการส่งคำชี้แจง</p></div>}
+    </>
+  }
 
   return (
     <>

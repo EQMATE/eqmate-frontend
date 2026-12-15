@@ -19,23 +19,25 @@ export function RequestLocation({ location }: { location: string }) {
   )
 }
 
-export default function RequestCard({ request, loan, linkLabel, statusLabel, summary, overview }: {
+export default function RequestCard({ request, loan, linkLabel, statusLabel, summary, overview, thumbnail, clubChoice }: {
   request: TrackedRequest
   loan?: CurrentLoan
   linkLabel?: string
   statusLabel?: string
   summary?: string
   overview?: { activityTitle: string; summary: string; static?: boolean }
+  thumbnail?: string
+  clubChoice?: boolean
 }) {
   const first = request.items[0]
-  const equipment = getEquipment(first?.equipmentId)
+  const image = thumbnail ?? getEquipment(first?.equipmentId)?.image
   const content = <>
     <div className="member-detail-name"><strong>{request.id}</strong><span className={overview ? 'member-request-status' : undefined} data-status={statusLabel ?? request.status}>{statusLabel ?? request.status}</span></div>
     <p>{request.club}</p>
     <strong>{summary ?? overview?.summary ?? request.detail ?? `${request.items.length} รายการ · ขอ ${request.items.reduce((sum, item) => sum + item.quantity, 0)} ชิ้น`}</strong>
     {overview && <p className="member-request-activity">{overview.activityTitle}</p>}
     {loan && <p className="member-request-activity">{loan.title}</p>}
-    {first && !overview && <p className="member-request-card-timing">
+    {first && !overview && !clubChoice && <p className="member-request-card-timing">
       {loan && <img src={schedule} alt="" />}
       {loan ? `กำหนดคืน ${loan.due}` : linkLabel ?? `${first.day}/11/26 · ${first.start}–${first.end} น.`}
       <img src={chevron} alt="" />
@@ -43,10 +45,10 @@ export default function RequestCard({ request, loan, linkLabel, statusLabel, sum
   </>
   return (
     <article className="member-booking-panel member-request-card">
-      {equipment && <img src={equipment.image} alt="" />}
+      {image && <img src={image} alt="" />}
       <div>
         {overview?.static ? <div className="member-request-card-link">{content}</div>
-          : <Link className="member-request-card-link" to={loan?.to ?? `/member/borrowings/${request.id}`}>{content}</Link>}
+          : <Link className="member-request-card-link" state={clubChoice ? { fromActivity: request.activityId } : undefined} to={loan?.to ?? `/member/borrowings/${request.id}`}>{content}</Link>}
         {loan && <RequestLocation location={getRequestLocation(request)} />}
       </div>
     </article>

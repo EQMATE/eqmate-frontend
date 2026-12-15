@@ -59,39 +59,49 @@ export default function ReliabilityScorePage({ rules = false }: { rules?: boolea
   }
 
   if (eventId) {
+    const warning = event?.pickupWarning
     return <>
       <MemberFlowHeading title="รายละเอียดคะแนน" subtitle={subtitle} backTo={scoreHome} backLabel="กลับหน้าคะแนน" />
-      <div className="member-booking-content member-score">
+      <div className="member-booking-content member-score" data-first-warning={Boolean(warning)}>
         {event ? <>
           <div className="member-detail-name member-score-event-heading">
             <h2>{event.impact === 'เตือน' ? 'รายละเอียดเหตุการณ์' : 'รายละเอียดการเปลี่ยนแปลงคะแนน'}</h2>
-            <span data-negative={event.impact.startsWith('−')}>{event.impact.startsWith('−') ? 'หักคะแนน' : event.impact === 'เตือน' ? 'เตือน' : 'บันทึกแล้ว'}</span>
+            <span data-negative={event.impact.startsWith('−')}>{event.impact.startsWith('−') ? 'หักคะแนน' : warning ? 'ตักเตือน' : event.impact === 'เตือน' ? 'เตือน' : 'บันทึกแล้ว'}</span>
           </div>
           <section className="member-booking-panel">
             <h2>{event.title}</h2><strong className="member-score-impact" data-sign={event.impact[0]}>{event.impact === 'เตือน' ? '0.0 คะแนน' : `${event.impact} คะแนน`}</strong>
-            {event.beforeAfter && <p>{event.beforeAfter}</p>}{event.impact === 'เตือน' && <p>คะแนนไม่เปลี่ยน</p>}<p>{event.reference} · {lateReturn?.club ?? (event.id === 'no-show-warning' ? 'ชมรมดนตรี' : event.date)}</p>
+            {event.beforeAfter && <p>{event.beforeAfter}</p>}{event.impact === 'เตือน' && <p>คะแนนไม่เปลี่ยน</p>}{warning ? <small>{event.reference} · {warning.club}</small> : <p>{event.reference} · {lateReturn?.club ?? (event.id === 'no-show-warning' ? 'ชมรมดนตรี' : event.date)}</p>}
           </section>
           <section className="member-booking-panel">
             <h2>รายละเอียดเหตุการณ์</h2>
-            {lateReturn ? <><p>กำหนดคืน: {lateReturn.due}</p><p>คืนชิ้นสุดท้าย: {lateReturn.returnedAt}</p></> : <p>เหตุการณ์: {event.date}</p>}
-            <strong>{event.detail}</strong>
-            {event.notes?.map((note) => <p key={note}>{note}</p>)}
-            {lateReturn && <><p>เกิน 24 ชม. แต่ไม่เกิน 72 ชม. หัก 0.5 คะแนนต่อรายการยืม โดยใช้เวลาคืนของชิ้นที่ล่าช้าที่สุด</p>
-              <small>ระบบคำนวณเมื่อปิดรายการคืน · {event.date}</small></>}
+            {warning ? <>
+              <p>กำหนดรับ: {warning.scheduled}</p><p>{warning.check}</p>
+              <strong>{warning.released}</strong><p>{warning.rule}</p><small>บันทึกเหตุการณ์แล้ว</small>
+            </> : <>
+              {lateReturn ? <><p>กำหนดคืน: {lateReturn.due}</p><p>คืนชิ้นสุดท้าย: {lateReturn.returnedAt}</p></> : <p>เหตุการณ์: {event.date}</p>}
+              <strong>{event.detail}</strong>
+              {event.notes?.map((note) => <p key={note}>{note}</p>)}
+              {lateReturn && <><p>เกิน 24 ชม. แต่ไม่เกิน 72 ชม. หัก 0.5 คะแนนต่อรายการยืม โดยใช้เวลาคืนของชิ้นที่ล่าช้าที่สุด</p>
+                <small>ระบบคำนวณเมื่อปิดรายการคืน · {event.date}</small></>}
+            </>}
           </section>
           <section className="member-booking-panel"><h2>ผลต่อสิทธิ์การยืม</h2>
             <span className="member-score-permission-badge" data-blocked={blocked}>{blocked ? 'ระงับสิทธิ์' : 'ใช้งานได้'}</span>
             <p>{blocked ? 'ไม่สามารถส่งคำขอยืมใหม่ได้'
             : event.impact === 'เตือน' ? 'เหตุการณ์นี้ไม่ทำให้ถูกระงับสิทธิ์'
               : lateReturn ? 'คืนครบแล้ว คะแนนอยู่ในระดับปกติ และไม่มีข้อจำกัดอื่นที่ยืนยันแล้ว' : 'ใช้งานได้'}</p></section>
-          {(event.id === 'no-show-repeat' || event.id === 'no-show-first') && <div className="member-flow-actions">
+          {warning && <div className="member-flow-actions member-stacked-actions">
+            <Link className="member-flow-primary" to={`/member/borrowings/${event.reference}${query}`}>ดูคำขอ</Link>
+            <Link to={scoreHome}>กลับหน้าคะแนน</Link>
+          </div>}
+          {event.id === 'no-show-repeat' && <div className="member-flow-actions">
             <Link to={`/member/borrowings/TX-PH-003${query}`}>ดูคำขอ</Link>
             <Link to={`/member/history?${new URLSearchParams({ case: scenario ?? '', filter: cancellationHistoryFilter })}`}>ดูประวัติการยกเลิก</Link>
           </div>}
           {lateReturn && <div className="member-flow-actions"><Link to={`/member/borrowings/${lateReturn.requestId}/return${query}`}>ดูรายละเอียดการยืม</Link></div>}
           {issueOutcome && <div className="member-flow-actions"><Link to={`/member/borrowings/${event.reference}/issue/status?case=${issueOutcome}`} state={{ scoreCase: scenario }}>ดูผลการตรวจสอบ</Link></div>}
         </> : <p className="member-catalog-empty">ไม่พบรายละเอียดคะแนน</p>}
-        <div className="member-flow-actions member-score-back"><Link to={scoreHome}>กลับหน้าคะแนน</Link></div>
+        {!warning && <div className="member-flow-actions member-score-back"><Link to={scoreHome}>กลับหน้าคะแนน</Link></div>}
       </div>
     </>
   }

@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import MemberFlowHeading from '../../components/common/MemberFlowHeading'
+import AvailabilityPicker from '../../features/borrowing/components/AvailabilityPicker'
 import BookingCalendarGrid from '../../features/borrowing/components/BookingCalendarGrid'
 import BookingSchedule from '../../features/borrowing/components/BookingSchedule'
 import RequestCard, { RequestLocation } from '../../features/borrowing/components/RequestCard'
@@ -40,11 +41,15 @@ function RequestEditor({ activityTitle, originalPurpose, relatedId, request, red
   const [start, setStart] = useState(first.start)
   const [end, setEnd] = useState(first.end)
   const [quantities, setQuantities] = useState(() => request.approved ?? Object.fromEntries(request.items.map((item) => [item.equipmentId, item.quantity])))
+  const [selectedItem, setSelectedItem] = useState(() => request.items.findLast(item => (request.approved?.[item.equipmentId] ?? 0) > 0) ?? first)
+  const selectedId = selectedItem.equipmentId
+  const selectedCount = quantities[selectedId] ?? 0
+  const approvedCount = request.approved?.[selectedId] ?? 0
   const [purpose, setPurpose] = useState(originalPurpose)
   const [reviewing, setReviewing] = useState(false)
   const [error, setError] = useState('')
   const [revision] = useState(() => readRequestChanges()[request.id]?.length ?? 0)
-  const [dialogCase, setDialogCase] = useState<'discard' | 'stock' | 'changed' | 'date'>('discard')
+  const [dialogCase, setDialogCase] = useState<'discard' | 'stock' | 'changed' | 'date' | 'time'>('discard')
   const dialog = useRef<HTMLDialogElement>(null)
   const previousQuantity = approvedQuantity(request)
   const requested = request.items.reduce((total, item) => total + item.quantity, 0)
@@ -61,7 +66,7 @@ function RequestEditor({ activityTitle, originalPurpose, relatedId, request, red
   const dates = [...new Set([21, 26, 27, first.day, request.returnDay ?? first.day])].sort((a, b) => a - b)
   const nextDate = request.approved && dates.find((date) => date > day && hasCapacity(date, date))
   const editTitle = reduce ? 'ลดจำนวนอุปกรณ์' : pending ? 'แก้ไขคำขอยืม' : 'แก้ไขวันเวลาคำขอยืม'
-  const reviewTitle = reduce ? 'ตรวจทานการลดจำนวน' : 'ตรวจทานการแก้ไข'
+  const reviewTitle = reduce && !reviewing ? 'ตรวจทานการลดจำนวน' : 'ตรวจทานการแก้ไข'
   const confirmLabel = reduce ? 'ยืนยันลดจำนวน' : 'ยืนยันบันทึกการแก้ไข'
 
   function showDialog(nextCase: typeof dialogCase) {
@@ -172,11 +177,9 @@ function RequestEditor({ activityTitle, originalPurpose, relatedId, request, red
                   </>}
                 </div>
               </div>
-              {reduce && !reviewing && <label className="member-booking-form">จำนวนที่ต้องการยืม
-                <select aria-label={`จำนวนที่ต้องการยืม ${equipment?.name ?? item.equipmentId}`} value={selected} onChange={(event) => setQuantities({ ...quantities, [item.equipmentId]: Number(event.target.value) })}>
-                  {Array.from({ length: approved + 1 }, (_, n) => <option key={n} value={n}>{n} ชิ้น</option>)}
-                </select>
-              </label>}
+              {reduce && !reviewing && approved > 0 && <button type="button" className="member-select-reduction"
+                aria-pressed={selectedId === item.equipmentId} aria-label={`เลือกปรับจำนวน ${equipment?.name ?? item.equipmentId}`}
+                onClick={() => setSelectedItem(item)} />}
             </section>
           })}
         </>}
@@ -185,10 +188,15 @@ function RequestEditor({ activityTitle, originalPurpose, relatedId, request, red
             <h2>เลือกช่วงเวลาใช้งาน</h2>
             <div className="member-booking-fields">
               <label>เวลาเริ่มต้น<select value={start} onChange={(event) => setStart(event.target.value)}>{startTimes.map((time) => <option key={time}>{time}</option>)}</select></label>
-              <label>เวลาสิ้นสุด<select value={end} onChange={(event) => setEnd(event.target.value)}>{endTimes.map((time) => <option key={time}>{time}</option>)}</select></label>
+              <AvailabilityPicker label="เวลาสิ้นสุด" title="เลือกเวลาคืนอุปกรณ์" hint={`รับอุปกรณ์เวลา ${start} น.`}
+                options={['08:00', '09:00', ...endTimes]} value={end} onSelect={time => {
+                  if (returnDay === day && time <= start) showDialog('time')
+                  else setEnd(time)
+                }} />
             </div>
             <h3 className="member-review-heading"><img src={calendarIcon} alt="" />พฤศจิกายน 2026</h3>
             <BookingCalendarGrid day={day} capacity={availableForDate} onSelect={selectPendingDay} showAvailabilityFor={[25, 26, 27]} />
+            {returnDay === day && end <= start && <p role="alert">เวลาคืนต้องอยู่หลังเวลารับอุปกรณ์</p>}
             <small role="status">{formatRequestPeriod({ day, start, returnDay, end })} · {availableForDate(day) ? `ว่าง ${availableForDate(day)} ชิ้น` : 'ไม่มีอุปกรณ์ว่าง'}</small>
             <RequestLocation location={getRequestLocation(request)} />
             <details open={day !== returnDay || undefined}>
@@ -218,6 +226,14 @@ function RequestEditor({ activityTitle, originalPurpose, relatedId, request, red
             <div><h3>แนบเอกสารประกอบ</h3><p>ไม่มีเอกสารแนบ</p></div>
           </section>
         </>}
+        {reduce && !reviewing && <section className="member-booking-panel member-reduction-controls">
+          <div><h2>จำนวนที่ต้องการยืม</h2><small>{getEquipment(selectedId)?.name} · อนุมัติ {approvedCount} ชิ้น</small></div>
+          <div className="member-cart-stepper">
+            <button type="button" disabled={selectedCount <= 0} aria-label="ลดจำนวน" onClick={() => setQuantities({ ...quantities, [selectedId]: selectedCount - 1 })}>−</button>
+            <output>{selectedCount} ชิ้น</output>
+            <button type="button" disabled={selectedCount >= approvedCount} aria-label="เพิ่มจำนวน" onClick={() => setQuantities({ ...quantities, [selectedId]: selectedCount + 1 })}>+</button>
+          </div>
+        </section>}
         {reduce ? <section className="member-booking-panel member-pickup-reminder">
           <h2>{reviewing ? 'ยืนยันการลดจำนวน' : 'ผลต่อยอดสำรอง'}</h2>
           <p>{reviewing ? <>สำรองใหม่ {quantity} · คืนยอดสำรอง {previousQuantity - quantity}<br />ตรวจสอบสถานะล่าสุด หากรับแล้วจะไม่คืนยอด</>
@@ -284,6 +300,10 @@ function RequestEditor({ activityTitle, originalPurpose, relatedId, request, red
             <button onClick={() => dialog.current?.close()}>แก้ไขต่อ</button>
             <Link className="member-flow-primary" to={leaveTo} replace>ไม่บันทึก</Link>
           </div>
+        </> : dialogCase === 'time' ? <>
+          <h2 id="request-edit-dialog-title">ยังแก้ไขคำขอไม่ได้</h2>
+          <p>เวลาคืนต้องอยู่หลังเวลารับอุปกรณ์</p>
+          <div className="member-flow-actions"><button className="member-flow-primary" onClick={() => dialog.current?.close()}>กลับไปแก้ไข</button></div>
         </> : dialogCase === 'stock' ? <>
           <h2 id="request-edit-dialog-title">ยังแก้ไขคำขอไม่ได้</h2>
           <p>ช่วงเวลานี้มีอุปกรณ์ไม่เพียงพอ กรุณาเลือกช่วงเวลาอื่น</p>

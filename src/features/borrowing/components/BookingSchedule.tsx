@@ -8,7 +8,7 @@ import { getEquipment } from '../../equipment/catalog'
 import type { Booking } from '../booking'
 
 type BookingScheduleProps = {
-  items: Booking[]
+  items: (Booking & { returnDay?: number })[]
   showDuration?: boolean
   edit?: ReactNode
   returnDay?: number
@@ -48,10 +48,10 @@ export default function BookingSchedule({ items, showDuration = false, edit, ret
     timeZone: 'Asia/Bangkok', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
   }).format(confirmed)
 
-  for (const { equipmentId, day, start, end } of items) {
+  for (const { equipmentId, day, start, end, returnDay: itemReturnDay } of items) {
     const item = getEquipment(equipmentId)
     const location = item?.location ?? 'ห้องชมรมถ่ายภาพ อาคารกิจกรรม'
-    const dueDay = returnDay ?? day
+    const dueDay = itemReturnDay ?? returnDay ?? day
     const key = JSON.stringify([day, dueDay, start, end])
     const name = item?.name ?? equipmentId
     const existing = windows.get(key)

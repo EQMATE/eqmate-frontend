@@ -1,7 +1,7 @@
 import SearchSuggestions from '../../components/common/SearchSuggestions'
 import MemberFlowHeading from '../../components/common/MemberFlowHeading'
 import { useRef, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import searchIcon from '../../assets/member/catalog/EQmateIconSearch.svg'
 import emptySearchIcon from '../../assets/member/filters/history-search-empty.svg'
 import emptyFilterIcon from '../../assets/member/filters/history-filter-empty.svg'
@@ -39,6 +39,18 @@ export default function BorrowHistoryPage() {
     if (value) next.set(name, value)
     else next.delete(name)
     setParams(next, { replace: true })
+  }
+
+  function selectFilter(entry: typeof filters[number]) {
+    modal.current?.close()
+    if (entry === cancellationHistoryFilter) {
+      const next = new URLSearchParams(params)
+      next.delete('q')
+      next.set('filter', entry)
+      setParams(next, { state: { historySearch: params.toString() } })
+      return
+    }
+    updateParam('filter', entry === filters[0] ? '' : entry)
   }
 
   const empty = !history.length
@@ -80,18 +92,18 @@ export default function BorrowHistoryPage() {
         onSelect={(term) => { updateParam('q', term); setShowSuggestions(false) }}
         onClose={() => setShowSuggestions(false)}
       />}
-      <dialog ref={modal} className="member-request-dialog" aria-labelledby="history-filter-heading">
+      <dialog ref={modal} className="member-request-dialog member-history-filter" aria-labelledby="history-filter-heading">
         <h2 id="history-filter-heading">กรองประวัติการยืม–คืน</h2>
-        <div className="member-reason-options">
-          {filters.map((entry) => <button type="button" key={entry} aria-pressed={filter === entry} onClick={() => { updateParam('filter', entry === filters[0] ? '' : entry); modal.current?.close() }}>{entry}</button>)}
-        </div>
-        <form method="dialog" className="member-flow-actions"><button>ปิด</button></form>
+        {filters.map((entry) => <button type="button" key={entry} aria-pressed={filter === entry} onClick={() => selectFilter(entry)}>{entry}</button>)}
+        <button type="button" onClick={() => modal.current?.close()}>ปิด</button>
       </dialog>
     </section>
   )
 }
 
 function CancellationHistory({ search, scenario }: { search: string; scenario: string | null }) {
+  const { state } = useLocation()
+  const previousSearch = typeof state?.historySearch === 'string' ? state.historySearch : ''
   const noShow = getNoShowCase(scenario)
   const showNoShow = noShow && ['TX-PH-003', 'บันทึกภาพกิจกรรมนักศึกษา', 'ชมรมถ่ายภาพ'].some((term) => term.toLowerCase().includes(search))
   const cancellations = getActivities().flatMap((activity) => activity.requests
@@ -99,7 +111,7 @@ function CancellationHistory({ search, scenario }: { search: string; scenario: s
     .map((request) => ({ request, title: activity.title })))
   return (
     <>
-      <MemberFlowHeading title={cancellationHistoryFilter} subtitle="Cancelled & under review" backTo="/member/history" backLabel="กลับไปประวัติการยืมคืน" />
+      <MemberFlowHeading title={cancellationHistoryFilter} subtitle="Cancelled & under review" backTo={previousSearch ? `/member/history?${previousSearch}` : '/member/history'} backLabel="กลับไปประวัติการยืมคืน" />
       <section className="member-booking-content member-cancellation-history">
         <p>รายการที่ยกเลิกแล้วและรายการที่รอตรวจสอบ<br />คำขอจากแต่ละชมรมจะแสดงแยกกัน</p>
         {showNoShow && <Link className="member-booking-panel member-history-card" to={`/member/borrowings/TX-PH-003?case=${noShow.scoreCase}`}>

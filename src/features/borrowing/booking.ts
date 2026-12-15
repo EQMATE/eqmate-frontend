@@ -27,6 +27,7 @@ export const reapplicationCase = {
   originalId: 'TX-PH-004',
   activityId: 'ACT-261125-03',
   equipmentId: 'EQ-TRI-102',
+  availableDay: 26,
   title: 'บันทึกภาพกิจกรรมนักศึกษา',
   reason: 'ใช้ถ่ายภาพและบันทึกเสียงกิจกรรมนักศึกษาภายในมหาวิทยาลัย',
 } as const
@@ -35,7 +36,7 @@ export const startTimes = ['09:00', '10:00']
 export const endTimes = ['15:00', '16:00']
 
 export function bookingCapacity(equipmentId: string, day: number, reapplicationOf?: string) {
-  if (equipmentId === reapplicationCase.equipmentId && reapplicationOf === reapplicationCase.originalId) return day === 26 ? 1 : 0
+  if (equipmentId === reapplicationCase.equipmentId && reapplicationOf === reapplicationCase.originalId) return day === reapplicationCase.availableDay ? 1 : 0
   const item = getEquipment(equipmentId)
   if (!item || item.permission === 'members-only' || day < 1 || day > 30) return 0
   if (equipmentId === 'EQ-CAM-442' && day === 21) return 0

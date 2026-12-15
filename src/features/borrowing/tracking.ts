@@ -28,10 +28,12 @@ export type TrackedRequest = {
   items: Booking[]
   detail?: string
   purpose?: string
+  approvalNote?: string
   rejectionReason?: string
   approved?: Record<string, number>
   pickupAssetCodes?: Record<string, string>
   pickupUntil?: string
+  pickupInstructions?: string
   returnDay?: number
   proposedPeriod?: RequestPeriod
   reduction?: RequestReduction
@@ -53,6 +55,30 @@ export type TrackedActivity = {
 
 const sampleTime = { day: 26, start: '09:00', end: '15:00' }
 
+const pendingExample: TrackedActivity = {
+  id: 'ACT-261126-01', title: 'บันทึกภาพกิจกรรมนักศึกษา',
+  requests: [{
+    id: 'TX-PH-002', activityId: 'ACT-261126-01', club: photographyClub, status: 'รออนุมัติ',
+    items: [{ equipmentId: 'EQ-CAM-442', day: 26, start: '09:00', end: '15:00', quantity: 2 }],
+  }],
+}
+
+export function getRequestExample(requestId: string | undefined, scenario: string | null): TrackedActivity | undefined {
+  if (requestId !== 'TX-PH-002') return
+  if (scenario === 'pending-request') return pendingExample
+  if (scenario === 'rejected-request') return {
+    ...pendingExample,
+    requests: [{
+      ...pendingExample.requests[0], status: 'ถูกปฏิเสธ',
+      rejectionReason: 'อุปกรณ์ไม่เพียงพอในช่วงเวลาที่ขอ',
+      items: [
+        { ...sampleTime, day: 25, equipmentId: 'EQ-CAM-442', quantity: 1 },
+        { ...sampleTime, day: 25, equipmentId: 'EQ-SD-005', quantity: 2 },
+      ],
+    }],
+  }
+}
+
 const reductionExample: TrackedActivity = {
   id: 'ACT-DEMO-010', title: 'ตัวอย่างทดสอบ 10 → 5 ชิ้น',
   requests: [{
@@ -69,26 +95,29 @@ const sampleRequests: TrackedRequest[] = [
     items: [{ ...sampleTime, equipmentId: 'EQ-CAM-442', quantity: 1 }, { ...sampleTime, equipmentId: 'EQ-SD-005', quantity: 2 }],
     approved: { 'EQ-CAM-442': 1, 'EQ-SD-005': 1 }, pickupAssetCodes: { 'EQ-CAM-442': 'PH-BAT-001', 'EQ-SD-005': 'Lot PH-SD-2611' },
     pickupUntil: '10:00',
+    pickupInstructions: 'รับเองที่ชั้นวาง A2 ห้องชมรมถ่ายภาพ',
+    approvalNote: 'การ์ดหน่วยความจำมีจำนวนว่างไม่เพียงพอในช่วงเวลาที่ขอยืม',
     detail: 'ขอ 3 ชิ้น · อนุมัติ 2 ชิ้น',
   },
   { id: 'TX-MU-001', activityId: 'ACT-261126-01', club: 'ชมรมดนตรี', status: 'รออนุมัติ', items: [{ ...sampleTime, equipmentId: 'EQ-AUD-122', quantity: 1 }] },
   {
     id: 'TX-MU-002', activityId: 'ACT-261127-02', club: 'ชมรมดนตรี', status: 'รอรับอุปกรณ์',
     approved: { 'EQ-AUD-122': 1 }, pickupAssetCodes: { 'EQ-AUD-122': 'MU-MIC-001' },
+    pickupUntil: '10:00',
     items: [{ ...sampleTime, day: 27, equipmentId: 'EQ-AUD-122', quantity: 1 }],
   },
   {
     id: reapplicationCase.originalId, activityId: reapplicationCase.activityId, club: photographyClub, status: 'ถูกปฏิเสธ',
     items: [{ ...sampleTime, day: 25, equipmentId: reapplicationCase.equipmentId, quantity: 1 }],
     detail: 'ขาตั้งกล้อง · ขอ 1 ชิ้น · อนุมัติ 0',
-    rejectionReason: 'ขาตั้งกล้องไม่เพียงพอในช่วงเวลาที่ขอ',
+    rejectionReason: 'ขาตั้งกล้องถูกจองเต็มในช่วง 25 พ.ย. 09:00–15:00 น.',
   },
 ]
 
 const sampleActivities = [
-  { id: 'ACT-261126-00', title: 'ถ่ายภาพกิจกรรมชมรม' },
+  { id: 'ACT-261126-00', title: 'ถ่ายภาพกิจกรรมชมรม', reason: 'ใช้ถ่ายภาพกิจกรรมของชมรมภายในมหาวิทยาลัย' },
   { id: 'ACT-261126-01', title: 'บันทึกภาพกิจกรรมนักศึกษา', reason: 'ใช้ถ่ายภาพและบันทึกเสียงกิจกรรมนักศึกษาภายในมหาวิทยาลัย' },
-  { id: 'ACT-261127-02', title: 'สัมภาษณ์นักศึกษา' },
+  { id: 'ACT-261127-02', title: 'สัมภาษณ์นักศึกษา', reason: 'ใช้บันทึกเสียงสัมภาษณ์นักศึกษาภายในมหาวิทยาลัย' },
   { id: reapplicationCase.activityId, title: reapplicationCase.title, reason: reapplicationCase.reason },
 ]
 

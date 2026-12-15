@@ -2,9 +2,12 @@ import BookingCalendarGrid from '../../features/borrowing/components/BookingCale
 import MemberFlowHeading from '../../components/common/MemberFlowHeading'
 import { useState } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import eligibleIcon from '../../assets/member/cart/eligible.svg'
+import calendarIcon from '../../assets/member/review/schedule.svg'
 import bookingBattery from '../../assets/member/detail/booking-battery.png'
 import locationIcon from '../../assets/member/detail/booking-location.svg'
 import externalIcon from '../../assets/member/detail/booking-external.svg'
+import AvailabilityPicker from '../../features/borrowing/components/AvailabilityPicker'
 import { getEquipment, photographyClub } from '../../features/equipment/catalog'
 import { endTimes, isBorrowingDraft, isReviewFields, readCart, reapplicationCase, startTimes, writeCart } from '../../features/borrowing/booking'
 import { borrowingCaseQuery, currentBookingCapacity, currentBookingLimit, getBookingBlock, readBorrowingCase } from '../../features/borrowing/booking-policy'
@@ -13,6 +16,7 @@ import { getPendingRequests } from '../../features/borrowing/tracking'
 import type { Booking, BorrowingDraft, ReviewFields } from '../../features/borrowing/booking'
 
 const sampleDay = 26
+const quickDays = [sampleDay, 27]
 
 export default function EquipmentAvailabilityPage() {
   const { equipmentId } = useParams()
@@ -30,7 +34,7 @@ export default function EquipmentAvailabilityPage() {
   const fields = draft && isReviewFields(reviewFields) ? reviewFields : undefined
 
   if (!item || item.permission === 'members-only') {
-    return <section className="member-booking-content"><h1>{item ? 'เฉพาะสมาชิกชมรม' : 'ไม่พบอุปกรณ์'}</h1><Link to={`/member/equipment${item ? `/${item.id}` : ''}${borrowingCaseQuery(scenario)}`}>ย้อนกลับ</Link></section>
+    return <section className="member-booking-content member-availability"><h1>{item ? 'เฉพาะสมาชิกชมรม' : 'ไม่พบอุปกรณ์'}</h1><Link to={`/member/equipment${item ? `/${item.id}` : ''}${borrowingCaseQuery(scenario)}`}>ย้อนกลับ</Link></section>
   }
 
   return <BookingCalendar key={item.id} item={item} draft={draft} fields={fields} reapplication={reapplication}
@@ -71,6 +75,7 @@ function BookingCalendar({ item, draft, fields, reapplication, scenario, cartInt
   const canSubmit = !block && limit > 0 && accepted && Boolean(title.trim()) && reason.trim().length >= 10
 
   function selectDay(nextDay: number) {
+    if (nextDay === day) return
     setDay(nextDay)
     setQuantity(1)
   }
@@ -88,25 +93,26 @@ function BookingCalendar({ item, draft, fields, reapplication, scenario, cartInt
   return (
     <>
       <MemberFlowHeading title={reapplication ? 'กรอกคำขอยืม' : 'ตรวจสอบอุปกรณ์ว่าง'} backTo={reapplication ? `/member/borrowings/${reapplicationOf}` : `/member/equipment/${item.id}${caseQuery}`} backLabel="กลับไปรายละเอียดอุปกรณ์" subtitle="Availability Calendar" backState={{ catalogSearch }} />
-      <div className="member-booking-content">
+      <div className="member-booking-content member-availability">
         {reapplication && <p>ส่งใหม่จาก {reapplicationOf} · คำขอเดิมยังคงถูกปฏิเสธ</p>}
-        <section className="member-booking-panel">
+        <section className="member-booking-panel member-availability-summary">
           <div className="member-booking-item">
             <img src={item.id === 'EQ-CAM-442' ? bookingBattery : item.image} alt="" />
             <div><h2>{item.name}</h2><p>{club} · {item.category}</p><small>#{item.id}</small></div>
           </div>
           <div className="member-permission" data-permission={item.permission ?? 'normal'}>
+            {!item.permission ? <span><img src={eligibleIcon} alt="" /></span> : null}
             <strong>{item.permission === 'special' ? 'ต้องรออนุมัติพิเศษ' : 'คุณมีสิทธิ์ส่งคำขอยืม'}</strong>
             <p>{item.permission === 'special' ? 'ผู้ดูแลชมรมจะพิจารณาคำขอ' : 'ชมรมอนุญาตให้คุณส่งคำขอยืมได้'}</p>
           </div>
         </section>
-        <section className="member-booking-panel">
+        <section className="member-booking-panel member-availability-period">
           <h2>เลือกช่วงเวลาใช้งาน</h2>
           <div className="member-booking-fields">
-            <label>เวลาเริ่มต้น<select value={start} onChange={(event) => setStart(event.target.value)}>{startTimes.map((time) => <option key={time}>{time}</option>)}</select></label>
-            <label>เวลาสิ้นสุด<select value={end} onChange={(event) => setEnd(event.target.value)}>{endTimes.map((time) => <option key={time}>{time}</option>)}</select></label>
+            <AvailabilityPicker label="เวลาเริ่มต้น" title="เลือกเวลาเริ่มต้น" value={start} options={startTimes} onSelect={setStart} />
+            <AvailabilityPicker label="เวลาสิ้นสุด" title="เลือกเวลาสิ้นสุด" value={end} options={endTimes} onSelect={setEnd} />
           </div>
-          <h3>พฤศจิกายน 2026</h3>
+          <h3><img src={calendarIcon} alt="" />พฤศจิกายน 2026</h3>
           <BookingCalendarGrid day={day} capacity={(date) => currentBookingCapacity({ ...booking, day: date }, scenario)} onSelect={selectDay} />
           <small>ข้อมูลจำลองวันที่ {day} พ.ย. · จำนวนว่างอ้างอิง {start}–{end} น.</small>
           <div className="member-booking-location">
@@ -131,10 +137,13 @@ function BookingCalendar({ item, draft, fields, reapplication, scenario, cartInt
           }
         }}>
           <h2>{cartIntent ? 'เพิ่มอุปกรณ์ลงตะกร้า' : 'ส่งคำขอยืมอุปกรณ์'}</h2>
-          <dl className="member-booking-facts">
-            <div><dt>วันที่รับอุปกรณ์</dt><dd>{day} พ.ย. 2026 · {start}</dd></div>
-            <div><dt>วันที่คืนอุปกรณ์</dt><dd>{day} พ.ย. 2026 · {end}</dd></div>
-          </dl>
+          <div className="member-booking-facts">
+            <div className="member-booking-fields">
+              <AvailabilityPicker date label="วันที่รับอุปกรณ์" title="เลือกวันที่รับ–คืน" value={day} options={quickDays} onSelect={selectDay} />
+              <AvailabilityPicker date label="วันที่คืนอุปกรณ์" title="เลือกวันที่รับ–คืน" value={day} options={quickDays} onSelect={selectDay} />
+            </div>
+            <p>{day} พ.ย. 2026 · {start}–{end} น.</p>
+          </div>
           <p>ระยะเวลา {Number(end.slice(0, 2)) - Number(start.slice(0, 2))} ชั่วโมง · ภายในวันเดียวกัน</p>
           <label>จำนวนที่ต้องการยืม<select value={limit ? Math.min(quantity, limit) : 0} disabled={!limit} onChange={(event) => setQuantity(Number(event.target.value))}>
             {!limit && <option value={0}>0 ชิ้น</option>}
