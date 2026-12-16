@@ -135,3 +135,7 @@ node docs/verification/shared-flows.mjs http://127.0.0.1:5197
 node docs/verification/member-routes.mjs http://127.0.0.1:5197
 node docs/verification/member-routes.mjs http://127.0.0.1:5197 --offline
 ```
+
+### ทดสอบการรวมสาขา Staff
+
+ในสาขาทดสอบนี้ Staff ของชมรมถ่ายภาพเปิดแดชบอร์ดและคลังจากคิวร่วมได้ที่ `/staff/dashboard` ข้อมูลคลังของ Staff อ้างอิงเดือนมีนาคม 2569 ส่วนคำขอของ Member อยู่ในคิวร่วมที่ `/staff` เดือนพฤศจิกายน 2569 การจองในคิวร่วมยังไม่ตัดล็อตหรือ Asset ID ของคลังอีกชุด โปรดใช้คิวร่วมสำหรับตรวจเลขคำขอข้ามบทบาท

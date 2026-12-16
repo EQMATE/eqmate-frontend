@@ -1,6 +1,6 @@
 import RequireRole from './RequireRole'
 import RoleLayout from '../layouts/RoleLayout'
-import { lazy } from 'react'
+import { lazy, Suspense } from 'react'
 import { Link, Navigate, Route, Routes } from 'react-router-dom'
 import MemberLoginPage from '../pages/member/MemberLoginPage'
 import MemberLayout from '../layouts/MemberLayout'
@@ -14,7 +14,37 @@ import ClubDetailPage from '../pages/member/ClubDetailPage'
 import NotificationsPage from '../pages/member/NotificationsPage'
 import ProfilePage from '../pages/member/ProfilePage'
 
-const StaffPage = lazy(() => import('../pages/staff/LandingPage'))
+import StaffLayout from '../layouts/StaffLayout'
+import { photographyClub } from '../features/equipment/catalog'
+const LandingPage = lazy(() => import('../pages/staff/LandingPage'))
+const RequestListPage = lazy(() => import('../pages/staff/RequestListPage'))
+const RequestApproveDetailPage = lazy(() => import('../pages/staff/RequestApproveDetailPage'))
+const RequestApprovedPage = lazy(() => import('../pages/staff/RequestApprovedPage'))
+const HandoverListPage = lazy(() => import('../pages/staff/HandoverListPage'))
+const HandoverDetailPage = lazy(() => import('../pages/staff/HandoverDetailPage'))
+const HandoverConfirmPage = lazy(() => import('../pages/staff/HandoverConfirmPage'))
+const HandoverDonePage = lazy(() => import('../pages/staff/HandoverDonePage'))
+const NotPickupPage = lazy(() => import('../pages/staff/NotPickupPage'))
+const ReturnListPage = lazy(() => import('../pages/staff/ReturnListPage'))
+const StaffReturnDetailPage = lazy(() => import('../pages/staff/ReturnDetailPage'))
+const ReturnDonePage = lazy(() => import('../pages/staff/ReturnDonePage'))
+const BorrowerProfilePage = lazy(() => import('../pages/staff/BorrowerProfilePage'))
+const BorrowerRestrictedPage = lazy(() => import('../pages/staff/BorrowerRestrictedPage'))
+const BorrowerRecordCompensationPage = lazy(() => import('../pages/staff/BorrowerRecordCompensationPage'))
+const ScorePolicyPage = lazy(() => import('../pages/staff/ScorePolicyPage'))
+const StaffNotificationsPage = lazy(() => import('../pages/staff/NotificationsPage'))
+const StockLandingPage = lazy(() => import('../pages/staff/StockLandingPage'))
+const StockReceivePage = lazy(() => import('../pages/staff/StockReceivePage'))
+const CreateEquipmentPage = lazy(() => import('../pages/staff/CreateEquipmentPage'))
+const PoolDetailPage = lazy(() => import('../pages/staff/PoolDetailPage'))
+const EditPoolPage = lazy(() => import('../pages/staff/EditPoolPage'))
+const TrackableDetailPage = lazy(() => import('../pages/staff/TrackableDetailPage'))
+const EditTrackablePage = lazy(() => import('../pages/staff/EditTrackablePage'))
+const StaffCalendarPage = lazy(() => import('../pages/staff/StaffCalendarPage'))
+const StockStatisticsPage = lazy(() => import('../pages/staff/StockStatisticsPage'))
+const StockMovementHistoryPage = lazy(() => import('../pages/staff/StockMovementHistoryPage'))
+
+const StaffPage = lazy(() => import('../pages/staff/SharedQueuePage'))
 const MembershipPage = lazy(() => import('../pages/group-admin/MembershipPage'))
 const ActivationsPage = lazy(() => import('../pages/super-admin/ActivationsPage'))
 const BorrowReviewPage = lazy(() => import('../pages/member/BorrowReviewPage'))
@@ -37,6 +67,37 @@ export default function AppRoutes() {
     <Routes>
       <Route path="/" element={<Navigate to="/member" replace />} />
       <Route path="/member/login" element={<MemberLoginPage />} />
+      <Route element={<RequireRole role="STAFF" club={photographyClub} />}>
+        <Route element={<Suspense fallback={<p role="status">กำลังโหลด…</p>}><StaffLayout /></Suspense>}>
+          <Route path="/staff/dashboard" element={<LandingPage />} />
+          <Route path="/staff/requests" element={<RequestListPage />} />
+          <Route path="/staff/requests/:requestId" element={<RequestApproveDetailPage />} />
+          <Route path="/staff/requests/:requestId/approved" element={<RequestApprovedPage />} />
+          <Route path="/staff/handovers" element={<HandoverListPage />} />
+          <Route path="/staff/handovers/:handoverId" element={<HandoverDetailPage />} />
+          <Route path="/staff/handovers/:handoverId/confirm" element={<HandoverConfirmPage />} />
+          <Route path="/staff/handovers/:handoverId/done" element={<HandoverDonePage />} />
+          <Route path="/staff/handovers/:handoverId/no-show" element={<NotPickupPage />} />
+          <Route path="/staff/returns" element={<ReturnListPage />} />
+          <Route path="/staff/returns/:returnId" element={<StaffReturnDetailPage />} />
+          <Route path="/staff/returns/:returnId/done" element={<ReturnDonePage />} />
+          <Route path="/staff/borrowers/:borrowerId" element={<BorrowerProfilePage />} />
+          <Route path="/staff/borrowers/:borrowerId/restricted" element={<BorrowerRestrictedPage />} />
+          <Route path="/staff/borrowers/:borrowerId/compensation" element={<BorrowerRecordCompensationPage />} />
+          <Route path="/staff/score-policy" element={<ScorePolicyPage />} />
+          <Route path="/staff/notifications" element={<StaffNotificationsPage />} />
+          <Route path="/staff/calendar" element={<StaffCalendarPage />} />
+          <Route path="/staff/stock" element={<StockLandingPage />} />
+          <Route path="/staff/stock/receive" element={<StockReceivePage />} />
+          <Route path="/staff/stock/new" element={<CreateEquipmentPage />} />
+          <Route path="/staff/stock/pools/:poolId" element={<PoolDetailPage />} />
+          <Route path="/staff/stock/pools/:poolId/edit" element={<EditPoolPage />} />
+          <Route path="/staff/stock/trackables/:itemId" element={<TrackableDetailPage />} />
+          <Route path="/staff/stock/trackables/:itemId/edit" element={<EditTrackablePage />} />
+          <Route path="/staff/stock/statistics" element={<StockStatisticsPage />} />
+          <Route path="/staff/stock/movements" element={<StockMovementHistoryPage />} />
+        </Route>
+      </Route>
       <Route element={<RoleLayout />}>
         <Route element={<RequireRole role="STAFF" />}>
           <Route path="/staff" element={<StaffPage />} />

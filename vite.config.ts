@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import tailwindcss from '@tailwindcss/vite'
@@ -18,8 +19,8 @@ export default defineConfig({
         name: 'EQmate',
         short_name: 'EQmate',
         description: 'Equipment Borrowing and Tracking System',
-        theme_color: '#ffffff',
-        background_color: '#ffffff',
+        theme_color: '#d2dbff',
+        background_color: '#d2dbff',
         display: 'standalone',
         start_url: '/',
         icons: [
@@ -37,6 +38,10 @@ export default defineConfig({
       },
     }),
   ],
+  test: {
+    environment: 'jsdom',
+    setupFiles: ['./src/test/setup.ts'],
+  },
   server: {
     host: "0.0.0.0",
     port: 5173,

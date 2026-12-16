@@ -1,1 +1,348 @@
 @import "tailwindcss";
+
+/*
+ * Design tokens — docs/design-specification.md §2–§4, §7.
+ * Exact per-screen Figma values are kept as separate tokens (approved OQ-1).
+ * Components use these token classes only; no raw hex values in components.
+ */
+@theme {
+  /* ---------- Font ---------- */
+  --font-sans: "Montserrat", "Noto Sans Thai", sans-serif;
+
+  /* ---------- Colour: brand ---------- */
+  --color-brand-primary: #6c63e0;
+  --color-brand-primary-light: #8b85f0;
+  --color-brand-blue: #5a6be3;
+  --color-brand-indigo: #4f46e5;
+  --color-brand-lavender: #cd93ff;
+  --color-brand-orchid: #c584d3;
+  --color-brand-periwinkle: #d2dbff;
+  --color-brand-periwinkle-soft: #d2defe;
+  --color-nav-inactive: #808cee;
+
+  /* ---------- Colour: text ---------- */
+  --color-text-primary: #3b4f7d;
+  --color-text-secondary: #3b4f7dbf;
+  --color-text-label: #3b4f7d99;
+  --color-text-card-title: #4a4878;
+  --color-text-muted: #7b79a8;
+  --color-text-link-soft: #5a6be3bf;
+  --color-text-placeholder: #6c63e04d;
+  --color-text-on-brand: #ffffff;
+
+  /* ---------- Colour: status ---------- */
+  --color-status-success: #4ccdba;
+  --color-status-success-alt: #5abfb0;
+  --color-status-warning: #f0a05a;
+  --color-status-warning-label: #f4cc1a;
+  --color-status-danger: #f43f5e;
+  --color-status-danger-text: #ff5959;
+  --color-status-danger-soft: #ffd2d2;
+  --color-status-neutral: #9fa4d8;
+  --color-chip-danger-bg: #fef0f0;
+  --color-chip-danger-fg: #ef7b7b;
+  --color-notify-dot: #ff5959;
+
+  /* Detail / review screens (1:5243, 1:5423, 1:2327, 1:2813): badge, stat and notice tints */
+  --color-status-success-deep: #3fae9e;
+  --color-status-success-tint: #e6f7f5;
+  --color-status-success-tint-strong: #d3f3ee;
+  --color-status-success-surface: #effaf8;
+  --color-status-warning-deep: #f29b38;
+  --color-status-warning-tint: #fff1de;
+  --color-status-danger-tint: #ffe9e9;
+  --color-brand-tint: #eeedfc;
+  --color-neutral-tint: #f0eff7;
+  /* Stock edit / trackable detail (`1:5664`, `1:5592`, `1:5759`, `1:6235`, `1:6253`) */
+  --color-brand-edit-pill: #6551ff82;
+  --color-status-borrowed: #9c94f0;
+  --color-surface-segment: #f1f0fb;
+  --color-surface-card-near: #ffffffeb;
+  --color-surface-photo-soft: #e8e5fb;
+  /* Create wizard (`1:4640`, `1:5016`) */
+  --color-surface-icon-soft: #e8e6fa;
+  --color-step-track: #e1dff3;
+
+  /* Dashboard overview card inner rings (flattened SVG strokes 1:441/445/449) */
+  --color-ring-warning: #fef3e8;
+  --color-ring-success: #e6f7f5;
+  --color-ring-neutral: #edf0f9;
+
+  /* ---------- Colour: surfaces and borders ---------- */
+  --color-surface-glass: #ffffff4d;
+  --color-surface-glass-selected: #ebebff;
+  --color-surface-toggle: #ffffffb3;
+  --color-surface-card: #ffffffd9;
+  --color-surface-bell: #ffffff99;
+  --color-surface-avatar-glass: #ffffff26;
+  --color-surface-banner-glass: #ffffff1a;
+  --color-surface-panel: #d2defe1a;
+  --color-surface-card-solid-border: #cdd1fa;
+  --color-border-chip: #d6d9fb;
+  --color-divider-input: #6c63e04d;
+  --color-progress-track: #ebebff;
+  --color-overlay-scrim: #1717174d;
+  --color-overlay-dialog: #2b2a4a80;
+  --color-surface-card-strong: #ffffffbf;
+  --color-surface-stat: #f6f5ff;
+  --color-surface-stat-alt: #f5f4fe;
+  --color-surface-summary: #f3f1ff;
+  --color-surface-field: #f7f6ff;
+  --color-surface-stub: #f1efff;
+  --color-surface-stub-body: #ffffffe0;
+  --color-divider-dashed: #c9c5ee;
+  --color-text-on-brand-soft: #ffffffd9;
+  --color-brand-primary-shadow: #6c63e04d;
+
+  /* Handover screens (`1:949`, `1:1087`, `1:1206`, `1:3569`, `1:3679`) */
+  --color-date-badge: #938dff59;
+  --color-date-count: #584eff99;
+  --color-noshow-banner: #f8cad1;
+  --color-noshow-banner-text: #ff0000;
+  --color-overdue-surface: #fff1f1;
+  --color-timeline-pending: #c9c7e0;
+  --color-photo-placeholder: #dcd8fa;
+
+  /* Calendar, statistics and AI insights (`1:5800`, `1:5921`, `1:6476`) */
+  --color-surface-card-soft: #ffffffcc;
+  --color-surface-ai: #f6eefc;
+  --color-track-soft: #eeedf8;
+  --color-brand-pink: #d98bd0;
+
+  /* Request list (`1:582`, `1:740`, `1:868`) */
+  --color-quick-chip-selected-bg: #e8daf4;
+  --color-quick-chip-selected: #ca8cff;
+  --color-quick-chip-idle: #ffffff80;
+  --color-quick-chip-danger-border: #ef7b7bbf;
+  --color-badge-member-bg: #eaebff;
+  --color-badge-member: #8f97ef;
+  --color-text-date-soft: #a8a7c4;
+  --color-text-card-more: #4a4878bf;
+  --color-border-loan-card: #e1daf7;
+  --color-overdue-card: #f9e5e8cc;
+  --color-overdue-card-border: #ef7b7bb3;
+
+  /* Approved screen (`1:2992`, `1:3222`) */
+  --color-stock-borrowed: #b4aef0;
+  --color-pickup-notice: #fff8ec;
+
+  /* ---------- Typography scale (size / line-height / tracking / weight) ---------- */
+  --text-display-stat: 80px;
+  --text-display-stat--line-height: 1;
+  --text-display-stat--font-weight: 600;
+  --text-page-title: 30px;
+  --text-page-title--line-height: normal;
+  --text-page-title--font-weight: 600;
+  --text-sheet-title: 24px;
+  --text-sheet-title--line-height: normal;
+  --text-sheet-title--font-weight: 600;
+  --text-headline: 22px;
+  --text-headline--line-height: normal;
+  --text-headline--font-weight: 600;
+  --text-ticket-qty: 28px;
+  --text-ticket-qty--line-height: normal;
+  --text-ticket-qty--font-weight: 600;
+  --text-stat-lg: 26px;
+  --text-stat-lg--line-height: normal;
+  --text-stat-lg--font-weight: 600;
+  --text-stat-sm: 17px;
+  --text-stat-sm--line-height: normal;
+  --text-stat-sm--font-weight: 700;
+  --text-stepper: 15px;
+  --text-stepper--line-height: normal;
+  --text-stepper--font-weight: 700;
+  --text-stat-number: 24px;
+  --text-stat-number--line-height: normal;
+  --text-stat-number--font-weight: 700;
+  --text-title-user: 20px;
+  --text-title-user--line-height: normal;
+  --text-title-user--font-weight: 600;
+  --text-banner-title: 18px;
+  --text-banner-title--line-height: normal;
+  --text-banner-title--font-weight: 600;
+  --text-stat-label-lg: 15px;
+  --text-stat-label-lg--line-height: normal;
+  --text-stat-label-lg--font-weight: 600;
+  --text-nav-label: 14px;
+  --text-nav-label--line-height: 15px;
+  --text-nav-label--letter-spacing: -0.25px;
+  --text-body-strong: 14px;
+  --text-body-strong--line-height: normal;
+  --text-body-strong--font-weight: 700;
+  --text-body: 14px;
+  --text-body--line-height: normal;
+  --text-body--font-weight: 600;
+  --text-input: 14px;
+  --text-input--line-height: 1.175;
+  --text-input--letter-spacing: -0.28px;
+  --text-input--font-weight: 500;
+  --text-toggle-label: 13px;
+  --text-toggle-label--line-height: normal;
+  --text-toggle-label--font-weight: 700;
+  --text-card-title: 13px;
+  --text-card-title--line-height: normal;
+  --text-card-title--font-weight: 700;
+  --text-caption: 12px;
+  --text-caption--line-height: normal;
+  --text-caption--font-weight: 600;
+  --text-meta: 11px;
+  --text-meta--line-height: normal;
+  --text-meta--font-weight: 600;
+  --text-micro: 10px;
+  --text-micro--line-height: normal;
+  --text-micro--font-weight: 600;
+  --text-micro-xs: 9px;
+  --text-micro-xs--line-height: normal;
+  --text-micro-xs--font-weight: 600;
+
+  /* ---------- Radius ---------- */
+  --radius-sm: 10px;
+  --radius-md: 12px;
+  --radius-lg: 15px;
+  --radius-xl: 16px;
+  --radius-stat: 14px;
+  --radius-ticket: 22px;
+  --radius-dialog: 24px;
+  --radius-sheet: 26px;
+  --radius-pill: 30px;
+
+  /* ---------- Shadows ---------- */
+  --shadow-neu-banner: 10px 10px 20px #c2cceb, -10px -10px 16px #eaefff;
+  --shadow-neu-card: 10px 10px 20px #bfcae4, -10px -10px 20px #ebebff;
+  --shadow-neu-icon: -8px -8px 18px #ebebff, 8px 8px 18px #bfcae4;
+  --shadow-card-soft: 1px 5px 10px #bfcae4;
+  --shadow-brand: 0 4px 10px #6c63e04d;
+  --shadow-bell: 0 4px 12px #6c63e01f;
+  --shadow-indicator: 0 0 8px #0000001a;
+  --shadow-dialog: 0 12px 30px #2b294a40;
+  --drop-shadow-ticket: 0 12px 13px #6c63e02e;
+  --inset-shadow-glass: inset 0 10px 10px #ffffff26, inset 0 -10px 10px #cd93ff40;
+  --inset-shadow-pill: inset 0 10px 10px #ffffff26;
+
+  /* ---------- Blur ---------- */
+  --blur-glass: 2px;
+  --blur-pill: 10px;
+  --blur-avatar: 12.5px;
+
+  /* ---------- Spacing / sizes ---------- */
+  --spacing-nav-h: 96px;
+  --spacing-content-w: 321px;
+  --spacing-toggle-w: 340px;
+  --spacing-column: 430px;
+}
+
+/* Gradients are not a Tailwind theme namespace (spec §7): use bg-(image:--gradient-*). */
+:root {
+  --gradient-brand: linear-gradient(to right, #6c63e0, #8b85f0);
+  --gradient-receipt: linear-gradient(to right, #6c63e0, #9c8cf5);
+  --gradient-banner-info: linear-gradient(111.71deg, #5a6be3 6.4951%, #cd93ff 96.005%);
+  --gradient-banner-danger: linear-gradient(to right, #ff5959, #da7ff5);
+  --gradient-avatar: linear-gradient(to bottom, #5a6be3, #cd93ff);
+  --gradient-avatar-sm: linear-gradient(135deg, #cd93ff 0%, #5a6be3 100%);
+  --gradient-avatar-brand: linear-gradient(135deg, #6c63e0 0%, #8b85f0 100%);
+  --gradient-avatar-success: linear-gradient(135deg, #4ccdba 0%, #7fe0d1 100%);
+  --gradient-ticket: linear-gradient(to top, #000000, #c5c5c5);
+  --gradient-ticket-new: linear-gradient(to right, #6c63e0, #d98bd0);
+  --gradient-card-tinted: linear-gradient(to bottom, #e1daf7bf, #d2ddfdbf);
+  --gradient-overlay-image: linear-gradient(to top, #0000008c, #6666668c);
+  --gradient-status-brand: linear-gradient(to bottom, #aba7f8, #4f46e5);
+  --gradient-status-success: linear-gradient(to bottom, #9cf2e5, #4ccdba);
+  --gradient-status-warning: linear-gradient(to bottom, #f4cc1a, #f0a05a);
+  --gradient-status-danger: linear-gradient(to bottom, #ff5959, #f43f5e);
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    @apply font-sans text-text-primary antialiased;
+    /* Fallback colour while the background image loads (bottom tone of Bg1). */
+    background-color: var(--color-brand-periwinkle);
+  }
+}
+
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Expands the touch target to >= 44 px without changing the visual size (spec §5.5). */
+@utility hit-area {
+  position: relative;
+  &::before {
+    content: "";
+    position: absolute;
+    inset: min(0px, calc((100% - 44px) / 2));
+  }
+}
+
+/*
+ * Ticket shapes (`1:5441` Perforation, `1:5603` Lot Stub). Built in CSS instead of the exported
+ * fixed-width SVGs so the notches keep their geometry when the column is narrower than 340 px.
+ */
+@utility ticket-perforation {
+  mask-image:
+    radial-gradient(circle at 0 50%, transparent 13px, #000 13.5px),
+    radial-gradient(circle at 100% 50%, transparent 13px, #000 13.5px);
+  mask-composite: intersect;
+}
+
+@utility stub-notches {
+  mask-image:
+    radial-gradient(circle 8px at 84px 0, transparent 8px, #000 8.5px),
+    radial-gradient(circle 8px at 84px 100%, transparent 8px, #000 8.5px);
+  mask-composite: intersect;
+}
+
+/* 2 px round-cap dashes of the perforation line (6 px dash + caps, ~10.9 px period). */
+@utility dashes-x {
+  background-image: repeating-linear-gradient(
+    to right,
+    var(--color-divider-dashed) 0 8px,
+    transparent 8px 10.9px
+  );
+}
+
+/* 1.5 px butt dashes of the stub divider (3.67 px dash / gap). */
+@utility dashes-y {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    var(--color-divider-dashed) 0 3.67px,
+    transparent 3.67px 7.33px
+  );
+}
+
+/*
+ * Inputs designed at 12 px: iOS zooms on focus below 16 px, so the field is set at 16 px and
+ * scaled to 0.75 inside a clipping wrapper (same approach as SearchBar).
+ */
+@utility input-scale-75 {
+  font-size: 16px;
+  width: calc(100% / 0.75);
+  height: calc(100% / 0.75);
+  transform: scale(0.75);
+  transform-origin: top left;
+}
+
+@keyframes sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}

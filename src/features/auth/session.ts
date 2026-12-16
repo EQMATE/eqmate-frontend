@@ -1,4 +1,4 @@
-import { ROLE } from '../../styles/auth'
+import { ROLE } from '../../types/auth'
 import { activationRequests, clubs } from '../clubs/club-directory'
 
 export const accounts = {
