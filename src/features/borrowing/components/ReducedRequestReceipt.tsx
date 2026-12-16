@@ -1,5 +1,7 @@
 import { Link } from 'react-router-dom'
 import MemberFlowHeading from '../../../components/common/MemberFlowHeading'
+import RequestActions from './RequestActions'
+import { canChangeRequest } from '../tracking'
 import type { RequestReduction, TrackedRequest } from '../tracking'
 import BookingSchedule from './BookingSchedule'
 import PickupEquipmentCard from './PickupEquipmentCard'
@@ -36,12 +38,8 @@ export default function ReducedRequestReceipt({ request, reduction, activityTitl
         <h2>ลดจำนวนสำเร็จ</h2>
         <p>อนุมัติเดิม {reduction.previous} · จำนวนล่าสุด {reduction.remaining} · คืนยอดสำรอง {reduction.released} ชิ้นแล้ว</p>
       </section>
-      <BookingSchedule items={request.items} returnDay={request.returnDay} pickupUntil={request.pickupUntil} />
-      <div className="member-flow-actions">
-        {reduction.remaining > 1 && <Link to={`${base}/reduce`}>เปลี่ยนใจรับน้อยลง</Link>}
-        <Link to={`${base}/edit`}>แก้ไขวันเวลา</Link>
-        <Link to={`${base}/cancel`}>ยกเลิกคำขอ</Link>
-      </div>
+      <BookingSchedule pickupLocation={request.location} items={request.items} returnDay={request.returnDay} pickupUntil={request.pickupUntil} />
+      <RequestActions request={request} />
       <div className="member-flow-actions member-active-pickup-primary">
         <Link to="/member/borrowings">กลับรายการของฉัน</Link>
         <Link className="member-flow-primary" to={`${base}/pickup`}>ไปหน้ารับอุปกรณ์</Link>
@@ -52,7 +50,7 @@ export default function ReducedRequestReceipt({ request, reduction, activityTitl
           ลดจาก {entry.previous} เป็น {entry.remaining} ชิ้น · คืนยอดสำรอง {entry.released} ชิ้น
         </li>)}</ol>
       </details>
-      {cancel && <RequestCancelDialog key={request.id} request={request} demoCase={cancelDemo} />}
+      {cancel && canChangeRequest(request) && <RequestCancelDialog key={request.id} request={request} demoCase={cancelDemo} />}
     </div>
   </>
 }

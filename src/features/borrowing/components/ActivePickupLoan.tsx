@@ -56,7 +56,7 @@ export default function ActivePickupLoan({ activity, request, cancel, cancelDemo
         </p>
         {requestedCancellation && <p role="status">ส่งคำขอยกเลิกส่วนที่ยังไม่ได้รับแล้ว · {requestedCancellation.reason}</p>}
       </section>
-      <BookingSchedule items={approvedItems} returnDay={request.returnDay} actualPickup={request.pickup} />
+      <BookingSchedule pickupLocation={request.location} items={approvedItems} returnDay={request.returnDay} actualPickup={request.pickup} />
       {reduced ? <div className="member-flow-actions member-stacked-actions">
         <Link className="member-flow-primary" to={`${base}/return?state=early`}>แจ้งปัญหา / คืนก่อนกำหนด</Link>
         <Link to="/member/borrowings">กลับรายการของฉัน</Link>

@@ -1,3 +1,5 @@
+import GuarantorField from '../../features/borrowing/components/GuarantorField'
+import { requiresGuarantor, validGuarantor } from '../../features/borrowing/guest-policy'
 import MemberFlowHeading from '../../components/common/MemberFlowHeading'
 import { useId, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
@@ -6,7 +8,7 @@ import clockIcon from '../../assets/member/home/Schedule.svg'
 import documentIcon from '../../assets/member/review/document.svg'
 import { isBorrowingDraft, isReviewFields, readCart, writeCart } from '../../features/borrowing/booking'
 import { groupItems, isBookingList, submitMockRequest } from '../../features/borrowing/submission'
-import { borrowingCaseQuery, getBookingBlock, readBorrowingCase } from '../../features/borrowing/booking-policy'
+import { guestQuotaError, borrowingCaseQuery, getBookingBlock, readBorrowingCase } from '../../features/borrowing/booking-policy'
 import type { BookingBlock } from '../../features/borrowing/booking-policy'
 import type { Booking } from '../../features/borrowing/booking'
 import BookingSchedule from '../../features/borrowing/components/BookingSchedule'
@@ -37,17 +39,21 @@ export default function BorrowReviewPage() {
     ? routeState.reviewFields : undefined
   const [title, setTitle] = useState(draft?.title ?? savedFields?.title ?? '')
   const [reason, setReason] = useState(draft?.reason ?? savedFields?.reason ?? '')
+  const needsGuarantor = requiresGuarantor(items)
+  const quotaError = guestQuotaError(items)
+  const [guarantor, setGuarantor] = useState(draft?.guarantor ?? savedFields?.guarantor ?? '')
   const [accepted, setAccepted] = useState(Boolean(draft) || Boolean(savedFields?.accepted))
   const [error, setError] = useState('')
   const total = items.reduce((sum, item) => sum + item.quantity, 0)
   const groups = groupItems(items)
-  const editDraft = draft ? { ...draft, title, reason } : undefined
-  const reviewFields = { title, reason, accepted }
+  const editDraft = draft ? { ...draft, title, reason, guarantor } : undefined
+  const reviewFields = { title, reason, guarantor, accepted }
   const catalogSearch = 'catalogSearch' in routeState && typeof routeState.catalogSearch === 'string' ? routeState.catalogSearch : undefined
   const backState = draft ? { draft: isBorrowingDraft(editDraft) ? editDraft : draft, reviewFields, catalogSearch }
     : fromCart ? { items, cartItems, origin: 'cart', reviewFields, bookingWindows: items } : undefined
   const reapplicationOf = draft?.reapplicationOf
-  const canSubmit = items.length > 0 && accepted && Boolean(title.trim()) && reason.trim().length >= 10
+  const canSubmit = !quotaError && (!needsGuarantor || validGuarantor(guarantor))
+    && items.length > 0 && accepted && Boolean(title.trim()) && reason.trim().length >= 10
   const submitLabel = reapplicationOf ? 'ยืนยันส่งคำขอใหม่' : 'ยืนยันส่งคำขอ'
   const backScenario = scenario === 'stock-change' && failure ? 'stock-refresh' : scenario
   const cartPath = `/member/cart${borrowingCaseQuery(backScenario)}`
@@ -58,6 +64,11 @@ export default function BorrowReviewPage() {
 
   function submit() {
     if (!canSubmit) return
+    const currentQuotaError = guestQuotaError(items)
+    if (currentQuotaError) {
+      setError(currentQuotaError)
+      return
+    }
     const pending = getPendingRequests()
     for (const item of items) {
       const block = getBookingBlock(item, pending, scenario, true)
@@ -69,7 +80,9 @@ export default function BorrowReviewPage() {
     }
     let submission
     try {
-      submission = submitMockRequest({ items, title: title.trim(), reason: reason.trim() })
+      submission = submitMockRequest({
+        items, title: title.trim(), reason: reason.trim(), ...(needsGuarantor ? { guarantor: guarantor.trim() } : {}),
+      })
     } catch {
       setError('ส่งคำขอไม่ได้ กรุณาลองอีกครั้ง')
       return
@@ -121,6 +134,8 @@ export default function BorrowReviewPage() {
               <div className="member-review-heading"><img src={documentIcon} alt="" /><h2>ข้อมูลสำหรับคำขอยืม</h2></div>
               {fromCartForm ? editBooking : <button type="button" onClick={() => titleInput.current?.focus()}>แก้ไข</button>}
             </div>
+            {needsGuarantor && <GuarantorField value={guarantor} onChange={setGuarantor} />}
+            {quotaError && <p role="alert">{quotaError}</p>}
             <label>ชื่อกิจกรรมที่นำอุปกรณ์ไปใช้<input ref={titleInput} required value={title} onChange={(event) => setTitle(event.target.value)} /></label>
             <label>เหตุผลและวัตถุประสงค์ในการยืม<textarea required minLength={10} value={reason} onChange={(event) => setReason(event.target.value)} /></label>
           </section>

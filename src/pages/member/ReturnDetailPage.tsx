@@ -12,7 +12,7 @@ import documentIcon from '../../assets/member/transactions/return-document.svg'
 import overdueBatteryIcon from '../../assets/member/transactions/return-overdueBattery.svg'
 import overdueMemoryIcon from '../../assets/member/transactions/return-overdueMemory.svg'
 import infoIcon from '../../assets/member/transactions/return-info.svg'
-import { returnHistory, returnSummary } from '../../features/returns/return-history'
+import { getReturnHistory, returnSummary } from '../../features/returns/return-history'
 import { getEquipment } from '../../features/equipment/catalog'
 import { getRequestLocation, getActivities, pickupSummary } from '../../features/borrowing/tracking'
 import { getScoreCase, scoreCaseQuery } from '../../features/reliability-score/score-data'
@@ -21,16 +21,16 @@ export default function ReturnDetailPage() {
   const { requestId } = useParams()
   const { state } = useLocation()
   const [params] = useSearchParams()
-  const record = returnHistory.find((entry) => entry.requestId === requestId)
+  const record = getReturnHistory().find((entry) => entry.requestId === requestId)
   const activity = getActivities(true).find(entry => entry.requests.some(request => request.id === requestId))
   const tracked = activity?.requests.find(request => request.id === requestId)
   const scoreScenario = params.get('case')
-  const overdueRequested = params.get('state') === 'overdue'
+  const overdueRequested = !tracked?.returns && params.get('state') === 'overdue'
   const scoreOverdue = overdueRequested && getScoreCase(scoreScenario).actions.find((action) =>
     action.kind === 'overdue' && action.requestId === requestId,
   )
   const overdue = overdueRequested && (requestId === 'TX-PH-003' || Boolean(scoreOverdue))
-  const early = params.get('state') === 'early'
+  const early = !tracked?.returns && params.get('state') === 'early'
   if (early && tracked?.pickup && activity) {
     const base = `/member/borrowings/${tracked.id}`
     const pickup = tracked.pickup
@@ -65,7 +65,7 @@ export default function ReturnDetailPage() {
       </div>
     </>
   }
-  const current = early || params.get('state') === 'current'
+  const current = !tracked?.returns && (early || params.get('state') === 'current' || Boolean(tracked?.pickup))
   const showRecordedReturn = !overdue && !current
   const currentItems = tracked?.pickup
     ? tracked.items.filter((item) => (tracked.pickup?.quantities[item.equipmentId] ?? 0) > 0).map((item) => ({
@@ -84,7 +84,7 @@ export default function ReturnDetailPage() {
   const backTo = scoreOverdue ? `/member/reliability-score${scoreCaseQuery(scoreScenario)}`
     : showRecordedReturn ? `/member/history${historySearch || scoreCaseQuery(scoreScenario)}` : '/member/borrowings'
   const itemHeading = showRecordedReturn ? detailed ? 'รายการอุปกรณ์' : 'อุปกรณ์ที่รับคืน' : 'อุปกรณ์ที่ต้องคืน'
-  const visibleItems = showRecordedReturn ? items.filter((item) => item.returned > 0) : items
+  const visibleItems = showRecordedReturn && !tracked?.returns ? items.filter((item) => item.returned > 0) : items
 
   return (
     <>
@@ -105,7 +105,7 @@ export default function ReturnDetailPage() {
               </div>}
             </div>
             {overdue ? <><strong>{record?.club}</strong><p>{record?.title}</p></> : <>
-              {record && <h2>{record.title}</h2>}
+              {current ? <h2>{activity?.title}</h2> : record && <h2>{record.title}</h2>}
               <p>{record?.club ?? tracked?.club}</p>
             </>}
             <dl className="member-return-totals">
@@ -114,6 +114,11 @@ export default function ReturnDetailPage() {
               <div><dt>{overdue || (showRecordedReturn && !detailed) ? 'ค้างคืน' : 'ยังต้องคืน'}</dt><dd>{received - returned} ชิ้น</dd></div>
             </dl>
           </section>
+          {tracked?.pickup && <section className="member-booking-panel">
+            <h2>{tracked.status}</h2>
+            {tracked.inspection && <p>ผลตรวจล่าสุด · {tracked.inspection}</p>}
+            <Link to={`/member/borrowings/${tracked.id}/pickup/receipt`}>ดูหลักฐานการรับ</Link>
+          </section>}
           {detailed && <h2>{itemHeading}</h2>}
           {overdue && <div className="member-detail-name member-return-item-heading"><h2>{itemHeading}</h2><p>{items.length} รายการ</p></div>}
           <section className="member-booking-panel member-return-items">

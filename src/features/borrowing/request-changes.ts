@@ -9,7 +9,16 @@ export const cancellationReasons = [
   'อื่น ๆ',
 ] as const
 
+export type StaffAction =
+  | { kind: 'approve'; quantities: Record<string, number>; location: string }
+  | { kind: 'reject'; reason: string }
+  | { kind: 'handover'; photos: string[] }
+  | { kind: 'return'; quantities: Record<string, number>; inspection: string; issue: boolean }
+
 export type RequestChange =
+  | Extract<StaffAction, { kind: 'approve' | 'reject' }>
+  | (Extract<StaffAction, { kind: 'return' }> & { at: number })
+  | { kind: 'evidence'; quantities: Record<string, number>; photos: string[]; unreceived?: 'voluntary' | 'missing' }
   | { kind: 'edit'; day: number; start: string; returnDay: number; end: string; quantities?: Record<string, number>; purpose?: string }
   | { kind: 'reduce'; quantities: Record<string, number> }
   | { kind: 'cancel'; reason: string; demoVerifiedAt?: number }
@@ -24,6 +33,14 @@ const changesKey = 'eqmate-member-request-changes'
 function isChange(value: unknown): value is RequestChange {
   if (typeof value !== 'object' || !value || !('kind' in value)) return false
   switch (value.kind) {
+    case 'approve':
+      return hasQuantities(value) && 'location' in value && typeof value.location === 'string' && Boolean(value.location.trim())
+    case 'reject':
+      return 'reason' in value && typeof value.reason === 'string' && Boolean(value.reason.trim())
+    case 'return':
+      return hasQuantities(value) && 'at' in value && typeof value.at === 'number' && Number.isSafeInteger(value.at)
+        && 'inspection' in value && typeof value.inspection === 'string' && Boolean(value.inspection.trim())
+        && 'issue' in value && typeof value.issue === 'boolean'
     case 'edit':
       return 'day' in value && Number.isInteger(value.day) && 'returnDay' in value && Number.isInteger(value.returnDay)
         && 'start' in value && typeof value.start === 'string' && 'end' in value && typeof value.end === 'string'
@@ -37,10 +54,11 @@ function isChange(value: unknown): value is RequestChange {
       return 'reason' in value && typeof value.reason === 'string' && value.reason.trim().length > 0
         && 'note' in value && typeof value.note === 'string'
         && 'photos' in value && Array.isArray(value.photos) && value.photos.every(isPickupPhoto)
+    case 'evidence':
     case 'pickup':
       if (!('photos' in value) || !Array.isArray(value.photos) || !value.photos.length || !value.photos.every(isPickupPhoto)) return false
       if ('confirmedAt' in value && (typeof value.confirmedAt !== 'number' || !Number.isSafeInteger(value.confirmedAt) || value.confirmedAt <= 0 || value.confirmedAt > 8.64e15)) return false
-      if ('unreceived' in value && value.unreceived !== 'voluntary' && value.unreceived !== 'missing') return false
+      if ('unreceived' in value && value.unreceived !== undefined && value.unreceived !== 'voluntary' && value.unreceived !== 'missing') return false
       return hasQuantities(value)
     case 'reduce':
       return hasQuantities(value)
@@ -48,7 +66,7 @@ function isChange(value: unknown): value is RequestChange {
       return 'reason' in value && typeof value.reason === 'string' && Boolean(value.reason.trim())
     case 'cancel':
       return 'reason' in value && typeof value.reason === 'string'
-        && (!('demoVerifiedAt' in value) || (typeof value.demoVerifiedAt === 'number' && Number.isSafeInteger(value.demoVerifiedAt) && value.demoVerifiedAt > 0))
+        && (!('demoVerifiedAt' in value) || value.demoVerifiedAt === undefined || (typeof value.demoVerifiedAt === 'number' && Number.isSafeInteger(value.demoVerifiedAt) && value.demoVerifiedAt > 0))
     default:
       return false
   }
@@ -84,8 +102,7 @@ export function readRequestChanges(): Record<string, RequestChange[]> {
 export class RequestStateChangedError extends Error {}
 
 export function saveRequestChange(id: string, change: RequestChange, expectedRevision?: number) {
-  if (change.kind === 'edit' && !isChange(change)) throw Error('Invalid request edit')
-  if (change.kind === 'pickup-issue' && !isChange(change)) throw Error('Invalid pickup issue report')
+  if (!isChange(change)) throw Error('ข้อมูลคำขอไม่ถูกต้อง กรุณาตรวจสอบอีกครั้ง')
   const all = readRequestChanges()
   const changes = all[id] ?? []
   if (expectedRevision !== undefined && changes.length !== expectedRevision) {
@@ -94,7 +111,8 @@ export function saveRequestChange(id: string, change: RequestChange, expectedRev
   if (changes.some((entry) => entry.kind === 'cancel' || entry.kind === 'pickup-issue')) throw Error('Request already updated')
   const pickup = changes.find((entry) => entry.kind === 'pickup')
   const hasDamageReport = changes.some((entry) => entry.kind === 'damage-report')
-  if (change.kind === 'pickup-remainder-cancellation' ? pickup?.unreceived !== 'missing' || changes.some((entry) => entry.kind === 'pickup-remainder-cancellation')
+  if (change.kind === 'return' ? !pickup
+    : change.kind === 'pickup-remainder-cancellation' ? pickup?.unreceived !== 'missing' || changes.some((entry) => entry.kind === 'pickup-remainder-cancellation')
     : change.kind === 'damage-report' ? !pickup || hasDamageReport
     : change.kind === 'clarification' ? !hasDamageReport || changes.some((entry) => entry.kind === 'clarification')
       : pickup) throw Error('Request already updated')

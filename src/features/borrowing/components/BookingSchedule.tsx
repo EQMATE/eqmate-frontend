@@ -15,6 +15,7 @@ type BookingScheduleProps = {
   actualPickup?: { confirmedAt?: number }
   title?: string
   pickupUntil?: string
+  pickupLocation?: string
 }
 
 type BorrowingWindow = {
@@ -38,7 +39,7 @@ function formatDuration(start: string, end: string) {
   return [hours && `${hours} ชั่วโมง`, minutes && `${minutes} นาที`].filter(Boolean).join(' ')
 }
 
-export default function BookingSchedule({ items, showDuration = false, edit, returnDay, actualPickup, title = 'วันและเวลาที่ยืม', pickupUntil }: BookingScheduleProps) {
+export default function BookingSchedule({ items, showDuration = false, edit, returnDay, actualPickup, title = 'วันและเวลาที่ยืม', pickupUntil, pickupLocation }: BookingScheduleProps) {
   const windows = new Map<string, BorrowingWindow>()
   const confirmed = actualPickup?.confirmedAt ? new Date(actualPickup.confirmedAt) : undefined
   const pickupDate = confirmed && new Intl.DateTimeFormat('en-GB', {
@@ -50,7 +51,7 @@ export default function BookingSchedule({ items, showDuration = false, edit, ret
 
   for (const { equipmentId, day, start, end, returnDay: itemReturnDay } of items) {
     const item = getEquipment(equipmentId)
-    const location = item?.location ?? 'ห้องชมรมถ่ายภาพ อาคารกิจกรรม'
+    const location = pickupLocation ?? item?.location ?? 'ห้องชมรมถ่ายภาพ อาคารกิจกรรม'
     const dueDay = itemReturnDay ?? returnDay ?? day
     const key = JSON.stringify([day, dueDay, start, end])
     const name = item?.name ?? equipmentId

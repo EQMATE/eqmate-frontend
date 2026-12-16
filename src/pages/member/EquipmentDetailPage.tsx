@@ -13,6 +13,7 @@ import specialReviewIcon from '../../assets/member/detail/special-review.svg'
 import warningIcon from '../../assets/member/cart/warning.svg'
 import { getEquipment, photographyClub } from '../../features/equipment/catalog'
 import { catalogAvailableStock, readCatalogFilters } from '../../features/equipment/catalog-filters'
+import { borrowingAccess, guestDailyLimit } from '../../features/borrowing/guest-policy'
 import { clubs } from '../../features/clubs/club-directory'
 
 export default function EquipmentDetailPage() {
@@ -35,7 +36,8 @@ export default function EquipmentDetailPage() {
   }
 
   const club = item.club ?? photographyClub
-  const membersOnly = item.permission === 'members-only'
+  const access = borrowingAccess(item.id)
+  const membersOnly = access === 'blocked'
   const owningClub = membersOnly ? clubs.find((entry) => entry.name === club) : undefined
   const special = item.permission === 'special'
   const canBook = !restricted && !membersOnly && item.available > 0
@@ -96,6 +98,8 @@ export default function EquipmentDetailPage() {
         </section>
         <section className="member-booking-panel">
           <h2><img src={limitsIcon} alt="" />เงื่อนไขการยืม</h2>
+          {access !== 'member' && !membersOnly && <p>Guest ของ{club} · ยืมได้สูงสุด {guestDailyLimit} ชิ้นต่อคนต่อวัน · คืนภายในวันเดียวกัน
+            {access === 'guarantor' && ' · ต้องระบุอีเมล CMU ของผู้รับรอง'}</p>}
           <dl className="member-booking-facts">
             <div><dt>สูงสุดต่อคำขอ</dt><dd>{item.maxPerRequest ? `${item.maxPerRequest} ชิ้น` : 'ตามกติกาชมรม'}</dd></div>
             <div><dt>ระยะเวลายืมสูงสุด</dt><dd>{item.maxDuration ?? (membersOnly ? 'ให้ยืมเฉพาะสมาชิกชมรมเจ้าของ' : special ? 'ต้องได้รับการอนุมัติพิเศษจากผู้ดูแลชมรม' : 'ยืมได้ตามเงื่อนไขของชมรมเจ้าของ')}</dd></div>

@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import GuarantorField from '../../features/borrowing/components/GuarantorField'
+import { requiresGuarantor, validGuarantor } from '../../features/borrowing/guest-policy'
 import BookingCalendarGrid from '../../features/borrowing/components/BookingCalendarGrid'
 import MemberFlowHeading from '../../components/common/MemberFlowHeading'
 import basketIcon from '../../assets/member/cart/basket.svg'
@@ -8,7 +10,7 @@ import locationIcon from '../../assets/member/detail/booking-location.svg'
 import scheduleIcon from '../../assets/member/review/schedule.svg'
 import { endTimes, isReviewFields, startTimes } from '../../features/borrowing/booking'
 import type { Booking, ReviewFields } from '../../features/borrowing/booking'
-import { borrowingCaseQuery, getBookingBlock, readBorrowingCase } from '../../features/borrowing/booking-policy'
+import { readReservations, guestQuotaError, borrowingCaseQuery, getBookingBlock, readBorrowingCase } from '../../features/borrowing/booking-policy'
 import type { BorrowingCase } from '../../features/borrowing/booking-policy'
 import { groupItems, isBookingList } from '../../features/borrowing/submission'
 import { getPendingRequests } from '../../features/borrowing/tracking'
@@ -61,8 +63,9 @@ function CartRequestForm({ items, cartItems, fields, scenario }: {
   const bookings = override ? items.map((item) => ({ ...item, ...override })) : items
   const cartState = { items: cartItems, reviewFields, bookingWindows: bookings }
   const pending = getPendingRequests()
+  const reservations = readReservations()
   const blocked = bookings.flatMap((booking) => {
-    const block = getBookingBlock(booking, pending, scenario)
+    const block = getBookingBlock(booking, pending, scenario, false, reservations)
     return block ? [{ booking, block }] : []
   })
   const groups = groupItems(items)
@@ -73,7 +76,10 @@ function CartRequestForm({ items, cartItems, fields, scenario }: {
   const pickupLocations = new Set(items.map((item) =>
     getEquipment(item.equipmentId)?.location ?? 'ห้องชมรมถ่ายภาพ อาคารกิจกรรม',
   ))
-  const canReview = !blocked.length && reviewFields.accepted
+  const needsGuarantor = requiresGuarantor(bookings)
+  const quotaError = guestQuotaError(bookings, reservations)
+  const canReview = !quotaError && (!needsGuarantor || validGuarantor(reviewFields.guarantor ?? ''))
+    && !blocked.length && reviewFields.accepted
     && Boolean(reviewFields.title.trim()) && reviewFields.reason.trim().length >= 10
 
   return (
@@ -135,7 +141,7 @@ function CartRequestForm({ items, cartItems, fields, scenario }: {
           <BookingCalendarGrid day={mixedWindows ? undefined : window.day}
             capacity={day => items.every(item => !getBookingBlock({
               ...item, day, start: window.start, end: window.end,
-            }, pending, scenario))}
+            }, pending, scenario, false, reservations))}
             onSelect={day => setOverride({ day, start: window.start, end: window.end })} />
           <small>จำนวนว่างในปฏิทินอ้างอิงช่วง {window.start}–{window.end} น.</small>
         </section>
@@ -164,6 +170,9 @@ function CartRequestForm({ items, cartItems, fields, scenario }: {
               )}
             </div>
           ))}
+          {needsGuarantor && <GuarantorField value={reviewFields.guarantor ?? ''}
+            onChange={guarantor => setReviewFields({ ...reviewFields, guarantor })} />}
+          {quotaError && <p role="alert">{quotaError}</p>}
           <label>ชื่อกิจกรรมที่นำอุปกรณ์ไปใช้
             <input required value={reviewFields.title} onChange={(event) => setReviewFields({ ...reviewFields, title: event.target.value })} />
           </label>

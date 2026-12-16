@@ -5,7 +5,7 @@ import { readRequestChanges } from './request-changes'
 import { reapplicationCase } from './booking'
 import type { Booking } from './booking'
 
-type RequestStatus = 'รออนุมัติ' | 'อนุมัติบางส่วน' | 'รอรับอุปกรณ์' | 'ถูกปฏิเสธ' | 'เกินกำหนด' | 'คืนบางส่วน' | 'ยกเลิกแล้ว' | 'รอตรวจสอบการยกเลิก' | 'รอพิจารณาการแก้ไข' | 'กำลังยืม' | 'รอตรวจสอบปัญหา'
+type RequestStatus = 'คืนแล้ว' | 'รออนุมัติ' | 'อนุมัติบางส่วน' | 'รอรับอุปกรณ์' | 'ถูกปฏิเสธ' | 'เกินกำหนด' | 'คืนบางส่วน' | 'ยกเลิกแล้ว' | 'รอตรวจสอบการยกเลิก' | 'รอพิจารณาการแก้ไข' | 'กำลังยืม' | 'รอตรวจสอบปัญหา'
 
 export type RequestPeriod = Pick<Extract<RequestChange, { kind: 'edit' }>, 'day' | 'start' | 'returnDay' | 'end'>
 
@@ -26,6 +26,13 @@ export type TrackedRequest = {
   club: string
   status: RequestStatus
   items: Booking[]
+  revision?: number
+  guarantor?: string
+  location?: string
+  evidence?: Extract<RequestChange, { kind: 'evidence' }>
+  returns?: Extract<RequestChange, { kind: 'return' }>[]
+  returned?: Record<string, number>
+  inspection?: string
   detail?: string
   purpose?: string
   approvalNote?: string
@@ -160,7 +167,36 @@ function applyRequestChanges(request: TrackedRequest, changes: RequestChange[], 
     const quantities = change.kind === 'pickup' || change.kind === 'reduce' ? change.quantities : undefined
     const legacyMusicCount = current.id === 'TX-MU-002' && quantities?.['EQ-AUD-122'] === undefined
       ? quantities?.['EQ-LEN-205'] : undefined
-    if (change.kind === 'cancel') {
+    if (change.kind === 'approve') {
+      const period = current.proposedPeriod
+      const items = period ? current.items.map(item => ({ ...item, day: period.day, start: period.start, end: period.end })) : current.items
+      const partial = items.some(item => change.quantities[item.equipmentId] < item.quantity)
+      const count = items.reduce((sum, item) => sum + change.quantities[item.equipmentId], 0)
+      current = {
+        ...current, items, approved: change.quantities, location: change.location,
+        status: partial ? 'อนุมัติบางส่วน' : 'รอรับอุปกรณ์',
+        detail: `อนุมัติ ${count} ชิ้น`, proposedPeriod: undefined, returnDay: period?.returnDay ?? current.returnDay,
+        pickupUntil: undefined, pickupInstructions: change.location, approvalNote: undefined,
+      }
+    } else if (change.kind === 'reject') {
+      current = current.proposedPeriod
+        ? { ...current, proposedPeriod: undefined, approvalNote: change.reason,
+            status: current.items.some(item => current.approved?.[item.equipmentId] !== item.quantity) ? 'อนุมัติบางส่วน' : 'รอรับอุปกรณ์' }
+        : { ...current, status: 'ถูกปฏิเสธ', rejectionReason: change.reason, detail: change.reason }
+    } else if (change.kind === 'evidence') {
+      current = { ...current, evidence: change, detail: 'ส่งหลักฐานแล้ว · รอ Staff ยืนยันการส่งมอบ' }
+    } else if (change.kind === 'return') {
+      const returned = { ...current.returned }
+      for (const [id, count] of Object.entries(change.quantities)) returned[id] = (returned[id] ?? 0) + count
+      const returns = [...(current.returns ?? []), change]
+      const total = Object.values(returned).reduce((sum, n) => sum + n, 0)
+      const remaining = pickupSummary(current).received - total
+      current = {
+        ...current, returned, returns, inspection: change.inspection,
+        status: returns.some(batch => batch.issue) ? 'รอตรวจสอบปัญหา' : remaining ? 'คืนบางส่วน' : 'คืนแล้ว',
+        detail: `คืนแล้ว ${total} ชิ้น · ค้าง ${remaining} ชิ้น`,
+      }
+    } else if (change.kind === 'cancel') {
       const { reason, demoVerifiedAt } = change
       current = demoVerifiedAt !== undefined && now < demoVerifiedAt ? {
         ...current, status: 'รอตรวจสอบการยกเลิก',
@@ -205,7 +241,8 @@ function applyRequestChanges(request: TrackedRequest, changes: RequestChange[], 
       }
     }
   }
-  return current
+  if (current.status === 'กำลังยืม' && isOverdue(current)) current = { ...current, status: 'เกินกำหนด' }
+  return { ...current, revision: changes.length }
 }
 
 export function getTrackedRequest(id?: string) {
@@ -232,11 +269,28 @@ export function pickupSummary(request: TrackedRequest) {
 }
 
 export function getRequestLocation(request: TrackedRequest) {
-  return getEquipment(request.items[0]?.equipmentId)?.location ?? 'ห้องชมรมถ่ายภาพ อาคารกิจกรรม'
+  return request.location ?? getEquipment(request.items[0]?.equipmentId)?.location ?? 'ห้องชมรมถ่ายภาพ อาคารกิจกรรม'
 }
 
 export function getPendingRequests() {
   return getActivities().flatMap((activity) =>
     activity.requests.filter((request) => request.status === 'รออนุมัติ' || request.status === 'รอพิจารณาการแก้ไข'),
   )
+}
+
+// The booking calendar and fixtures use November 2026, Bangkok time.
+export const demoNow = Date.parse('2026-11-24T12:00:00+07:00')
+
+export function canChangeRequest(request: TrackedRequest, now = demoNow) {
+  const editable = request.status === 'รออนุมัติ' || request.status === 'อนุมัติบางส่วน' || request.status === 'รอรับอุปกรณ์'
+  return editable && !request.evidence && request.items.every(item =>
+    Date.parse(`2026-11-${String(item.day).padStart(2, '0')}T${item.start}:00+07:00`) - now >= 86_400_000,
+  )
+}
+
+export function isOverdue(request: TrackedRequest, now = demoNow) {
+  return request.items.some(item => {
+    const due = String(request.returnDay ?? item.day).padStart(2, '0')
+    return Date.parse(`2026-11-${due}T${item.end}:00+07:00`) < now
+  })
 }

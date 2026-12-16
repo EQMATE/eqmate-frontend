@@ -23,12 +23,13 @@ export default function ReturnReceiptPage() {
             <div><dt>ผู้ยืม</dt><dd>สมชาย ใจดี</dd></div>
             <div><dt>ผู้รับคืน</dt><dd>Staff · {record.club}</dd></div>
           </dl>
+          {receipt.inspection && <p>ผลตรวจจาก Staff · {receipt.inspection}</p>}
           <h2>อุปกรณ์ที่รับคืน</h2>
           {receipt.entries.map((entry) => {
             const item = record.items.find((item) => item.id === entry.itemId)
             return <div className="member-receipt-item" key={entry.itemId}>
               <strong>{item?.name ?? entry.itemId}</strong>
-              <p>{entry.itemId}{item?.tracking && ` · ${item.tracking}`}</p>
+              <p>{entry.quantity} ชิ้น · {entry.itemId}{item?.tracking && ` · ${item.tracking}`}</p>
               <span data-condition={entry.condition}>สภาพ: {entry.condition}</span>
               {entry.condition === 'ชำรุด' && <p className="member-return-issue">พบ{item?.name ?? 'อุปกรณ์'}ชำรุด<br />เจ้าหน้าที่อยู่ระหว่างตรวจสอบ</p>}
             </div>

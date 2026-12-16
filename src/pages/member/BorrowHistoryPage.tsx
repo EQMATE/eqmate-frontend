@@ -10,7 +10,7 @@ import clearIcon from '../../assets/member/catalog/ClearSearch.svg'
 import returnArrow from '../../assets/member/history/ReturnArrow.svg'
 import { getNoShowCase } from '../../features/reliability-score/review-outcomes'
 import { getActivities } from '../../features/borrowing/tracking'
-import { cancellationHistoryFilter, returnHistory, returnSummary } from '../../features/returns/return-history'
+import { cancellationHistoryFilter, getReturnHistory, returnSummary } from '../../features/returns/return-history'
 
 const filters = ['แสดงทั้งหมด', 'คืนครบแล้ว', 'คืนบางส่วน', 'มีปัญหา', 'คืนล่าช้า', cancellationHistoryFilter] as const
 
@@ -23,7 +23,7 @@ export default function BorrowHistoryPage() {
   const search = query.trim().toLowerCase()
   if (filter === cancellationHistoryFilter) return <CancellationHistory search={search} scenario={params.get('case')} />
 
-  const history = params.get('case') === 'no-returns' ? [] : returnHistory
+  const history = params.get('case') === 'no-returns' ? [] : getReturnHistory()
   const matches = history.filter((record) => [record.requestId, record.title, record.club, ...record.items.map((item) => item.name)].some((value) => value.toLowerCase().includes(search)))
   const visible = matches.filter((record) => {
     const summary = returnSummary(record)

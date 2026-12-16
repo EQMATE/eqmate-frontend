@@ -1,3 +1,6 @@
+import { borrowingAccess, guestDailyLimit } from './guest-policy'
+import { itemClub } from './submission'
+import { getActivities } from './tracking'
 import { getEquipment } from '../equipment/catalog'
 import { getScoreCase, isScoreRestricted, isScoreScenario } from '../reliability-score/score-data'
 import type { ScoreScenario } from '../reliability-score/score-data'
@@ -29,8 +32,40 @@ export function scoreBlocked(scenario?: BorrowingCase) {
   return isScoreRestricted(getScoreCase(scenario ?? null))
 }
 
-export function currentBookingCapacity(booking: Booking, scenario?: BorrowingCase, submitting = false) {
-  const available = bookingCapacity(booking.equipmentId, booking.day, booking.reapplicationOf)
+export function readReservations(excludeRequestId?: string) {
+  return getActivities().flatMap(activity => activity.requests).flatMap(request => {
+    if (request.id === excludeRequestId || !request.approved || request.status === 'ยกเลิกแล้ว'
+      || request.status === 'ถูกปฏิเสธ' || request.status === 'คืนแล้ว') return []
+    return request.items.flatMap(item => {
+      const id = item.equipmentId
+      const held = request.pickup ? request.pickup.quantities[id] : request.approved?.[id]
+      const quantity = (held ?? 0) - (request.returned?.[id] ?? 0)
+      return quantity > 0 ? [{ ...item, quantity, returnDay: request.returnDay ?? item.day }] : []
+    })
+  })
+}
+
+export function guestQuotaError(items: Booking[], reservations = readReservations()) {
+  for (const item of items) {
+    const club = itemClub(item)
+    if (borrowingAccess(item.equipmentId) === 'member') continue
+    const requested = items.filter(entry => itemClub(entry) === club && entry.day === item.day)
+    const reserved = reservations.filter(entry => itemClub(entry) === club && entry.day <= item.day && entry.returnDay >= item.day)
+    const quantity = [...requested, ...reserved].reduce((sum, entry) => sum + entry.quantity, 0)
+    if (quantity > guestDailyLimit) return `${club} · เกินโควตา Guest ${guestDailyLimit} ชิ้นต่อคนต่อวัน รวมรายการที่อนุมัติแล้ว`
+  }
+}
+
+export function reservationCapacity(booking: Booking, reservations: ReturnType<typeof readReservations>) {
+  const reserved = reservations.filter(entry => entry.equipmentId === booking.equipmentId
+    && (entry.day < booking.day || (entry.day === booking.day && entry.start < booking.end))
+    && (entry.returnDay > booking.day || (entry.returnDay === booking.day && booking.start < entry.end)))
+    .reduce((sum, entry) => sum + entry.quantity, 0)
+  return Math.max(0, bookingCapacity(booking.equipmentId, booking.day, booking.reapplicationOf) - reserved)
+}
+
+export function currentBookingCapacity(booking: Booking, scenario?: BorrowingCase, submitting = false, reservations = readReservations()) {
+  const available = reservationCapacity(booking, reservations)
   if (booking.equipmentId !== 'EQ-CAM-442') return available
   const stockConflict = scenario === 'stock-refresh' || (scenario === 'stock-change' && submitting)
   if (stockConflict && booking.day === 26 && booking.start === '09:00' && booking.end === '15:00') return 0
@@ -38,9 +73,21 @@ export function currentBookingCapacity(booking: Booking, scenario?: BorrowingCas
   return available
 }
 
-export function currentBookingLimit(booking: Booking, scenario?: BorrowingCase, submitting = false) {
-  const capacity = currentBookingCapacity(booking, scenario, submitting)
-  return Math.min(getEquipment(booking.equipmentId)?.maxPerRequest ?? capacity, capacity)
+export function currentBookingLimit(booking: Booking, scenario?: BorrowingCase, submitting = false, reservations = readReservations()) {
+  const capacity = currentBookingCapacity(booking, scenario, submitting, reservations)
+  const access = borrowingAccess(booking.equipmentId)
+  if (access === 'blocked') return 0
+  const limit = access === 'member' ? capacity : guestDailyLimit
+  return Math.min(getEquipment(booking.equipmentId)?.maxPerRequest ?? capacity, capacity, limit)
+}
+
+export function durationError(booking: Booking, returnDay: number) {
+  const days = returnDay - booking.day
+  if (days > 0 && borrowingAccess(booking.equipmentId) !== 'member') return 'Guest ต้องคืนอุปกรณ์ภายในวันเดียวกัน'
+  const maxDuration = getEquipment(booking.equipmentId)?.maxDuration
+  const hours = 24 * days + Number(booking.end.slice(0, 2)) - Number(booking.start.slice(0, 2))
+  if (maxDuration === '6 ชั่วโมง' && hours > 6) return 'ยืมได้สูงสุด 6 ชั่วโมง กรุณาปรับช่วงเวลา'
+  if (maxDuration === '7 วัน' && hours > 168) return 'ยืมได้สูงสุด 7 วัน กรุณาปรับช่วงเวลา'
 }
 
 export function getBookingBlock(
@@ -48,10 +95,13 @@ export function getBookingBlock(
   pending: PendingRequest[],
   scenario?: BorrowingCase,
   submitting = false,
+  reservations = readReservations(),
 ): BookingBlock | undefined {
-  if (getEquipment(booking.equipmentId)?.permission === 'members-only') {
+  if (borrowingAccess(booking.equipmentId) === 'blocked') {
     return { kind: 'permission', label: 'เฉพาะสมาชิกชมรมเจ้าของอุปกรณ์' }
   }
+  const duration = durationError(booking, booking.day)
+  if (duration) return { kind: 'permission', label: duration }
   if (scoreBlocked(scenario)) return { kind: 'score', label: 'ไม่สามารถส่งคำขอยืมใหม่ได้' }
   if (scenario === 'pending-request' && booking.equipmentId === 'EQ-CAM-442') {
     return { kind: 'pending', label: 'มีคำขอรออนุมัติอยู่แล้ว', requestId: 'TX-PH-002' }
@@ -61,7 +111,7 @@ export function getBookingBlock(
     && entry.start < booking.end && booking.start < entry.end,
   ))
   if (existing) return { kind: 'pending', label: 'มีคำขอรออนุมัติอยู่แล้ว', requestId: existing.id }
-  const limit = currentBookingLimit(booking, scenario, submitting)
+  const limit = currentBookingLimit(booking, scenario, submitting, reservations)
   if (limit < booking.quantity) {
     return { kind: 'stock', label: limit ? 'จำนวนเปลี่ยน กรุณาปรับลด' : 'ไม่มีอุปกรณ์ว่างในช่วงเวลาที่เลือก', limit }
   }

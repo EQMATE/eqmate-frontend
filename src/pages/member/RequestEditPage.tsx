@@ -5,9 +5,10 @@ import AvailabilityPicker from '../../features/borrowing/components/Availability
 import BookingCalendarGrid from '../../features/borrowing/components/BookingCalendarGrid'
 import BookingSchedule from '../../features/borrowing/components/BookingSchedule'
 import RequestCard, { RequestLocation } from '../../features/borrowing/components/RequestCard'
-import { bookingCapacity, editBookingLimit, endTimes, startTimes, type Booking } from '../../features/borrowing/booking'
+import { durationError, guestQuotaError, readReservations, reservationCapacity } from '../../features/borrowing/booking-policy'
+import { editBookingLimit, endTimes, startTimes, type Booking } from '../../features/borrowing/booking'
 import { readRequestChanges, RequestStateChangedError, saveRequestChange } from '../../features/borrowing/request-changes'
-import { approvedQuantity, formatRequestPeriod, getActivities, getRequestLocation } from '../../features/borrowing/tracking'
+import { canChangeRequest, approvedQuantity, formatRequestPeriod, getActivities, getRequestLocation } from '../../features/borrowing/tracking'
 import type { TrackedRequest } from '../../features/borrowing/tracking'
 import { getEquipment } from '../../features/equipment/catalog'
 import calendarIcon from '../../assets/member/review/schedule.svg'
@@ -16,9 +17,9 @@ export default function RequestEditPage({ reduce = false }: { reduce?: boolean }
   const { requestId } = useParams()
   const activity = getActivities(true).find((entry) => entry.requests.some((request) => request.id === requestId))
   const request = activity?.requests.find((entry) => entry.id === requestId)
-  const canEdit = request?.status === 'รออนุมัติ' || request?.status === 'อนุมัติบางส่วน' || request?.status === 'รอรับอุปกรณ์'
-  if (!activity || !request || !canEdit || (reduce && !request.approved)) {
-    return <section className="member-booking-content"><h1>ไม่สามารถแก้ไขคำขอนี้ได้</h1><Link to={`/member/borrowings/${requestId ?? ''}`}>กลับไปที่คำขอ</Link></section>
+  const canEdit = request && canChangeRequest(request)
+  if (!activity || !request || !canEdit || (reduce && approvedQuantity(request) < 2)) {
+    return <section className="member-booking-content"><h1>ไม่สามารถแก้ไขคำขอนี้ได้</h1><p>แก้ไขหรือลดจำนวนได้ก่อนนัดรับอย่างน้อย 1 วัน และก่อนส่งหลักฐานรับเท่านั้น</p><Link to={`/member/borrowings/${requestId ?? ''}`}>กลับไปที่คำขอ</Link></section>
   }
   const relatedId = activity.requests.find((entry) => entry.id !== request.id)?.id
   return <RequestEditor key={`${request.id}-${reduce}`} activityTitle={activity.title} relatedId={relatedId}
@@ -63,7 +64,8 @@ function RequestEditor({ activityTitle, originalPurpose, relatedId, request, red
     : day !== first.day || returnDay !== (request.returnDay ?? first.day) || start !== first.start || end !== first.end || quantityChanged || purposeChanged
   const valid = changed && (reduce ? quantity > 0 && quantity < previousQuantity
     : returnDay >= day && (returnDay > day || end > start) && (!purposeChanged || purpose.trim().length >= 10))
-  const dates = [...new Set([21, 26, 27, first.day, request.returnDay ?? first.day])].sort((a, b) => a - b)
+  const dates = Array.from({ length: 30 }, (_, index) => index + 1)
+  const reservations = readReservations(request.id)
   const nextDate = request.approved && dates.find((date) => date > day && hasCapacity(date, date))
   const editTitle = reduce ? 'ลดจำนวนอุปกรณ์' : pending ? 'แก้ไขคำขอยืม' : 'แก้ไขวันเวลาคำขอยืม'
   const reviewTitle = reduce && !reviewing ? 'ตรวจทานการลดจำนวน' : 'ตรวจทานการแก้ไข'
@@ -89,15 +91,19 @@ function RequestEditor({ activityTitle, originalPurpose, relatedId, request, red
   }
 
   function availableForItem(item: Booking, pickupDay: number, dueDay: number) {
-    const available = (date: number) => pending ? editBookingLimit(request.id, item, date)
-      : bookingCapacity(item.equipmentId, date, item.reapplicationOf)
+    const available = (date: number) => {
+      const capacity = reservationCapacity({
+        ...item, day: date, start: date === pickupDay ? start : '00:00', end: date === dueDay ? end : '24:00',
+      }, reservations)
+      return pending ? Math.min(capacity, editBookingLimit(request.id, item, date)) : capacity
+    }
     let count = available(pickupDay)
     for (let date = pickupDay + 1; date <= dueDay; date++) count = Math.min(count, available(date))
     return count
   }
 
   function availableForDate(date: number) {
-    return Math.min(...request.items.map((item) => editBookingLimit(request.id, item, date)))
+    return Math.min(...request.items.map((item) => availableForItem(item, date, date)))
   }
 
   function selectPendingDay(date: number) {
@@ -111,6 +117,15 @@ function RequestEditor({ activityTitle, originalPurpose, relatedId, request, red
     if ((readRequestChanges()[request.id]?.length ?? 0) !== revision) {
       showDialog('changed')
       return
+    }
+    if (!reduce) {
+      const selected = editedItems.map(item => ({ ...item, quantity: quantities[item.equipmentId] ?? 0 }))
+      const problem = selected.map(item => durationError(item, returnDay)).find(Boolean)
+        ?? guestQuotaError(selected, reservations)
+      if (problem) {
+        setError(problem)
+        return
+      }
     }
     if (!reduce && !hasCapacity(day, returnDay)) {
       setReviewing(false)
@@ -207,7 +222,7 @@ function RequestEditor({ activityTitle, originalPurpose, relatedId, request, red
               {returnDay < day && <p role="status">วันที่คืนต้องไม่อยู่ก่อนวันที่รับอุปกรณ์</p>}
             </details>
           </section>
-          <BookingSchedule items={request.items} returnDay={request.returnDay} title="ข้อมูลคำขอเดิม" showDuration />
+          <BookingSchedule pickupLocation={request.location} items={request.items} returnDay={request.returnDay} title="ข้อมูลคำขอเดิม" showDuration />
           <section className="member-booking-panel member-booking-form">
             <h2>จำนวนที่ต้องการยืม</h2>
             {request.items.map((item) => {
@@ -249,7 +264,7 @@ function RequestEditor({ activityTitle, originalPurpose, relatedId, request, red
         </section> : <section className="member-booking-panel">
           <h2>ข้อมูลที่แก้ไขได้</h2><div className="member-request-period"><p>แก้วันเวลาก่อนรับได้<br />ต้องตรวจจำนวนว่างและรอชมรมพิจารณาใหม่<br />รายการและจำนวนเดิมไม่เปลี่ยน</p></div>
         </section>)}
-        {reduce || reviewing ? <BookingSchedule items={editedItems} returnDay={returnDay} /> : !editingPending && <section className="member-booking-panel">
+        {reduce || reviewing ? <BookingSchedule pickupLocation={request.location} items={editedItems} returnDay={returnDay} /> : !editingPending && <section className="member-booking-panel">
           <h2>วันและเวลาที่ยืม</h2>
           {!reduce && nextDate !== undefined && <div className="member-flow-actions">
             <button type="button" onClick={() => showDialog('date')}>เลือกวันรับ–คืน</button>

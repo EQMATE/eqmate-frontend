@@ -1,26 +1,26 @@
 import RequestCard from '../../features/borrowing/components/RequestCard'
-import { approvedQuantity, getActivities } from '../../features/borrowing/tracking'
-import { returnHistory } from '../../features/returns/return-history'
+import { getActivities, isOverdue } from '../../features/borrowing/tracking'
 
 export default function MyBorrowingsPage() {
-  const current = getActivities().flatMap(({ title, requests }) => requests.flatMap((request) => {
+  const requests = getActivities().flatMap(({ title, requests }) => requests.map(request => ({ request, title })))
+  const current = requests.flatMap(({ title, request }) => {
     const first = request.items[0]
-    const overdueExample = request.id === 'TX-PH-003' && request.status === 'อนุมัติบางส่วน' && !request.reduction
-    if (!first || (!overdueExample && request.status !== 'คืนบางส่วน' && request.status !== 'กำลังยืม')) return []
+    if (!first || request.status === 'คืนแล้ว' || (!request.pickup && request.status !== 'คืนบางส่วน')) return []
     const due = `${request.returnDay ?? first.day} พ.ย. 2569 · ${first.end} น.`
-    const record = returnHistory.find(({ requestId }) => requestId === request.id)
-    const to = `/member/borrowings/${request.id}/return${overdueExample ? '?state=overdue' : request.pickup ? '?state=current' : ''}`
-    return [{
-      request: overdueExample ? { ...request, status: 'เกินกำหนด' as const, detail: `ค้างคืน ${approvedQuantity(request)} ชิ้น` } : request,
-      loan: { title, due: overdueExample ? record?.due ?? due : due, to },
-    }]
-  })).sort((a, b) => Number(b.request.status === 'เกินกำหนด') - Number(a.request.status === 'เกินกำหนด'))
+    const to = `/member/borrowings/${request.id}/return`
+    return [{ request, overdue: request.status !== 'รอตรวจสอบปัญหา' && isOverdue(request), loan: { title, due, to } }]
+  }).sort((a, b) => Number(b.overdue) - Number(a.overdue))
+  const waiting = requests.filter(({ request }) => !request.pickup && request.status !== 'คืนบางส่วน')
 
   return (
     <section className="member-booking-content member-current-loans">
       <h1 className="member-request-id">การยืมปัจจุบัน</h1>
-      {current.map(({ request, loan }) => <RequestCard key={request.id} request={request} loan={loan} />)}
+      {current.map(({ request, loan, overdue }) => <RequestCard key={request.id} request={request} loan={loan}
+        statusLabel={overdue ? 'เกินกำหนด' : request.status} />)}
       {!current.length && <p className="member-catalog-empty">ยังไม่มีอุปกรณ์ที่กำลังยืม</p>}
+      <h2>ติดตามคำขอ</h2>
+      {waiting.map(({ request }) => <RequestCard key={request.id} request={request} />)}
+      {!waiting.length && <p className="member-catalog-empty">ยังไม่มีคำขอ</p>}
     </section>
   )
 }

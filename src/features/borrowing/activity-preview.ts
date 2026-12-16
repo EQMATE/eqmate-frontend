@@ -40,6 +40,8 @@ export function getActivityPreview(activity: TrackedActivity, tab: ActivityTab) 
       : `${request.id} · รออนุมัติ`
   } else if (tab === 'rejected') {
     if (request.id === 'TX-PH-004') detail = `${request.id} · อุปกรณ์ไม่เพียงพอ`
+  } else if (request.returns?.length) {
+    detail = `${request.id} · ${request.detail}`
   } else if (request.pickup) {
     const { received, reserved, released } = pickupSummary(request)
     badge = reserved ? 'รับบางส่วน' : 'กำลังยืม'

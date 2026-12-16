@@ -12,14 +12,16 @@ export type Booking = {
 export type BorrowingDraft = Booking & {
   title: string
   reason: string
+  guarantor?: string
 }
 
-export type ReviewFields = Pick<BorrowingDraft, 'title' | 'reason'> & { accepted: boolean }
+export type ReviewFields = Pick<BorrowingDraft, 'title' | 'reason' | 'guarantor'> & { accepted: boolean }
 
 export function isReviewFields(value: unknown): value is ReviewFields {
   return typeof value === 'object' && value !== null
     && 'title' in value && typeof value.title === 'string'
     && 'reason' in value && typeof value.reason === 'string'
+    && (!('guarantor' in value) || typeof value.guarantor === 'string')
     && 'accepted' in value && typeof value.accepted === 'boolean'
 }
 
@@ -38,8 +40,10 @@ export const endTimes = ['15:00', '16:00']
 export function bookingCapacity(equipmentId: string, day: number, reapplicationOf?: string) {
   if (equipmentId === reapplicationCase.equipmentId && reapplicationOf === reapplicationCase.originalId) return day === reapplicationCase.availableDay ? 1 : 0
   const item = getEquipment(equipmentId)
-  if (!item || item.permission === 'members-only' || day < 1 || day > 30) return 0
+  if (!item || day < 1 || day > 30) return 0
   if (equipmentId === 'EQ-CAM-442' && day === 21) return 0
+  // The 26 November snapshot includes TX-PH-003. Its approval is deducted dynamically.
+  if (equipmentId === 'EQ-CAM-442' && day === 26) return item.available + 1
   return item.available
 }
 
@@ -73,7 +77,8 @@ export function isBooking(value: unknown): value is Booking {
 }
 
 export function isBorrowingDraft(value: unknown): value is BorrowingDraft {
-  return isBooking(value) && 'title' in value && typeof value.title === 'string' && Boolean(value.title.trim())
+  return isBooking(value) && (!('guarantor' in value) || typeof value.guarantor === 'string')
+    && 'title' in value && typeof value.title === 'string' && Boolean(value.title.trim())
     && 'reason' in value && typeof value.reason === 'string' && value.reason.trim().length >= 10
 }
 

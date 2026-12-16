@@ -11,8 +11,9 @@ import CatalogFilterSheet from '../../features/equipment/components/CatalogFilte
 import { catalogAvailableStock, emptyFilters, equipmentCategories, equipmentOwnerClubs, matchesCatalogFilters, readCatalogFilters, writeCatalogFilters } from '../../features/equipment/catalog-filters'
 import type { CatalogFilters } from '../../features/equipment/catalog-filters'
 import checkIcon from '../../assets/member/catalog/CheckCircle.svg'
-import { equipment, photographyClub, popular, searchableEquipment } from '../../features/equipment/catalog'
-import { readBorrowingCase, scoreBlocked } from '../../features/borrowing/booking-policy'
+import { borrowingAccess } from '../../features/borrowing/guest-policy'
+import { photographyClub, popular, searchableEquipment } from '../../features/equipment/catalog'
+import { readReservations, readBorrowingCase, scoreBlocked } from '../../features/borrowing/booking-policy'
 
 export default function SearchPage() {
   const [params, setParams] = useSearchParams()
@@ -29,8 +30,8 @@ export default function SearchPage() {
   const query = search.trim().toLowerCase()
   const hasFilters = filters.scope !== 'all' || filters.stock !== 'all' || filters.club || filters.category
     || filters.date || filters.normalOnly || filters.includeBlocked
-  const inventory = query || hasFilters ? searchableEquipment : equipment
-  const matches = inventory.filter((item) => matchesCatalogFilters(item, filters, restricted)
+  const reservations = readReservations()
+  const matches = searchableEquipment.filter((item) => matchesCatalogFilters(item, filters, restricted, reservations)
     && [item.name, item.id, item.club ?? photographyClub, ...(item.searchTerms ?? [])].some((value) => value.toLowerCase().includes(query)),
   )
   const results = sort === 'name' ? matches.toSorted((left, right) => left.name.localeCompare(right.name, 'th')) : matches
@@ -79,7 +80,7 @@ export default function SearchPage() {
         </div>
         <button className="member-icon-button" aria-label="ตัวกรอง" onClick={() => setShowSheet(true)}><img src={filterIcon} alt="" /></button>
       </div>
-      {!search && (
+      {!search && !hasFilters && (
         <section aria-labelledby="popular">
           <div className="member-section-title">
             <h2 id="popular">อุปกรณ์ยอดนิยม</h2>
@@ -106,6 +107,7 @@ export default function SearchPage() {
           <select aria-label="ชมรม" value={filters.club} onChange={(event) => applyFilters({ ...filters, club: event.target.value })}><option value="">ชมรม</option>{equipmentOwnerClubs.map((club) => <option key={club}>{club}</option>)}</select>
           <select aria-label="หมวดหมู่" value={filters.category} onChange={(event) => applyFilters({ ...filters, category: event.target.value })}><option value="">หมวดหมู่</option>{equipmentCategories.map((category) => <option key={category}>{category}</option>)}</select>
         </div>}
+        {hasFilters && <button className="member-borrow-link" onClick={() => applyFilters(emptyFilters)}>ล้างตัวกรอง</button>}
         {restricted && <aside className="member-catalog-permission" role="status">
           <strong>ไม่สามารถส่งคำขอยืมใหม่ได้</strong>{' '}
           <Link className="underline" to={`/member/reliability-score${caseQuery}`}>ดูคะแนนและข้อจำกัด</Link>
@@ -113,8 +115,8 @@ export default function SearchPage() {
         {!!results.length && <div className="member-section-title member-results-title"><h3>{search ? 'อุปกรณ์ที่พบ' : 'อุปกรณ์ทั้งหมด'}</h3><div className="member-sort-control"><img src={sortIcon} alt="" />{sortSelect}</div></div>}
         {results.length ? <ul className="member-equipment-list">{results.map((item) => {
           const detailPath = `/member/equipment/${item.id}${caseQuery}`
-          const available = catalogAvailableStock(item, filters.date)
-          const permitted = !restricted && item.permission !== 'members-only'
+          const available = catalogAvailableStock(item, filters.date, reservations)
+          const permitted = !restricted && borrowingAccess(item.id) !== 'blocked'
           const status = item.available && !available ? 'ไม่พร้อมให้ยืม' : item.status
           return (
             <li key={item.id} className="member-equipment-card">
@@ -122,7 +124,7 @@ export default function SearchPage() {
               <div className="member-equipment-info">
                 <div className="member-equipment-heading"><Link to={detailPath} state={detailState}>{item.name}</Link><span data-available={available > 0}>{status}</span></div>
                 <p>{item.club ?? photographyClub} · #{item.id}</p>
-                {restricted ? <p>สิทธิ์การยืมถูกระงับ</p> : item.permission === 'members-only' ? <p>เฉพาะสมาชิกชมรม</p>
+                {restricted ? <p>สิทธิ์การยืมถูกระงับ</p> : !permitted ? <p>เฉพาะสมาชิกชมรม</p>
                   : <p className="member-eligible"><img src={checkIcon} alt="" />{item.permission === 'special' ? 'ต้องรออนุมัติพิเศษ' : 'คุณมีสิทธิ์ยืม'}</p>}
                 <p>จำนวนพร้อมใช้</p>
                 <div className="member-equipment-quantity"><strong>{available}/{item.total} ชิ้น</strong>{available > 0 && permitted ? <Link className="member-borrow-link" to={detailPath} state={detailState}>เลือกยืม</Link> : <button disabled>เลือกยืม</button>}</div>

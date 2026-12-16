@@ -40,6 +40,12 @@ export default function EquipmentPickupPage({ receipt = false }: { receipt?: boo
   const request = activity?.requests.find((entry) => entry.id === requestId)
   const backTo = `/member/borrowings/${requestId ?? ''}`
 
+  if (!receipt && request?.evidence) {
+    return <section className="member-booking-content">
+      <h1>ส่งหลักฐานแล้ว</h1><p>รอ Staff ยืนยันการส่งมอบก่อนเริ่มการยืม</p>
+      <Link to={backTo}>กลับไปที่คำขอ</Link>
+    </section>
+  }
   if (receipt && activity && request?.id === 'TX-PH-001' && request.status === 'คืนบางส่วน') {
     return <HistoricalPickup activity={activity} request={request} receipt />
   }
@@ -86,7 +92,7 @@ function PickupDetails({ activityTitle, request, windowHint }: {
         <h2>รับอุปกรณ์ด้วยตนเอง</h2>
         <p>{request.pickupInstructions ?? `รับเองที่จุดรับ${request.club}`}<br />ตรวจของและถ่ายภาพก่อนยืนยันรับ</p>
       </section>
-      <BookingSchedule items={request.items} returnDay={request.returnDay} pickupUntil={request.pickupUntil} />
+      <BookingSchedule pickupLocation={request.location} items={request.items} returnDay={request.returnDay} pickupUntil={request.pickupUntil} />
       <div className="member-flow-actions member-active-pickup-primary">
         {windowHint === 'early' ? <button disabled>แจ้งปัญหา</button> : <Link to={`${pickup}&mode=issue`}>แจ้งปัญหา</Link>}
         <Link className="member-flow-primary" to={pickup}>{windowHint ? 'ดูช่วงเวลารับ' : 'รับอุปกรณ์'}</Link>
@@ -137,7 +143,7 @@ function PickupForm({ activityTitle, request, receipt }: { activityTitle: string
   const unreceived = approvedTotal - received
   const confirmedAt = request.pickup?.confirmedAt
   const receiptOutcome = receipt ? pickupSummary(request) : undefined
-  const statusLabel = showingIssue ? 'แจ้งปัญหา · ยังไม่รับ' : receipt ? request.pickup?.unreceived === 'missing' ? 'กำลังยืม · รับบางส่วน' : 'กำลังยืม'
+  const statusLabel = showingIssue ? 'แจ้งปัญหา · ยังไม่รับ' : receipt ? request.pickup?.unreceived === 'missing' ? 'กำลังยืม · รับบางส่วน' : request.status
     : request.status === 'รอรับอุปกรณ์' ? 'พร้อมรับอุปกรณ์' : 'รอยืนยันรับ'
   const approvedItems = request.items.filter((item) => (request.approved?.[item.equipmentId] ?? 0) > 0)
   const visibleItems = receipt ? approvedItems.filter((item) => quantities[item.equipmentId] > 0) : approvedItems
@@ -219,7 +225,7 @@ function PickupForm({ activityTitle, request, receipt }: { activityTitle: string
       try {
         saveRequestChange(request.id, reportIssue
           ? { kind: 'pickup-issue', reason: issue, note: note.trim(), photos }
-          : { kind: 'pickup', quantities, photos, confirmedAt: Date.now(), unreceived: unreceived ? quantityMode : undefined }, revision)
+          : { kind: 'evidence', quantities, photos, unreceived: unreceived ? quantityMode : undefined }, revision)
       } catch (failure) {
         if (failure instanceof RequestStateChangedError) {
           setSaveState(undefined)
@@ -231,7 +237,7 @@ function PickupForm({ activityTitle, request, receipt }: { activityTitle: string
       if (reportIssue) {
         setSaveState('reported')
         saveTimer.current = setTimeout(() => navigate(outsideWindow ? backTo : `${backTo}/pickup?mode=reported`, { replace: true }), 1200)
-      } else navigate(reducedPickup ? backTo : `${backTo}/pickup/receipt`, { replace: true })
+      } else navigate(`${backTo}/pickup`, { replace: true })
     }, 300)
   }
 
@@ -278,7 +284,7 @@ function PickupForm({ activityTitle, request, receipt }: { activityTitle: string
               ? `รับได้วันที่ ${first.day} พ.ย. 2026 เวลา ${pickupPeriod} น.`
               : <>ก่อนครบ 24 ชม. คงยอดสำรองไว้<br />หากมีข้อขัดข้อง รอ Staff ตรวจสอบก่อน</>}</p>
           </section>
-          {!reportIssue && <BookingSchedule items={request.items} returnDay={request.returnDay} pickupUntil={request.pickupUntil} />}
+          {!reportIssue && <BookingSchedule pickupLocation={request.location} items={request.items} returnDay={request.returnDay} pickupUntil={request.pickupUntil} />}
           {!reportIssue && <div className="member-flow-actions member-active-pickup-primary">
             <Link to={detailsPath}>ย้อนกลับ</Link>
             {windowState === 'early' ? <button disabled>ยังรับไม่ได้</button>
@@ -350,7 +356,7 @@ function PickupForm({ activityTitle, request, receipt }: { activityTitle: string
             : <p>{photos.length ? `แนบภาพแล้ว ${photos.length} รูป` : 'ถ่ายภาพอย่างน้อย 1 รูป'}<br />
               คืนยอดสำรอง {unreceived} ชิ้นเมื่อยืนยันสำเร็จ</p>}
         </section>}
-        {review && partialPickup === 'voluntary' && <BookingSchedule items={request.items} returnDay={request.returnDay} pickupUntil={request.pickupUntil} />}
+        {review && partialPickup === 'voluntary' && <BookingSchedule pickupLocation={request.location} items={request.items} returnDay={request.returnDay} pickupUntil={request.pickupUntil} />}
         <dialog ref={photoDialog} className="member-request-dialog member-pickup-photo-preview" aria-labelledby="pickup-photo-title">
           <h2 id="pickup-photo-title">{reportIssue ? 'ภาพประกอบปัญหา' : 'ภาพหลักฐานการรับ'}</h2>
           {preview && <img src={preview} alt="ภาพหลักฐานที่แนบ" />}

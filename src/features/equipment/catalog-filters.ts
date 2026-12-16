@@ -1,7 +1,7 @@
-import { clubs } from '../clubs/club-directory'
-import { bookingCapacity } from '../borrowing/booking'
+import { isClubMember } from '../clubs/club-directory'
+import { currentBookingCapacity, readReservations } from '../borrowing/booking-policy'
 import type { Equipment } from './catalog'
-import { photographyClub } from './catalog'
+import { photographyClub, searchableEquipment } from './catalog'
 
 export type CatalogFilters = {
   scope: 'all' | 'eligible' | 'member' | 'external'
@@ -17,14 +17,13 @@ export const emptyFilters: CatalogFilters = {
   scope: 'all', stock: 'all', club: '', category: '', date: '', normalOnly: false, includeBlocked: false,
 }
 
-export const equipmentCategories = ['กล้องและถ่ายภาพ', 'เครื่องเสียง', 'เครื่องมือช่าง', 'กีฬา', 'เฟอร์นิเจอร์', 'อิเล็กทรอนิกส์']
+export const equipmentCategories = ['กล้องและถ่ายภาพ', 'เครื่องเสียง', 'เครื่องมือช่าง', 'กีฬา', 'เฟอร์นิเจอร์', 'อิเล็กทรอนิกส์', 'หุ่นยนต์', 'โสตทัศนูปกรณ์']
 const categoryFilters = new Map([
   ['อุปกรณ์เสริม', 'กล้องและถ่ายภาพ'],
   ['งานประดิษฐ์', 'เครื่องมือช่าง'],
   ['เครื่องมือช่างและนวัตกรรม', 'เครื่องมือช่าง'],
 ])
-const sheetClubs = ['CL-03', 'CL-08', 'CL-09', 'CL-02']
-export const equipmentOwnerClubs = sheetClubs.flatMap((id) => clubs.filter((club) => club.id === id).map((club) => club.name))
+export const equipmentOwnerClubs = Array.from(new Set(searchableEquipment.map(item => item.club ?? photographyClub)))
 
 export function readCatalogFilters(params: URLSearchParams): CatalogFilters {
   const scope = params.get('scope')
@@ -58,18 +57,18 @@ export function writeCatalogFilters(params: URLSearchParams, filters: CatalogFil
   }
 }
 
-export function catalogAvailableStock(item: Equipment, date: string) {
-  return date && item.permission !== 'members-only'
-    ? bookingCapacity(item.id, Number(date.slice(-2)))
-    : item.available
+export function catalogAvailableStock(item: Equipment, date: string, reservations = readReservations()) {
+  return currentBookingCapacity({
+    equipmentId: item.id, day: date ? Number(date.slice(-2)) : 26, start: '09:00', end: '15:00', quantity: 1,
+  }, undefined, false, reservations)
 }
 
-export function matchesCatalogFilters(item: Equipment, filters: CatalogFilters, scoreRestricted: boolean) {
+export function matchesCatalogFilters(item: Equipment, filters: CatalogFilters, scoreRestricted: boolean, reservations = readReservations()) {
   const club = item.club ?? photographyClub
   const category = categoryFilters.get(item.category) ?? item.category
-  const membership = clubs.find((entry) => entry.name === club)?.status === 'สมาชิก'
-  const blocked = item.permission === 'members-only'
-  const availability = catalogAvailableStock(item, filters.date)
+  const membership = isClubMember(club)
+  const blocked = !membership && item.permission === 'members-only'
+  const availability = catalogAvailableStock(item, filters.date, reservations)
   return (!filters.club || club === filters.club)
     && (!filters.category || category === filters.category)
     && (filters.stock !== 'ready' || availability > 0)
@@ -77,5 +76,5 @@ export function matchesCatalogFilters(item: Equipment, filters: CatalogFilters, 
     && (filters.scope !== 'eligible' || filters.includeBlocked || (!blocked && !scoreRestricted))
     && (filters.scope !== 'member' || membership)
     && (filters.scope !== 'external' || !membership && !blocked)
-    && (!filters.normalOnly || !item.permission)
+    && (!filters.normalOnly || item.permission !== 'special')
 }

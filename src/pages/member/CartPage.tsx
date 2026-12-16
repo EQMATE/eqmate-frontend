@@ -4,7 +4,7 @@ import MemberFlowHeading from '../../components/common/MemberFlowHeading'
 import { readCart, writeCart } from '../../features/borrowing/booking'
 import type { Booking } from '../../features/borrowing/booking'
 import { groupItems, isBookingList } from '../../features/borrowing/submission'
-import { borrowingCaseQuery, currentBookingCapacity, currentBookingLimit, getBookingBlock, readBorrowingCase } from '../../features/borrowing/booking-policy'
+import { readReservations, guestQuotaError, borrowingCaseQuery, currentBookingCapacity, currentBookingLimit, getBookingBlock, readBorrowingCase } from '../../features/borrowing/booking-policy'
 import { getPendingRequests } from '../../features/borrowing/tracking'
 import { getEquipment } from '../../features/equipment/catalog'
 import addIcon from '../../assets/member/cart/add.svg'
@@ -37,9 +37,11 @@ export default function CartPage() {
   })
   const [error, setError] = useState('')
   const [removalError, setRemovalError] = useState('')
-  const blocks = new Map(items.map((item) => [item.equipmentId, getBookingBlock(item, pending, scenario)]))
+  const reservations = readReservations()
+  const blocks = new Map(items.map((item) => [item.equipmentId, getBookingBlock(item, pending, scenario, false, reservations)]))
   const eligible = items.filter((item) => !blocks.get(item.equipmentId))
   const chosen = eligible.filter((item) => selected.has(item.equipmentId))
+  const quotaError = guestQuotaError(chosen, reservations)
   const excluded = items.length - eligible.length
   const total = chosen.reduce((sum, item) => sum + item.quantity, 0)
   const cartTotal = items.reduce((sum, item) => sum + item.quantity, 0)
@@ -162,9 +164,9 @@ export default function CartPage() {
                 {entries.map((entry) => {
                   const item = getEquipment(entry.equipmentId)
                   if (!item) return null
-                  const limit = currentBookingLimit(entry, scenario)
+                  const limit = currentBookingLimit(entry, scenario, false, reservations)
                   const block = blocks.get(item.id)
-                  const available = item.permission === 'members-only' ? item.available : currentBookingCapacity(entry, scenario)
+                  const available = currentBookingCapacity(entry, scenario, false, reservations)
                   const status = block?.kind === 'stock' && item.available === 0 ? item.status
                     : block?.label ?? (item.permission === 'special' ? 'ต้องรออนุมัติพิเศษ' : 'มีสิทธิ์ยืม')
                   return (
@@ -205,6 +207,7 @@ export default function CartPage() {
           )
         })}
         {featuredIssue && issueAction(featuredIssue)}
+        {quotaError && <p role="alert">{quotaError}</p>}
         {error && <p role="alert">{error}</p>}
       </div>
       {!!items.length && (
@@ -217,7 +220,7 @@ export default function CartPage() {
             onChange={(event) => updateSelection(eligible, event.target.checked)}
           /> ทั้งหมด</label>
           <div className="member-cart-footer-total"><small>เลือก {chosen.length} รายการ</small><strong>{total} ชิ้น</strong></div>
-          <button className="member-flow-primary" disabled={!chosen.length} onClick={openBorrowingForm}>ดำเนินการยืม{total > 1 ? ` (${total})` : ''}</button>
+          <button className="member-flow-primary" disabled={!chosen.length || Boolean(quotaError)} onClick={openBorrowingForm}>ดำเนินการยืม{total > 1 ? ` (${total})` : ''}</button>
         </div>
       )}
       <dialog ref={removal} className="member-request-dialog" aria-labelledby="cart-remove-title">

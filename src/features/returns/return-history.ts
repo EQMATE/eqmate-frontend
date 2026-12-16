@@ -1,3 +1,6 @@
+import { getActivities, getRequestLocation, isOverdue } from '../borrowing/tracking'
+import { getEquipment } from '../equipment/catalog'
+
 export const cancellationHistoryFilter = 'ประวัติการยกเลิกคำขอ'
 
 type Condition = 'ปกติ' | 'ชำรุด'
@@ -17,6 +20,7 @@ type ReturnEntry = {
 
 type ReturnBatch = {
   receiptId?: string
+  inspection?: string
   date: string
   time: string
   entries: ReturnEntry[]
@@ -82,10 +86,10 @@ function describeReturn({ batches, items, ...fixture }: ReturnFixture) {
   const entries = batches.flatMap((batch) => batch.entries)
   const totalReceived = items.reduce((sum, item) => sum + item.received, 0)
   let remaining = totalReceived
-  const receipts = batches.flatMap(({ receiptId, date, time, entries }, index) => {
+  const receipts = batches.flatMap(({ receiptId, date, time, entries, inspection }, index) => {
     const quantity = entries.reduce((sum, entry) => sum + entry.quantity, 0)
     remaining -= quantity
-    return receiptId ? [{ id: receiptId, number: index + 1, date, time, quantity, remaining, entries }] : []
+    return receiptId ? [{ id: receiptId, number: index + 1, date, time, quantity, remaining, entries, inspection }] : []
   })
   const last = batches.at(-1)
 
@@ -103,8 +107,32 @@ function describeReturn({ batches, items, ...fixture }: ReturnFixture) {
 
 export const returnHistory = fixtures.map(describeReturn)
 
+export function getReturnHistory() {
+  const live = getActivities().flatMap(({ title, requests }) => requests.flatMap(request => {
+    const pickup = request.pickup
+    if (!pickup || !request.returns?.length) return []
+    const first = request.items[0]
+    return [describeReturn({
+      requestId: request.id, title, club: request.club, location: getRequestLocation(request),
+      due: `${request.returnDay ?? first.day} พ.ย. 2569 · ${first.end} น.`, late: isOverdue(request),
+      items: request.items.flatMap(({ equipmentId: id }) => {
+        const received = pickup.quantities[id]
+        return received ? [{ id, received, name: getEquipment(id)?.name ?? id, tracking: request.pickupAssetCodes?.[id] }] : []
+      }),
+      batches: request.returns.map(({ quantities, inspection, issue, at }, index) => ({
+        receiptId: `RT-${request.id}-${index + 1}`, inspection,
+        date: new Date(at).toLocaleDateString('th-TH', { dateStyle: 'medium', timeZone: 'Asia/Bangkok' }),
+        time: new Date(at).toLocaleTimeString('th-TH', { timeStyle: 'short', timeZone: 'Asia/Bangkok' }) + ' น.',
+        entries: Object.entries(quantities).flatMap(([itemId, quantity]) =>
+          quantity > 0 ? [{ itemId, quantity, condition: issue ? 'ชำรุด' : 'ปกติ' }] : []),
+      })),
+    })]
+  }))
+  return [...live, ...returnHistory.filter(record => !live.some(entry => entry.requestId === record.requestId))]
+}
+
 export function getReturnReceipt(receiptId?: string) {
-  for (const record of returnHistory) {
+  for (const record of getReturnHistory()) {
     const receipt = record.receipts.find((entry) => entry.id === receiptId)
     if (receipt) return { record, receipt }
   }

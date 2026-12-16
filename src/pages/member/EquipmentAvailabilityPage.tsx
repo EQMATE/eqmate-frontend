@@ -1,3 +1,5 @@
+import GuarantorField from '../../features/borrowing/components/GuarantorField'
+import { borrowingAccess, guestDailyLimit, validGuarantor } from '../../features/borrowing/guest-policy'
 import BookingCalendarGrid from '../../features/borrowing/components/BookingCalendarGrid'
 import MemberFlowHeading from '../../components/common/MemberFlowHeading'
 import { useState } from 'react'
@@ -10,7 +12,7 @@ import externalIcon from '../../assets/member/detail/booking-external.svg'
 import AvailabilityPicker from '../../features/borrowing/components/AvailabilityPicker'
 import { getEquipment, photographyClub } from '../../features/equipment/catalog'
 import { endTimes, isBorrowingDraft, isReviewFields, readCart, reapplicationCase, startTimes, writeCart } from '../../features/borrowing/booking'
-import { borrowingCaseQuery, currentBookingCapacity, currentBookingLimit, getBookingBlock, readBorrowingCase } from '../../features/borrowing/booking-policy'
+import { guestQuotaError, readReservations, borrowingCaseQuery, currentBookingCapacity, currentBookingLimit, getBookingBlock, readBorrowingCase } from '../../features/borrowing/booking-policy'
 import type { BorrowingCase } from '../../features/borrowing/booking-policy'
 import { getPendingRequests } from '../../features/borrowing/tracking'
 import type { Booking, BorrowingDraft, ReviewFields } from '../../features/borrowing/booking'
@@ -33,7 +35,7 @@ export default function EquipmentAvailabilityPage() {
   const reviewFields: unknown = state?.reviewFields
   const fields = draft && isReviewFields(reviewFields) ? reviewFields : undefined
 
-  if (!item || item.permission === 'members-only') {
+  if (!item || borrowingAccess(item.id) === 'blocked') {
     return <section className="member-booking-content member-availability"><h1>{item ? 'เฉพาะสมาชิกชมรม' : 'ไม่พบอุปกรณ์'}</h1><Link to={`/member/equipment${item ? `/${item.id}` : ''}${borrowingCaseQuery(scenario)}`}>ย้อนกลับ</Link></section>
   }
 
@@ -62,17 +64,23 @@ function BookingCalendar({ item, draft, fields, reapplication, scenario, cartInt
   })
   const [title, setTitle] = useState(fields?.title ?? draft?.title ?? (reapplication ? reapplicationCase.title : ''))
   const [reason, setReason] = useState(fields?.reason ?? draft?.reason ?? (reapplication ? reapplicationCase.reason : ''))
+  const [guarantor, setGuarantor] = useState(fields?.guarantor ?? draft?.guarantor ?? '')
+  const access = borrowingAccess(item.id)
+  const needsGuarantor = access === 'guarantor'
   const [accepted, setAccepted] = useState(fields?.accepted ?? Boolean(draft))
   const [cartError, setCartError] = useState(false)
   const reapplicationOf = reapplication ? reapplicationCase.originalId : undefined
   const booking: Booking = { equipmentId: item.id, day, start, end, quantity, reapplicationOf }
-  const limit = currentBookingLimit(booking, scenario)
-  const capacity = currentBookingCapacity(booking, scenario)
-  const block = getBookingBlock(booking, getPendingRequests(), scenario)
+  const reservations = readReservations()
+  const quotaError = guestQuotaError([booking], reservations)
+  const limit = currentBookingLimit(booking, scenario, false, reservations)
+  const capacity = currentBookingCapacity(booking, scenario, false, reservations)
+  const block = getBookingBlock(booking, getPendingRequests(), scenario, false, reservations)
   const caseQuery = borrowingCaseQuery(scenario)
   const club = item.club ?? photographyClub
   const location = item.location ?? 'ห้องชมรมถ่ายภาพ อาคารกิจกรรม'
-  const canSubmit = !block && limit > 0 && accepted && Boolean(title.trim()) && reason.trim().length >= 10
+  const canSubmit = !block && !quotaError && (!needsGuarantor || validGuarantor(guarantor))
+    && limit > 0 && accepted && Boolean(title.trim()) && reason.trim().length >= 10
 
   function selectDay(nextDay: number) {
     if (nextDay === day) return
@@ -81,7 +89,7 @@ function BookingCalendar({ item, draft, fields, reapplication, scenario, cartInt
   }
 
   function addToCart() {
-    if (!limit || block) return
+    if (!limit || block || quotaError) return
     try {
       writeCart([...readCart().filter((entry) => entry.equipmentId !== item.id), booking])
       navigate(`/member/cart${caseQuery}`)
@@ -100,6 +108,8 @@ function BookingCalendar({ item, draft, fields, reapplication, scenario, cartInt
             <img src={item.id === 'EQ-CAM-442' ? bookingBattery : item.image} alt="" />
             <div><h2>{item.name}</h2><p>{club} · {item.category}</p><small>#{item.id}</small></div>
           </div>
+          {access !== 'member' && <p>Guest ของ{club} · สูงสุด {guestDailyLimit} ชิ้นต่อคนต่อวัน · คืนภายในวันเดียวกัน
+            {needsGuarantor && ' · ต้องมีผู้รับรอง'}</p>}
           <div className="member-permission" data-permission={item.permission ?? 'normal'}>
             {!item.permission ? <span><img src={eligibleIcon} alt="" /></span> : null}
             <strong>{item.permission === 'special' ? 'ต้องรออนุมัติพิเศษ' : 'คุณมีสิทธิ์ส่งคำขอยืม'}</strong>
@@ -113,7 +123,7 @@ function BookingCalendar({ item, draft, fields, reapplication, scenario, cartInt
             <AvailabilityPicker label="เวลาสิ้นสุด" title="เลือกเวลาสิ้นสุด" value={end} options={endTimes} onSelect={setEnd} />
           </div>
           <h3><img src={calendarIcon} alt="" />พฤศจิกายน 2026</h3>
-          <BookingCalendarGrid day={day} capacity={(date) => currentBookingCapacity({ ...booking, day: date }, scenario)} onSelect={selectDay} />
+          <BookingCalendarGrid day={day} capacity={(date) => currentBookingCapacity({ ...booking, day: date }, scenario, false, reservations)} onSelect={selectDay} />
           <small>ข้อมูลจำลองวันที่ {day} พ.ย. · จำนวนว่างอ้างอิง {start}–{end} น.</small>
           <div className="member-booking-location">
             <img src={locationIcon} alt="" /><div><strong>จุดรับ–คืน</strong><p>{location}</p></div>
@@ -124,6 +134,8 @@ function BookingCalendar({ item, draft, fields, reapplication, scenario, cartInt
           <h2>อุปกรณ์ที่ว่าง</h2>
           <p>{day} พ.ย. 2026 · {start}–{end}</p>
           <strong aria-live="polite">{capacity}/{item.total} ชิ้น</strong>
+          {quotaError && <p role="alert">{quotaError}</p>}
+          {(block?.kind === 'permission' || (block?.kind === 'stock' && capacity > 0)) && <p role="status">{block.label}</p>}
           {!capacity && <p role="status">ไม่มีอุปกรณ์ว่างในช่วงเวลาที่เลือก</p>}
           {block?.kind === 'pending' && <p role="status">{block.label} <a href={`/member/borrowings/${block.requestId}${caseQuery}`}>ดูคำขอ {block.requestId}</a></p>}
           {block?.kind === 'score' && <p role="status">{block.label} <a href={`/member/reliability-score${caseQuery}`}>ดูข้อจำกัดการยืม</a></p>}
@@ -132,7 +144,7 @@ function BookingCalendar({ item, draft, fields, reapplication, scenario, cartInt
           event.preventDefault()
           if (cartIntent) addToCart()
           else if (canSubmit) {
-            const draft: BorrowingDraft = { ...booking, title: title.trim(), reason: reason.trim() }
+            const draft: BorrowingDraft = { ...booking, title: title.trim(), reason: reason.trim(), guarantor: guarantor.trim() }
             navigate(`/member/borrow/review${caseQuery}`, { state: { draft, catalogSearch } })
           }
         }}>
@@ -151,6 +163,7 @@ function BookingCalendar({ item, draft, fields, reapplication, scenario, cartInt
           </select></label>
           {item.maxPerRequest && <small>สูงสุด {item.maxPerRequest} ชิ้นต่อคำขอ</small>}
           {!cartIntent && <>
+          {needsGuarantor && <GuarantorField value={guarantor} onChange={setGuarantor} />}
           <label>ชื่อกิจกรรมที่นำอุปกรณ์ไปใช้ <span aria-hidden="true">*</span><input required value={title} onChange={(event) => setTitle(event.target.value)} /></label>
           <label>เหตุผลและวัตถุประสงค์ในการยืม <span aria-hidden="true">*</span><textarea required minLength={10} value={reason} onChange={(event) => setReason(event.target.value)} /></label>
           <small>กรุณาระบุรายละเอียดอย่างน้อย 10 ตัวอักษร</small>
@@ -158,9 +171,9 @@ function BookingCalendar({ item, draft, fields, reapplication, scenario, cartInt
           </>}
           {cartError && <p role="alert">เพิ่มลงตะกร้าไม่ได้ กรุณาลองอีกครั้ง</p>}
           <div className="member-flow-actions">
-            {cartIntent ? <button className="member-flow-primary" disabled={!limit || Boolean(block)}>เพิ่มลงตะกร้า</button> : <>
+            {cartIntent ? <button className="member-flow-primary" disabled={!limit || Boolean(block || quotaError)}>เพิ่มลงตะกร้า</button> : <>
               <button className="member-flow-primary" disabled={!canSubmit}>ส่งคำขอยืม</button>
-              {!reapplication && <button type="button" disabled={!limit || Boolean(block)} onClick={addToCart}>เพิ่มลงตะกร้า</button>}
+              {!reapplication && <button type="button" disabled={!limit || Boolean(block || quotaError)} onClick={addToCart}>เพิ่มลงตะกร้า</button>}
             </>}
           </div>
         </form>
