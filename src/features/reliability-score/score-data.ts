@@ -75,7 +75,7 @@ const cases = {
     score: 2, actions: [],
     events: [{ id: 'late-three-hours', title: 'คืนอุปกรณ์ล่าช้า', reference: 'TX-PH-014', date: '30 พ.ย. 2569', detail: 'คืนช้า 3 ชั่วโมง', impact: '−0.2' }],
   },
-  overdue: { score: 5, actions: [overdueAction], events: [] },
+  overdue: { score: 4.8, actions: [overdueAction], events: [] },
   investigation: {
     score: 4.5, events: [lateReturn],
     actions: [{

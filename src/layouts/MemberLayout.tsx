@@ -14,7 +14,7 @@ import avatar from '../assets/member/catalog/Container.svg'
 import bell from '../assets/member/catalog/Container1.svg'
 import basket from '../assets/member/catalog/MageBasket.svg'
 import caret from '../assets/member/catalog/Vector.svg'
-import { clubs } from '../features/clubs/club-directory'
+import { clubs, membershipStatus } from '../features/clubs/club-directory'
 import { cancellationHistoryFilter } from '../features/returns/return-history'
 import { scoreCaseQuery } from '../features/reliability-score/score-data'
 import '../styles/member.css'
@@ -25,9 +25,9 @@ const links = [
   { to: '/member/history', label: 'ประวัติ', icons: [history], activeIcons: [activeHistory] },
   { to: '/member/profile', label: 'บัญชีผู้ใช้', icons: [personHead, personShoulders], activeIcons: [activePerson] },
 ]
-const memberClubs = clubs.filter(club => club.status === 'สมาชิก').reverse()
 
 function MembershipMenu({ caseQuery }: { caseQuery: string }) {
+  const memberClubs = clubs.filter(club => membershipStatus(club) === 'สมาชิก').reverse()
   function close(menu: HTMLDetailsElement) {
     menu.open = false
     menu.querySelector('summary')?.focus()
@@ -69,7 +69,6 @@ export default function MemberLayout() {
     || matchPath('/member/reliability-score/*', pathname)
 
   const section = pathname === '/member' ? 'home'
-    : pathname === '/member/login' ? 'login'
       : pathname === '/member/profile' || pathname.startsWith('/member/reliability-score') ? 'account'
       : pathname === '/member/history' ? isCancellationHistory ? 'cancellation-history' : 'history'
         : pathname === '/member/equipment' ? 'catalog'
@@ -85,7 +84,7 @@ export default function MemberLayout() {
     </Suspense>
   </main>
 
-  if (isCancellationHistory || isEquipmentFlow || isBorrowingForm || isRequestDetail || ['/member/cart', '/member/borrow/success', '/member/login', '/member/notifications', '/member/clubs/new'].includes(pathname)) {
+  if (isCancellationHistory || isEquipmentFlow || isBorrowingForm || isRequestDetail || ['/member/cart', '/member/borrow/success', '/member/notifications', '/member/clubs/new'].includes(pathname)) {
     return <div className="member-shell" data-section={section}>{main}</div>
   }
 

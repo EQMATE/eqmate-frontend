@@ -1,0 +1,21 @@
+.member-demo-login label, .role-board label { display: grid; gap: 6px; text-align: left; font-weight: 500; }
+.member-demo-login label { width: min(100%, 381px); margin-top: 16px; }
+.member-shell .member-demo-login .member-flow-actions { margin-block: 24px; }
+.member-demo-login select, .role-board :is(input:not([type=checkbox]), select) {
+  background: white; border: 1px solid #b6c3df; padding: 10px; border-radius: 12px;
+  min-width: 0; width: 100%; color: #26385b; font-size: 16px;
+}
+.role-board { width: min(100%, 780px); margin-inline: auto; padding: 20px clamp(14px, 4vw, 32px) 64px; overflow-wrap: anywhere; }
+.role-board :is(header, nav, article > div) { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+.role-board header { justify-content: space-between; margin-bottom: 22px; }
+.role-board header strong { font-size: 23px; color: #3b4f7d; }
+.role-board a { color: #453acc; padding-block: 10px; }
+.role-board h1 { font-size: 24px; font-weight: 600; margin-bottom: 16px; }
+.role-board h2 { font-size: 18px; font-weight: 600; }
+.role-board :is(article, form) { display: grid; gap: 12px; min-width: 0; }
+.role-board article { background: white; margin-top: 16px; border-radius: 20px; border: 1px solid #dce3f2; padding: 18px; box-shadow: 0 6px 18px #334b8d09; }
+.role-board button { border-radius: 12px; background: #5046ed; color: white; padding: 11px 16px; cursor: pointer; }
+.role-board button + button { background: #fff0f1; color: #9e263d; }
+.role-board [role=alert] { color: #9e263d; }
+.role-board img { width: 90px; border-radius: 10px; }
+.role-board button:disabled { opacity: .6; }

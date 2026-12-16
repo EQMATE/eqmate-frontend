@@ -1,3 +1,4 @@
+import { clubs } from '../../features/clubs/club-directory'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import MemberFlowHeading from '../../components/common/MemberFlowHeading'
@@ -15,6 +16,10 @@ export default function ClubActivationPage() {
 
   function sendRequest() {
     try {
+      if (clubs.some(club => club.name === name.trim()) || sessionStorage.getItem(`eqmate-club-activation:${name.trim()}`)) {
+        setError('มีชมรมหรือคำขอชื่อนี้แล้ว กรุณาเปลี่ยนชื่อ')
+        return
+      }
       sessionStorage.setItem(`eqmate-club-activation:${name.trim()}`, JSON.stringify({
         name: name.trim(), description: description.trim(), logoName: logo?.name,
         access, approval, quantity: Number(quantity), days: Number(days), status: 'pending',

@@ -62,3 +62,39 @@ export function setClubApplication(clubId: string, submitted: boolean): Date | n
   sessionStorage.setItem(key, date.toISOString())
   return date
 }
+
+export function membershipStatus(club: Club) {
+  if (club.status !== 'ทั่วไป') return club.status
+  if (getClubApplicationDate(club.id)) return 'รออนุมัติ'
+  const decision = sessionStorage.getItem(`${membershipKey}:result:${club.id}`)
+  if (decision === 'approved') return 'สมาชิก'
+  if (decision === 'rejected') return 'ถูกปฏิเสธ'
+  return 'Guest'
+}
+
+export function isClubMember(clubName: string) {
+  return clubs.some(club => club.name === clubName && membershipStatus(club) === 'สมาชิก')
+}
+
+export function decideMembership(clubId: string, decision: 'approved' | 'rejected') {
+  if (!getClubApplicationDate(clubId)) return
+  sessionStorage.setItem(`${membershipKey}:result:${clubId}`, decision)
+  setClubApplication(clubId, false)
+}
+
+export function activationRequests() {
+  return Object.keys(sessionStorage).filter(key => key.startsWith('eqmate-club-activation:')).flatMap(key => {
+    try {
+      const entry = JSON.parse(sessionStorage.getItem(key) ?? 'null')
+      if (typeof entry?.name !== 'string' || key !== 'eqmate-club-activation:' + entry.name) return []
+      return [{ key, name: String(entry.name), description: String(entry.description), approved: entry.status === 'approved' }]
+    } catch {
+      return []
+    }
+  })
+}
+
+export function approveActivation(key: string) {
+  const entry = JSON.parse(sessionStorage.getItem(key) ?? 'null')
+  if (entry?.status === 'pending') sessionStorage.setItem(key, JSON.stringify({ ...entry, status: 'approved' }))
+}

@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import MemberFlowHeading from '../../components/common/MemberFlowHeading'
-import { clubs, getClubApplicationDate, inventorsClubId, setClubApplication } from '../../features/clubs/club-directory'
+import { clubs, getClubApplicationDate, inventorsClubId, membershipStatus, setClubApplication } from '../../features/clubs/club-directory'
 import { photographyClub, searchableEquipment } from '../../features/equipment/catalog'
 import pendingIcon from '../../assets/member/account/clubs-pending.svg'
 import cancelIcon from '../../assets/member/account/clubs-cancel.svg'
@@ -21,6 +21,8 @@ export default function ClubDetailPage() {
 function ClubEquipment({ club }: { club: (typeof clubs)[number] }) {
   const [submittedAt, setSubmittedAt] = useState(() => getClubApplicationDate(club.id))
   const [error, setError] = useState('')
+  const cancel = useRef<HTMLDialogElement>(null)
+  const status = membershipStatus(club)
   const policy = useRef<HTMLDialogElement>(null)
   const { search } = useLocation()
   const [params] = useSearchParams()
@@ -41,14 +43,21 @@ function ClubEquipment({ club }: { club: (typeof clubs)[number] }) {
       {!submittedAt && <MemberFlowHeading title={club.name} backTo={`/member/clubs${search}`} backLabel="กลับไปรายชื่อชมรม" />}
       <div className={submittedAt ? 'member-booking-content member-club-application' : 'member-booking-content'}>
         {submittedAt ? <>
+          <dialog ref={cancel} className="member-request-dialog" aria-label="ยืนยันการยกเลิก">
+            <h2>ยกเลิกคำขอเข้าร่วม{club.name}?</h2><p>คุณสามารถสมัครใหม่ได้ภายหลัง</p>
+            <form method="dialog" className="member-flow-actions"><button>กลับ</button><button onClick={() => updateApplication(false)}>ยืนยันการยกเลิก</button></form>
+          </dialog>
           <section className="member-club-pending"><span><img src={pendingIcon} alt="" /></span><h1>คำขอกำลังรอการอนุมัติ</h1><p>คำขอเข้าร่วม{club.name}ของคุณกำลังอยู่ระหว่างการพิจารณาโดยผู้ดูแลชมรม<br />เราจะแจ้งให้คุณทราบเมื่อมีการตัดสินใจแล้ว</p></section>
-          <section className="member-booking-panel"><h2>รายละเอียดคำขอ</h2><dl className="member-receipt-facts"><div><dt>ชมรม</dt><dd>{club.name}</dd></div><div><dt>วันที่ส่งคำขอ</dt><dd><time dateTime={submittedAt.toISOString()}>{applicationDateFormat.format(submittedAt)}</time></dd></div></dl></section>
+          <section className="member-booking-panel"><h2>รายละเอียดคำขอ</h2><p>{club.id}-{submittedAt.getTime()}</p><dl className="member-receipt-facts"><div><dt>ชมรม</dt><dd>{club.name}</dd></div><div><dt>วันที่ส่งคำขอ</dt><dd><time dateTime={submittedAt.toISOString()}>{applicationDateFormat.format(submittedAt)}</time></dd></div></dl></section>
           <div className="member-flow-actions member-stacked-actions">
             <Link className="member-flow-primary" to={`/member${caseQuery}`}>กลับสู่หน้าแรก</Link>
-            <button className="member-danger-button" onClick={() => updateApplication(false)}><img src={cancelIcon} alt="" /> ยกเลิกคำขอ</button>
+            <button className="member-danger-button" onClick={() => cancel.current?.showModal()}><img src={cancelIcon} alt="" /> ยกเลิกคำขอ</button>
           </div>
         </> : <>
-          {club.id === inventorsClubId && <section className="member-booking-panel">
+          <p role="status">{club.name} · {status}</p>
+          {club.id !== inventorsClubId && (status === 'Guest' || status === 'ถูกปฏิเสธ') &&
+            <div className="member-flow-actions"><button className="member-flow-primary" onClick={() => updateApplication(true)}>สมัครเข้าร่วมชมรม</button></div>}
+          {club.id === inventorsClubId && status !== 'สมาชิก' && <section className="member-booking-panel">
             <h2>เฉพาะสมาชิกชมรม</h2><p>เข้าร่วมชมรมเพื่อยืมอุปกรณ์</p>
             <div className="member-flow-actions"><button className="member-flow-primary" aria-haspopup="dialog" onClick={() => policy.current?.showModal()}>สมัครเข้าชมรมเลย</button></div>
             <dialog className="member-club-policy" ref={policy} aria-labelledby="member-club-policy-title" aria-describedby="member-club-policy-intro" onClose={() => setError('')}>
@@ -74,7 +83,7 @@ function ClubEquipment({ club }: { club: (typeof clubs)[number] }) {
           </Link>)}
           {!items.length && <p className="member-catalog-empty">ยังไม่มีรายการอุปกรณ์</p>}
         </>}
-        {submittedAt && error && <p role="alert">{error}</p>}
+        {error && <p role="alert">{error}</p>}
       </div>
     </>
   )

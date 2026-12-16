@@ -5,7 +5,7 @@ import academic from '../../assets/member/account/clubs-academic.svg'
 import camera from '../../assets/member/account/clubs-computer.svg'
 import technology from '../../assets/member/account/clubs-robot.svg'
 import sports from '../../assets/member/account/clubs-camera.svg'
-import { clubs, getClubApplicationDate } from '../../features/clubs/club-directory'
+import { clubs, membershipStatus } from '../../features/clubs/club-directory'
 
 const clubIcons: Record<string, string> = { academic, technology, camera, sports }
 
@@ -14,7 +14,7 @@ export default function ClubsPage() {
   const query = params.get('q') ?? ''
   const memberOnly = params.get('mine') === '1'
   const normalized = query.trim().toLowerCase()
-  const shown = clubs.filter((club) => (!memberOnly || club.status === 'สมาชิก')
+  const shown = clubs.filter((club) => (!memberOnly || membershipStatus(club) === 'สมาชิก')
     && `${club.name} ${club.category}`.toLowerCase().includes(normalized))
 
   function setParam(name: string, value: string) {
@@ -34,13 +34,13 @@ export default function ClubsPage() {
       </div>
       <div className="member-flow-actions"><Link className="member-flow-primary" to="/member/clubs/new"><img src={plus} alt="" /> ขอเปิดใช้งานชมรม</Link></div>
       {shown.map((club) => {
-        const pending = Boolean(getClubApplicationDate(club.id))
+        const pending = membershipStatus(club) === 'รออนุมัติ'
         return (
           <article className="member-booking-panel member-club-card" key={club.id}>
             <div className="member-booking-item">
               <span className="member-club-icon" data-icon={club.icon}>{club.icon && clubIcons[club.icon] && <img src={clubIcons[club.icon]} alt="" />}</span>
               <div><h2>{club.name}</h2><p>{club.category}</p></div>
-              <span className="member-club-status" data-member={club.status === 'สมาชิก'} data-pending={pending}>{pending ? 'รออนุมัติ' : club.status}</span>
+              <span className="member-club-status" data-member={membershipStatus(club) === 'สมาชิก'} data-pending={pending}>{membershipStatus(club)}</span>
             </div>
             <div className="member-detail-name">
               <div><p>อุปกรณ์ให้ยืม</p><strong>{club.equipment ? `${club.equipment} รายการ` : 'ยังไม่มีรายการอุปกรณ์'}</strong></div>

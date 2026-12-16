@@ -1,3 +1,5 @@
+import { signOut } from '../../features/auth/session'
+import { activationRequests, clubs, membershipStatus } from '../../features/clubs/club-directory'
 import { useRef } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import avatar from '../../assets/member/profile/1.png'
@@ -32,7 +34,7 @@ export default function ProfilePage() {
         <h1>โปรไฟล์ผู้ใช้</h1>
         <div>
           <Link className="member-quick-link" to="/member/notifications" aria-label="การแจ้งเตือน"><img src={bell} alt="" /></Link>
-          <Link className="member-quick-link" to="/member/login" aria-label="ออกจากบัญชีตัวอย่าง"><img src={logout} alt="" /></Link>
+          <Link className="member-quick-link" to="/member/login" onClick={signOut} replace aria-label="ออกจากบัญชีตัวอย่าง"><img src={logout} alt="" /></Link>
         </div>
       </header>
       <section className="member-profile">
@@ -53,8 +55,15 @@ export default function ProfilePage() {
           <Link to={`/member/history${scoreQuery}`}><span><img src={stats} alt="" /></span><span><strong>สถิติการยืมอุปกรณ์</strong><small>ดูประวัติการยืมของคุณ</small></span><img src={chevron} alt="" /></Link>
           <Link to={`/member/clubs?mine=1${scoreQuery.replace('?', '&')}`}><span><img src={stats} alt="" /></span><span><strong>สถานะสมาชิกชมรม</strong><small>ข้อมูลการเป็นสมาชิก</small></span><img src={chevron} alt="" /></Link>
         </div>
+        <h3>บทบาทในชมรม</h3>
+        <div className="member-profile-menu">
+          {clubs.filter(club => club.equipment || membershipStatus(club) === 'สมาชิก').map(club =>
+            <Link key={club.id} to={`/member/clubs/${club.id}`}><span><img src={users} alt="" /></span><span><strong>{club.name}</strong><small>{membershipStatus(club)}</small></span><img src={chevron} alt="" /></Link>)}
+          {activationRequests().map(entry => <Link key={entry.key} to="/member/login"><span><img src={users} alt="" /></span><span><strong>{entry.name}</strong><small>{entry.approved ? 'Group Admin' : 'รอเปิดใช้'}</small></span><img src={chevron} alt="" /></Link>)}
+        </div>
         <h3>การตั้งค่า</h3>
         <div className="member-profile-menu">
+          <Link to="/member/login"><span><img src={person} alt="" /></span><span><strong>สลับบทบาท / ชมรม</strong><small>บัญชีทดสอบ</small></span><img src={chevron} alt="" /></Link>
           <Link to="/member/notifications"><span><img src={settings} alt="" /></span><span><strong>ตั้งค่าระบบ</strong><small>การแจ้งเตือนและการใช้งาน</small></span><img src={chevron} alt="" /></Link>
         </div>
       </section>
