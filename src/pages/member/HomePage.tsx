@@ -1,3 +1,4 @@
+import { currentLoans } from '../../features/returns/return-history'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import camera from '../../assets/member/home/Background.png'
@@ -28,6 +29,7 @@ export default function HomePage() {
   const status = activityTabs.find(({ key }) => key === params.get('tab'))?.key ?? 'approved'
   const [query, setQuery] = useState('')
   const tracked = getActivities()
+  const loans = currentLoans(tracked)
   const groups = activityTabs.map((tab) => ({
     ...tab,
     activities: tracked.map((activity) => getActivityPreview(activity, tab.key)).filter((activity) => activity !== null),
@@ -42,28 +44,37 @@ export default function HomePage() {
           <h1 id="current-loans">การยืมปัจจุบัน</h1>
           <Link to="/member/borrowings">ดูทั้งหมด</Link>
         </div>
-        <ul className="member-current-list">
-          {['EQ-CAM-004', 'EQ-CAM-005'].map((item, index) => (
-            <li key={item} className="member-current-card">
-              <Link className="member-current-photo" to={`/member/borrowings/${index === 0 ? 'TX-PH-003' : 'TX-PH-001'}`}>
-                <img src={camera} alt="" />
-                <span data-warning={index === 0}>{index === 0 ? 'ใกล้ครบกำหนดคืน' : 'ใช้งานอยู่'}</span>
-                <strong>Canon EOS 5D<br />Mark IV</strong>
-                <small>รหัสครุภัณฑ์:<br />#{item}</small>
-              </Link>
-              <div className="member-current-body">
-                <dl><div><dt>กำหนดคืน</dt><dd>26 พ.ย. 2026 · 15:00</dd></div><div><dt>เวลาที่เหลือ</dt><dd>2 ชั่วโมง</dd></div></dl>
-                <progress value={75} max={100} aria-label="เวลาที่ใช้ไป" />
-                <p>รับเมื่อ: 26 พ.ย. · 09:00<br />ระยะเวลายืม: 6 ชั่วโมง</p>
-                <a className="member-current-location" href="https://www.google.com/maps/search/?api=1&query=ห้องชมรมถ่ายภาพ+อาคารกิจกรรม" target="_blank" rel="noreferrer">
-                  <img src={locationIcon} alt="" />
-                  <span><strong>จุดรับ–คืน</strong><br />ห้องชมรมถ่ายภาพ อาคารกิจกรรม</span>
-                  <img src={externalLink} alt="" />
+        <div className="member-current-list">
+          {loans.slice(0, 2).map(({ request, loan, outstanding, day, time, overdue }) => {
+            const location = getRequestLocation(request)
+            const photo = getEquipment(outstanding[0]?.id)?.image
+            return (
+              <article key={request.id} data-overdue={overdue}>
+                <Link className="member-loan-link" to={loan.to} state={{ fromHome: true }}>
+                  <span className="member-loan-heading">
+                    <span>{outstanding.length ? `กำหนดคืน ${day} พ.ย. 2569` : request.id}</span>
+                    <strong>{overdue ? 'เกินกำหนด' : request.status}</strong>
+                  </span>
+                  {outstanding.length > 0 && <strong className="member-loan-time">{time} <small>น.</small></strong>}
+                  <span className="member-loan-items">
+                    {photo && <img src={photo} alt="" />}
+                    <span>
+                      {outstanding.length ? outstanding.map(item => (
+                        <strong key={item.id}>{item.name} · ค้าง {item.remaining} ชิ้น</strong>
+                      )) : <strong>{request.inspection ?? loan.title}</strong>}
+                      <small>{request.id} · {request.club}</small>
+                    </span>
+                    <img src={chevron} alt="" />
+                  </span>
+                </Link>
+                <a className="member-loan-map" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(location)}`} target="_blank" rel="noreferrer">
+                  <img src={locationIcon} alt="" />{location}<img src={externalLink} alt="" />
                 </a>
-              </div>
-            </li>
-          ))}
-        </ul>
+              </article>
+            )
+          })}
+        </div>
+        {!loans.length && <p className="member-catalog-empty">ยังไม่มีอุปกรณ์ที่กำลังยืม</p>}
       </section>
       <section className="member-home-activities" aria-labelledby="home-activities">
         <h2 id="home-activities">รายการที่ยืมของฉัน</h2>

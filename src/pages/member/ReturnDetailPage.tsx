@@ -88,7 +88,7 @@ export default function ReturnDetailPage() {
 
   return (
     <>
-      <MemberFlowHeading title={early ? 'คืนอุปกรณ์ก่อนกำหนด' : 'รายละเอียดการยืม'} backTo={backTo} backLabel="กลับไปรายการยืม" />
+      <MemberFlowHeading title={early ? 'คืนอุปกรณ์ก่อนกำหนด' : 'รายละเอียดการยืม'} backTo={state?.fromHome ? '/member' : backTo} backLabel={state?.fromHome ? 'กลับหน้าแรก' : 'กลับไปรายการยืม'} />
       <div className="member-booking-content member-return-view" data-return-detailed={detailed || overdue} data-return-overdue={overdue}>
         {items.length ? <>
           {overdue && <section className="member-booking-panel member-overdue">

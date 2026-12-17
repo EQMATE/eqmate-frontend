@@ -1,4 +1,4 @@
-import { getActivities, getRequestLocation, isOverdue } from '../borrowing/tracking'
+import { getActivities, getRequestLocation, isOverdue, type TrackedActivity } from '../borrowing/tracking'
 import { getEquipment } from '../equipment/catalog'
 
 export const cancellationHistoryFilter = 'ประวัติการยกเลิกคำขอ'
@@ -106,6 +106,29 @@ function describeReturn({ batches, items, ...fixture }: ReturnFixture) {
 }
 
 export const returnHistory = fixtures.map(describeReturn)
+
+export function currentLoans(activities: TrackedActivity[]) {
+  return activities.flatMap(({ title, requests }) => requests.flatMap(request => {
+    const first = request.items[0]
+    if (!first || request.status === 'คืนแล้ว' || (!request.pickup && request.status !== 'คืนบางส่วน')) return []
+
+    const pickup = request.pickup
+    const items = pickup
+      ? request.items.map(({ equipmentId: id }) => ({
+          id, name: getEquipment(id)?.name ?? id,
+          remaining: (pickup.quantities[id] ?? 0) - (request.returned?.[id] ?? 0),
+        }))
+      : returnHistory.find(record => record.requestId === request.id)?.items.map(item => ({
+          id: item.id, name: item.name, remaining: item.received - item.returned,
+        })) ?? []
+    const outstanding = items.filter(item => item.remaining > 0)
+    const day = request.returnDay ?? first.day
+    const due = `${day} พ.ย. 2569 · ${first.end} น.`
+    const to = `/member/borrowings/${request.id}/return`
+    const overdue = request.status !== 'รอตรวจสอบปัญหา' && isOverdue(request)
+    return [{ request, outstanding, overdue, day, time: first.end, loan: { title, due, to } }]
+  })).sort((a, b) => Number(b.overdue) - Number(a.overdue) || a.day - b.day || a.time.localeCompare(b.time))
+}
 
 export function getReturnHistory() {
   const live = getActivities().flatMap(({ title, requests }) => requests.flatMap(request => {

@@ -53,10 +53,6 @@ export function getActivityPreview(activity: TrackedActivity, tab: ActivityTab) 
     const requested = request.items.reduce((total, item) => total + item.quantity, 0)
     summary = `อนุมัติแล้ว ${count}`
     detail = `${request.id} · อนุมัติ ${approvedQuantity(request)} จาก ${requested} ชิ้น`
-  } else if (request.id === 'TX-PH-001') {
-    // The Home frame shows this demo loan before the historical partial return.
-    badge = 'กำลังยืม'
-    detail = `${request.id} · รับอุปกรณ์แล้ว`
   } else if (request.status === 'รอรับอุปกรณ์') {
     badge = 'พร้อมรับอุปกรณ์'
     detail = `${request.id} · ${activity.title}`
