@@ -11,7 +11,7 @@ const see = text => page.getByText(text).first().waitFor()
 const button = name => page.getByRole('button', { name }).first()
 const goto = path => page.goto(path)
 async function responsive() {
-  for (const width of [320, 390, 768, 1280]) {
+  for (const width of [320, 375, 390, 430, 768, 1024, 1280, 1440]) {
     await page.setViewportSize({ width, height: 850 })
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), page.url() + ' overflows at ' + width)
   }
@@ -26,6 +26,27 @@ async function login(role, club) {
   await responsive()
 }
 try {
+  const blocked = await browser.newPage({ baseURL: origin, viewport: { width: 320, height: 640 } })
+  blocked.setDefaultTimeout(5000)
+  blocked.on('pageerror', error => errors.push(error.message))
+  await blocked.addInitScript(() => {
+    if (!window.name) {
+      Object.defineProperty(window, 'sessionStorage', {
+        get() { throw new DOMException('Storage access denied', 'SecurityError') },
+      })
+    }
+  })
+  for (const path of ['/', '/member/login', '/staff']) {
+    await blocked.goto(path)
+    await blocked.getByText('เบราว์เซอร์ปิดการจัดเก็บข้อมูล').waitFor()
+    assert.equal(await blocked.locator('.role-board').count(), 0)
+  }
+  await blocked.evaluate(() => { window.name = 'storage-allowed' })
+  await blocked.getByRole('button', { name: 'ลองอีกครั้ง' }).click()
+  await blocked.getByLabel('บัญชีทดสอบ').waitFor()
+  await blocked.close()
+  console.log('PASS blocked storage, retry and protected route')
+
   await goto('/member/profile')
   await button(/CMU Account/).click()
   await page.locator('.member-profile').waitFor()
