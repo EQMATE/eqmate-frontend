@@ -11,6 +11,23 @@ const width = async () =>
     await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
     'Page overflow ' + page.url(),
   )
+async function verifyFilters() {
+  const controls = page.locator('.member-catalog-filters > *')
+  await controls.first().waitFor()
+  await page.evaluate(() => document.fonts.ready)
+  for (const width of [320, 375, 390, 430, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 812 })
+    const sizes = await controls.evaluateAll(elements => elements.map(el => ({
+      width: el.clientWidth, height: el.clientHeight, content: el.scrollWidth,
+    })))
+    assert.equal(sizes.length, 3)
+    for (const size of sizes) {
+      assert.ok(size.width >= size.content && size.height >= 42 && size.height <= 48, JSON.stringify({ width, size }))
+    }
+  }
+  await page.setViewportSize({ width: 375, height: 812 })
+}
+
 const fill = async () => {
   await page.getByLabel(/ชื่อกิจกรรมที่นำ/).fill('ถ่ายภาพงาน')
   await page.getByLabel(/เหตุผลและวัตถุประสงค์/).fill('ใช้งานในกิจกรรมรับน้องของมหาวิทยาลัย')
@@ -23,6 +40,12 @@ try {
   await goto('login')
   await button(/CMU Account/).click()
   await goto('equipment')
+  await verifyFilters()
+  const eligible = button('ยืมได้สำหรับฉัน')
+  await eligible.click()
+  await page.getByRole('button', { name: 'ยืมได้สำหรับฉัน', pressed: true }).waitFor()
+  await eligible.click()
+  await page.getByRole('button', { name: 'ยืมได้สำหรับฉัน', pressed: false }).waitFor()
   await page.getByLabel('ค้นหาอุปกรณ์', { exact: true }).fill('เลนส์')
   await page.getByLabel('ชมรม', { exact: true }).selectOption('ชมรมดนตรี')
   await page.getByLabel('หมวดหมู่', { exact: true }).selectOption('กล้องและถ่ายภาพ')
@@ -34,6 +57,7 @@ try {
   await page.getByText('กลับไปหน้ารายการอุปกรณ์', { exact: true }).last().click()
   await page.getByLabel('ค้นหาอุปกรณ์', { exact: true }).fill('zzzzzzzzzzz')
   await page.locator('.member-catalog-no-results').waitFor()
+  await verifyFilters()
   await button('ล้างตัวกรอง').click()
   await button('ล้างคำค้นหา').click()
   await page.locator('.member-equipment-card').first().waitFor()
