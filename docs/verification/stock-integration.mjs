@@ -21,7 +21,7 @@ try {
     await page.goto('/staff/' + path)
     await page.locator('nav[data-variant] a[aria-current=page]').waitFor()
     assert.equal(new URL(page.url()).pathname, '/staff/' + path)
-    for (const width of [320, 390, 768, 1280]) {
+    for (const width of [320, 375, 390, 430, 768, 1024, 1280, 1440]) {
       await page.setViewportSize({width, height: 850})
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), path + ' overflow ' + width)
     }

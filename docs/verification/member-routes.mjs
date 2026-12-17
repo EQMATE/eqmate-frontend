@@ -30,8 +30,7 @@ assert.deepEqual(coveredPatterns.sort(), patterns.sort())
 
 const origin = process.argv[2] ?? 'http://127.0.0.1:5178'
 const offline = process.argv.includes('--offline')
-const browser = await chromium.launch({ channel: 'chrome' })
-const context = await browser.newContext({ baseURL: origin })
+const context = await chromium.launchPersistentContext('', { channel: 'chrome', baseURL: origin })
 const page = await context.newPage()
 page.setDefaultTimeout(8000)
 const errors = []
@@ -39,7 +38,7 @@ page.on('pageerror', error => errors.push(error.message))
 page.on('console', message => {
   if (message.type() === 'error') errors.push(message.text())
 })
-const widths = [320, 390, 429, 768, 1280]
+const widths = [320, 375, 390, 429, 430, 768, 1024, 1280, 1440]
 try {
   await page.goto('/member/login')
   await page.getByRole('button', { name: /CMU Account/ }).click()
@@ -49,6 +48,22 @@ try {
     const session = await context.newCDPSession(page)
     await session.send('Network.enable')
     await session.send('Network.setCacheDisabled', { cacheDisabled: true })
+    const { installabilityErrors } = await session.send('Page.getInstallabilityErrors')
+    assert.deepEqual(installabilityErrors, [])
+    const { data } = await session.send('Page.getAppManifest')
+    const manifest = JSON.parse(data)
+    assert.equal(manifest.display, 'standalone')
+    assert.equal(manifest.start_url, '/')
+    for (const size of [192, 512]) {
+      const icon = manifest.icons.find(entry => entry.sizes === `${size}x${size}`)
+      assert.ok(icon)
+      assert.deepEqual(await page.evaluate(async src => {
+        const img = new Image()
+        img.src = src
+        await img.decode()
+        return [img.naturalWidth, img.naturalHeight]
+      }, icon.src), [size, size])
+    }
     await context.setOffline(true)
   }
   const pickup = { kind: 'pickup', quantities: { 'EQ-CAM-442': 1, 'EQ-SD-005': 1 }, photos: ['data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+X2MsAAAAASUVORK5CYII='] }
@@ -66,6 +81,10 @@ try {
     await page.evaluate(() => Promise.all([document.fonts.ready, ...Array.from(document.images, image => image.decode())]).then(() => true))
     for (const width of widths) {
       await page.setViewportSize({ width, height: 929 })
+      if (process.env.EQMATE_SCREENSHOTS && [320, 390, 1440].includes(width)) {
+        const name = path.replaceAll('/', '-') || 'home'
+        await page.screenshot({ path: `${process.env.EQMATE_SCREENSHOTS}/${width}-${name}.png`, animations: 'disabled' })
+      }
       const content = await page.evaluate(() => document.documentElement.scrollWidth)
       assert.ok(content <= width, url + ' overflows at ' + width + 'px, content ' + content)
     }
@@ -74,5 +93,5 @@ try {
   assert.deepEqual(errors, [])
   console.log({ offline, routes: routes.length, widths })
 } finally {
-  await browser.close()
+  await context.close()
 }
