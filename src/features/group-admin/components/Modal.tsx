@@ -1,0 +1,26 @@
+import type { ReactNode } from 'react'
+import { X } from 'lucide-react'
+
+interface ModalProps {
+  open: boolean
+  title: string
+  onClose: () => void
+  children: ReactNode
+}
+
+export default function Modal({ open, title, onClose, children }: ModalProps) {
+  if (!open) return null
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/40 md:items-center" role="dialog" aria-modal="true">
+      <button type="button" className="absolute inset-0" onClick={onClose} aria-label="ปิดหน้าต่าง" />
+      <section className="relative max-h-[85vh] w-full overflow-y-auto rounded-t-3xl bg-white p-5 md:max-w-lg md:rounded-3xl">
+        <div className="mb-4 flex items-center justify-between">
+          <h2 className="text-lg font-bold">{title}</h2>
+          <button type="button" onClick={onClose} aria-label="ปิดหน้าต่าง" className="flex h-11 w-11 items-center justify-center rounded-full bg-slate-100"><X className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" /></button>
+        </div>
+        {children}
+      </section>
+    </div>
+  )
+}

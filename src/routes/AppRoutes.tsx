@@ -16,6 +16,21 @@ import ClubsPage from '../pages/member/ClubsPage'
 import ClubDetailPage from '../pages/member/ClubDetailPage'
 import NotificationsPage from '../pages/member/NotificationsPage'
 import ProfilePage from '../pages/member/ProfilePage'
+import GroupAdminLayout from '../layouts/GroupAdminLayout'
+import GroupAdminLoginPage from '../pages/group-admin/LoginPage'
+import ClubSettingsPage from '../pages/group-admin/ClubSettingsPage'
+import MemberManagementPage from '../pages/group-admin/MemberManagementPage'
+import BorrowPolicyPage from '../pages/group-admin/BorrowPolicyPage'
+import StaffManagementPage from '../pages/group-admin/StaffManagementPage'
+import LeadershipHandoverPage from '../pages/group-admin/LeadershipHandoverPage'
+import ClubAnalyticsPage from '../pages/group-admin/ClubAnalyticsPage'
+import { ClubRequestFlowProvider } from '../features/group-admin/components/ClubRequestFlowContext'
+import CreateClubIntroPage from '../pages/group-admin/club-request/CreateClubIntroPage'
+import SubmitClubRequestPage from '../pages/group-admin/club-request/SubmitClubRequestPage'
+import DefaultPolicyPage from '../pages/group-admin/club-request/DefaultPolicyPage'
+import ReviewRequestPage from '../pages/group-admin/club-request/ReviewRequestPage'
+import TrackStatusPage from '../pages/group-admin/club-request/TrackStatusPage'
+import RequestResultPage from '../pages/group-admin/club-request/RequestResultPage'
 // import StaffLayout from '../layouts/StaffLayout'
 // import LandingPage from '../pages/staff/LandingPage'
 
@@ -40,6 +55,24 @@ export default function AppRoutes() {
         <Route path="clubs/:clubId" element={<ClubDetailPage />} />
         <Route path="notifications" element={<NotificationsPage />} />
         <Route path="profile" element={<ProfilePage />} />
+      </Route>
+      <Route path="/group-admin/login" element={<GroupAdminLoginPage />} />
+      <Route path="/group-admin" element={<GroupAdminLayout />}>
+        <Route index element={<ClubSettingsPage />} />
+        <Route path="create" element={<Navigate to="/group-admin/club-request" replace />} />
+        <Route path="club-request" element={<ClubRequestFlowProvider />}>
+          <Route index element={<CreateClubIntroPage />} />
+          <Route path="submit" element={<SubmitClubRequestPage />} />
+          <Route path="policy" element={<DefaultPolicyPage />} />
+          <Route path="review" element={<ReviewRequestPage />} />
+          <Route path="status" element={<TrackStatusPage />} />
+          <Route path="result" element={<RequestResultPage />} />
+        </Route>
+        <Route path="members" element={<MemberManagementPage />} />
+        <Route path="staff" element={<StaffManagementPage />} />
+        <Route path="policy" element={<BorrowPolicyPage />} />
+        <Route path="handover" element={<LeadershipHandoverPage />} />
+        <Route path="analytics" element={<ClubAnalyticsPage />} />
       </Route>
       {/* Staff */}
       {/* <Route element={<RequireRole allow={['STAFF']} />}>
