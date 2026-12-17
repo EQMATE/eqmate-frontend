@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { currentClub } from '../../features/auth/session'
 import { clubs, decideMembership, getClubApplicationDate, membershipStatus } from '../../features/clubs/club-directory'
 
@@ -17,6 +18,7 @@ export default function MembershipPage() {
   }
   return <>
     <h1>คำขอเข้าร่วมชมรม</h1>
+    <Link to="/group-admin/dashboard">เปิดหน้าบริหารชมรม · ข้อมูลทดสอบของ Group Admin</Link>
     {message && <p role="status">{message}</p>}
     {pending ? <article>
       <h2>สมชาย ใจดี · 660610999</h2>

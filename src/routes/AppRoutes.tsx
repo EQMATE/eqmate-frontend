@@ -61,6 +61,20 @@ const RequestEditPage = lazy(() => import('../pages/member/RequestEditPage'))
 const ReturnDetailPage = lazy(() => import('../pages/member/ReturnDetailPage'))
 const ReturnReceiptPage = lazy(() => import('../pages/member/ReturnReceiptPage'))
 const ReliabilityScorePage = lazy(() => import('../pages/member/ReliabilityScorePage'))
+const GroupAdminLayout = lazy(() => import('../layouts/GroupAdminLayout'))
+const ClubSettingsPage = lazy(() => import('../pages/group-admin/ClubSettingsPage'))
+const MemberManagementPage = lazy(() => import('../pages/group-admin/MemberManagementPage'))
+const BorrowPolicyPage = lazy(() => import('../pages/group-admin/BorrowPolicyPage'))
+const StaffManagementPage = lazy(() => import('../pages/group-admin/StaffManagementPage'))
+const LeadershipHandoverPage = lazy(() => import('../pages/group-admin/LeadershipHandoverPage'))
+const ClubAnalyticsPage = lazy(() => import('../pages/group-admin/ClubAnalyticsPage'))
+const ClubRequestFlowProvider = lazy(() => import('../features/group-admin/components/ClubRequestFlowContext').then(module => ({ default: module.ClubRequestFlowProvider })))
+const CreateClubIntroPage = lazy(() => import('../pages/group-admin/club-request/CreateClubIntroPage'))
+const SubmitClubRequestPage = lazy(() => import('../pages/group-admin/club-request/SubmitClubRequestPage'))
+const DefaultPolicyPage = lazy(() => import('../pages/group-admin/club-request/DefaultPolicyPage'))
+const ReviewRequestPage = lazy(() => import('../pages/group-admin/club-request/ReviewRequestPage'))
+const TrackStatusPage = lazy(() => import('../pages/group-admin/club-request/TrackStatusPage'))
+const RequestResultPage = lazy(() => import('../pages/group-admin/club-request/RequestResultPage'))
 
 export default function AppRoutes() {
   return (
@@ -141,6 +155,26 @@ export default function AppRoutes() {
           <Route path="clubs/:clubId" element={<ClubDetailPage />} />
           <Route path="notifications" element={<NotificationsPage />} />
           <Route path="profile" element={<ProfilePage />} />
+        </Route>
+      </Route>
+      <Route path="/group-admin/login" element={<Navigate to="/member/login" replace />} />
+      <Route element={<RequireRole role="GROUP_ADMIN" />}>
+        <Route path="/group-admin" element={<Suspense fallback={<p role="status">กำลังโหลด…</p>}><GroupAdminLayout /></Suspense>}>
+          <Route path="dashboard" element={<ClubSettingsPage />} />
+          <Route path="create" element={<Navigate to="/group-admin/club-request" replace />} />
+          <Route path="club-request" element={<ClubRequestFlowProvider />}>
+            <Route index element={<CreateClubIntroPage />} />
+            <Route path="submit" element={<SubmitClubRequestPage />} />
+            <Route path="policy" element={<DefaultPolicyPage />} />
+            <Route path="review" element={<ReviewRequestPage />} />
+            <Route path="status" element={<TrackStatusPage />} />
+            <Route path="result" element={<RequestResultPage />} />
+          </Route>
+          <Route path="members" element={<MemberManagementPage />} />
+          <Route path="staff" element={<StaffManagementPage />} />
+          <Route path="policy" element={<BorrowPolicyPage />} />
+          <Route path="handover" element={<LeadershipHandoverPage />} />
+          <Route path="analytics" element={<ClubAnalyticsPage />} />
         </Route>
       </Route>
       <Route path="*" element={
