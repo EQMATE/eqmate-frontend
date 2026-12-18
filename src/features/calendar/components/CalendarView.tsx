@@ -85,7 +85,7 @@ export default function CalendarView({ loading, failed, onRetry, events, items }
           </button>
         )}
       </PageTitle>
-      <main className="mx-auto flex w-full max-w-[390px] flex-col gap-3.5 px-[25px] pt-4 pb-6">
+      <main className="page-box flex flex-col gap-3.5 pt-4 pb-6">
         {showDays && (
           <div role="group" aria-label="เลือกวัน" className="flex gap-1.5">
             {WEEK_DAYS.map((day) => {

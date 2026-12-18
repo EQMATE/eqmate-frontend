@@ -2,6 +2,7 @@ import { Link, Outlet, useMatch, useSearchParams } from 'react-router-dom'
 import background from '../assets/staff-bg.webp'
 import BottomNav from '../components/common/BottomNav'
 import OfflineBanner from '../components/common/OfflineBanner'
+import ScrollToTop from '../components/common/ScrollToTop'
 import Toast from '../components/ui/Toast'
 import { hasSheetFilters, parseStockFilters } from '../features/inventory/filters'
 import { cn } from '../utils/cn'
@@ -42,6 +43,7 @@ export default function StaffLayout() {
             : 'pb-[calc(var(--spacing-nav-h)+env(safe-area-inset-bottom))]',
         )}
       >
+        <ScrollToTop />
         <OfflineBanner />
         <Link className="block px-6 py-3 text-brand-blue" to="/member/login">สลับบทบาท / ชมรม</Link>
         <Outlet />

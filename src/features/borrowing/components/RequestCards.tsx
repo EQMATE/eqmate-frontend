@@ -168,6 +168,7 @@ export function LoanCard({ item, today }: { item: RequestListItem; today: string
         )}
       </div>
       <div className="mt-1.5 flex items-center gap-3">
+        <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-0.5">
         <span className={cn('text-micro whitespace-nowrap', due.overdue ? 'text-chip-danger-fg' : 'text-text-date-soft')}>
           ครบกำหนด {formatNumericDate(item.returnDate)}
         </span>
@@ -180,11 +181,12 @@ export function LoanCard({ item, today }: { item: RequestListItem; today: string
           {due.overdue && <Icon name="errorFilled" className="h-4 w-[15px]" />}
           {due.text}
         </span>
+        </span>
         <Link
           to={returnDetailPath(item.id)}
           aria-label={`ตรวจสอบ ${item.code} ของ${item.borrower.name}`}
           className={cn(
-            'hit-area ml-auto flex h-7 w-[88px] shrink-0 items-center justify-center rounded-pill text-body text-text-on-brand',
+            'hit-area flex h-7 w-[88px] shrink-0 items-center justify-center rounded-pill text-body text-text-on-brand',
             due.overdue ? 'bg-chip-danger-fg' : 'bg-brand-blue',
             focusRing,
           )}

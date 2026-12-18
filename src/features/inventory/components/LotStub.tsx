@@ -17,11 +17,11 @@ export function StubShell({ stub, title, meta, badge }: StubShellProps) {
     <div className="relative flex h-[68px] overflow-hidden rounded-[16px] bg-surface-stub-body stub-notches">
       <div className="flex w-[84px] shrink-0 flex-col items-center bg-surface-stub pt-2">{stub}</div>
       <span aria-hidden="true" className="absolute top-3 left-[83.25px] h-11 w-[1.5px] dashes-y" />
-      <div className="flex min-w-0 flex-1 flex-col gap-2 pt-[15px] pl-4">
+      <div className="flex min-w-0 flex-1 flex-col gap-2 pt-[15px] pl-4 max-[359px]:pl-3">
         <p className="truncate text-card-title text-text-card-title">{title}</p>
         <p className="truncate text-micro font-normal text-text-muted">{meta}</p>
       </div>
-      <div className="mt-3.5 mr-[23px] self-start">{badge}</div>
+      <div className="mt-3.5 mr-[23px] self-start max-[359px]:mr-3">{badge}</div>
     </div>
   )
 }

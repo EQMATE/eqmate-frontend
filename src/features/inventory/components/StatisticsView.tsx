@@ -1,7 +1,7 @@
 import { useSearchParams } from 'react-router-dom'
-import PageTitle from '../../../components/common/PageTitle'
 import { ErrorState } from '../../../components/common/States'
 import { cardClass } from '../../../components/ui/card'
+import SegmentedTabs from '../../../components/ui/SegmentedTabs'
 import { cn } from '../../../utils/cn'
 import { useInventorySummary } from '../api'
 import {
@@ -16,7 +16,6 @@ import {
   type StatsPeriod,
   type StockKpis,
 } from '../statistics'
-import StatsTabs from './StatsTabs'
 
 const surface = 'bg-surface-card-strong shadow-neu-card rounded-lg'
 
@@ -32,7 +31,6 @@ export default function StatisticsView() {
   const [params, setParams] = useSearchParams()
   const period = parsePeriod(params.get('period'))
   const stats = PERIOD_STATS[period]
-  const subtitle = PERIOD_OPTIONS.find((option) => option.value === period)!.subtitle
 
   const selectPeriod = (value: StatsPeriod) => {
     const next = new URLSearchParams(params)
@@ -42,34 +40,21 @@ export default function StatisticsView() {
 
   return (
     <>
-      <PageTitle title="สถิติคลังอุปกรณ์" subtitle={`ชมรมถ่ายภาพ · ${subtitle}`} />
-      <main className="mx-auto flex w-full max-w-[390px] flex-col gap-3.5 px-[25px] pt-4 pb-6">
-        <StatsTabs active="overview" />
-        <div role="group" aria-label="ช่วงเวลา" className="flex w-full items-center rounded-sm bg-surface-card-soft p-[3px]">
-          {PERIOD_OPTIONS.map((option) => {
-            const selected = option.value === period
-            return (
-              <button
-                key={option.value}
-                type="button"
-                aria-pressed={selected}
-                onClick={() => selectPeriod(option.value)}
-                className={cn(
-                  'hit-area flex min-w-0 flex-1 items-center justify-center rounded-[8px] px-1.5 py-[7px] text-meta focus-visible:outline-2 focus-visible:outline-brand-primary',
-                  selected ? 'bg-brand-primary text-text-on-brand' : 'text-text-card-title',
-                )}
-              >
-                {option.label}
-              </button>
-            )
-          })}
-        </div>
+      <SegmentedTabs
+        label="ช่วงเวลา"
+        variant="soft"
+        value={period}
+        tabs={PERIOD_OPTIONS.map((option) => ({
+          value: option.value,
+          label: option.label,
+          onSelect: () => selectPeriod(option.value),
+        }))}
+      />
 
-        <KpiCards totalDelta={stats.totalDelta} />
-        <WeeklyChart stats={stats} />
-        <CategoryBars stats={stats} />
-        <TopItems stats={stats} />
-      </main>
+      <KpiCards totalDelta={stats.totalDelta} />
+      <WeeklyChart stats={stats} />
+      <CategoryBars stats={stats} />
+      <TopItems stats={stats} />
     </>
   )
 }

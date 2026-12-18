@@ -111,7 +111,7 @@ function historyMarker(handover: Handover): { label: string; className: string }
 /** "ประวัติ" tab: one white card with a row per handed-over, returned or cancelled handover (`1:1095`). */
 export function HandoverHistoryList({ handovers }: { handovers: Handover[] }) {
   return (
-    <ul aria-label="ประวัติการส่งมอบ" className="w-full divide-y-2 divide-border-chip rounded-sm bg-white px-[18px]">
+    <ul aria-label="ประวัติการส่งมอบ" className="w-full divide-y-2 divide-border-chip rounded-sm bg-white px-[18px] max-[359px]:px-3">
       {handovers.map((handover) => {
         const marker = historyMarker(handover)
         return (
@@ -132,7 +132,9 @@ export function HandoverHistoryList({ handovers }: { handovers: Handover[] }) {
             </span>
             <DateColumn label="วันที่ยืม" value={handover.borrowDateLabel} />
             <DateColumn label="วันที่คืน" value={handover.returnDateLabel} />
-            <span className="text-caption whitespace-nowrap text-brand-primary">รายละเอียด →</span>
+            <span className="text-caption whitespace-nowrap text-brand-primary">
+              <span className="max-[359px]:sr-only">รายละเอียด </span>→
+            </span>
           </Link>
         </li>
         )

@@ -1,5 +1,6 @@
 import { Link, useSearchParams } from 'react-router-dom'
 import { EmptyState, ErrorState, LoadingState } from '../../../components/common/States'
+import PageTitle from '../../../components/common/PageTitle'
 import Avatar from '../../../components/ui/Avatar'
 import Badge, { type BadgeTone } from '../../../components/ui/Badge'
 import SearchBar from '../../../components/ui/SearchBar'
@@ -68,12 +69,9 @@ export default function ReturnListView() {
           .sort((a, b) => returnedAt(b).localeCompare(returnedAt(a)))
 
   return (
-    <div className="mx-auto w-full max-w-[390px]">
-      <header className="px-[31px] pt-[calc(env(safe-area-inset-top)+41px)]">
-        <h1 className="text-page-title leading-[37px] text-text-primary">รายการคืน</h1>
-        <p className="mt-[5px] text-[15px] font-semibold text-text-muted">{tab.subtitle}</p>
-      </header>
-      <main className="flex w-full flex-col items-center gap-4 px-[27px] pt-4 pb-6">
+    <div>
+      <PageTitle title="รายการคืน" subtitle={tab.subtitle} />
+      <main className="page-box flex flex-col items-center gap-4 pt-4 pb-6">
         <SegmentedTabs
           label="สถานะการคืน"
           value={tab.value}
@@ -133,7 +131,7 @@ function ReturnedCard({ item }: { item: RequestListItem }) {
         <Avatar name={item.borrower.name} tone="brand" />
         <span className="mt-[3px] flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="truncate text-body text-text-card-title">{item.borrower.name}</span>
-          <span className="truncate text-meta font-normal text-text-muted">
+          <span className="text-meta font-normal break-words text-text-muted">
             {item.borrower.studentId} · {item.borrower.clubName}
           </span>
         </span>
@@ -183,7 +181,7 @@ function ReturnCard({ item }: { item: RequestListItem }) {
         <Avatar name={item.borrower.name} tone="brand" />
         <span className="mt-[3px] flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="truncate text-body text-text-card-title">{item.borrower.name}</span>
-          <span className="truncate text-meta font-normal text-text-muted">
+          <span className="text-meta font-normal break-words text-text-muted">
             {item.borrower.studentId} · {item.borrower.clubName}
           </span>
         </span>

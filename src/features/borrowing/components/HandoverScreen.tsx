@@ -25,7 +25,7 @@ export default function HandoverScreen({ id, title, subtitle, fallback = HANDOVE
   return (
     <>
       <BackHeader title={title} fallback={fallback} subtitle={handover ? subtitle(handover) : undefined} />
-      <main className="mx-auto flex w-full max-w-[390px] flex-col gap-3.5 px-[25px] pt-4 pb-6">
+      <main className="page-box flex flex-col gap-3.5 pt-4 pb-6">
         {query.isPending ? (
           <LoadingState count={3} itemClassName="h-[140px] w-full" className="gap-3.5" />
         ) : query.isError ? (

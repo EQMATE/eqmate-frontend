@@ -21,7 +21,7 @@ export default function LandingPage() {
         user={staff && { name: staff.name, role: staff.roleLabel, club: staff.clubName }}
         hasUnreadNotifications={staff?.hasUnreadNotifications}
       />
-      <main className="flex flex-col items-center gap-[22px] px-6 pb-6">
+      <main className="page-box flex flex-col items-center gap-[22px] pb-6">
         <h1 className="sr-only">แดชบอร์ดเจ้าหน้าที่</h1>
         <ModeToggle mode="borrow" />
 
@@ -47,12 +47,12 @@ export default function LandingPage() {
               {/* Faint panel behind the lower content (`1:237`). */}
               <span
                 aria-hidden="true"
-                className="absolute -inset-x-[30px] top-[37px] -bottom-6 -z-10 rounded-lg bg-surface-panel"
+                className="absolute -inset-x-[50px] top-[37px] -bottom-6 -z-10 rounded-lg bg-surface-panel"
               />
               <h2 className="w-full max-w-content-w text-caption leading-[15px] font-bold text-text-label">Overview ของวันนี้</h2>
               <section
                 aria-label="ภาพรวมวันนี้"
-                className="-mx-6 -my-5 flex w-[calc(100%+48px)] snap-x snap-mandatory scroll-px-6 gap-2 overflow-x-auto px-6 py-5 scrollbar-none"
+                className="-mx-page -my-5 flex w-[calc(100%+2*var(--spacing-page))] snap-x snap-mandatory scroll-px-page gap-2 overflow-x-auto px-page py-5 scrollbar-none"
               >
                 <OverviewStatCard value={dashboard.data.overview.inProgress} label="อยู่ระหว่างดำเนินการ" tone="warning" />
                 <OverviewStatCard value={dashboard.data.overview.pickedUp} label="มารับแล้ว" tone="success" />

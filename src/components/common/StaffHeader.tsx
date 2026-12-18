@@ -16,7 +16,7 @@ type StaffHeaderProps = {
 
 export default function StaffHeader({ subtitle, user, hasUnreadNotifications = false }: StaffHeaderProps) {
   return (
-    <header className="relative px-6 pt-[calc(env(safe-area-inset-top)+23px)] pb-[34px]">
+    <header className="page-box relative pt-[calc(env(safe-area-inset-top)+23px)] pb-[34px]">
       <div className="flex h-6 items-center justify-center gap-1.5 text-caption font-medium text-text-secondary">
         <span className="flex h-6 min-w-[62px] items-center justify-center rounded-sm bg-surface-glass px-2.5 inset-shadow-pill backdrop-blur-pill">
           {user?.role ?? <span className="h-3 w-8 animate-pulse rounded-full bg-white/60" />}

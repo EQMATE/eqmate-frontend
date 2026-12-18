@@ -84,11 +84,11 @@ export default function MovementHistoryView() {
         fallback={item ? equipmentDetailPath(item) : STOCK_HOME}
         subtitle={subtitle}
       />
-      <main className="mx-auto flex w-full max-w-[390px] flex-col gap-3.5 px-[25px] pt-4 pb-6">
+      <main className="page-box flex flex-col gap-3.5 pt-4 pb-6">
         <div
           role="group"
           aria-label="ประเภทรายการ"
-          className="-mx-[25px] -my-2 flex snap-x scroll-px-[25px] gap-1.5 overflow-x-auto px-[25px] py-2 scrollbar-none *:shrink-0 *:snap-start"
+          className="-mx-page -my-2 flex snap-x scroll-px-page gap-1.5 overflow-x-auto px-page py-2 scrollbar-none *:shrink-0 *:snap-start"
         >
           {MOVEMENT_FILTERS.map((option) => (
             <Chip

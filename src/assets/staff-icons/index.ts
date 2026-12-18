@@ -12,6 +12,8 @@
 // Handover exports (Phase 2.6): SVGs from `1:1087`, `1:1206`, `1:3452`, `1:3569`, `1:3679`, `1:6285`.
 // Round E (Approved screen `1:2992`): check-32 (`1:3005`, 32 px stroke 3), info-16 (`1:3033`, 16 px stroke 2.5)
 // and clock-16 (`1:3198`, 16 px stroke 2), SVG from the Figma `icon/*` nodes.
+// Home Bar redesign (`73:568` request, `73:531` stock): nav-*.svg from nodes `73:513`, `73:515`, `73:521`,
+// `73:526`, `73:546`, `73:506`, `73:555`, `73:509`, `73:565` (nav-stat: export background removed).
 import alert from './alert.svg'
 import alertThin from './alert-thin.svg'
 import arrowRight from './arrow-right.svg'
@@ -46,6 +48,15 @@ import fabPlus from './fab-plus.svg'
 import history from './history.svg'
 import home from './home.png'
 import image from './image.svg'
+import navAdd from './nav-add.svg'
+import navBox from './nav-box.svg'
+import navCalendar from './nav-calendar.svg'
+import navHandover from './nav-handover.svg'
+import navHistory from './nav-history.svg'
+import navHome from './nav-home.svg'
+import navRequest from './nav-request.svg'
+import navReturn from './nav-return.svg'
+import navStat from './nav-stat.svg'
 import info from './info.svg'
 import info16 from './info-16.svg'
 import purchaseOrder from './Purchase Order.png'
@@ -105,6 +116,15 @@ export const icons = {
   history,
   home,
   image,
+  navAdd,
+  navBox,
+  navCalendar,
+  navHandover,
+  navHistory,
+  navHome,
+  navRequest,
+  navReturn,
+  navStat,
   info,
   info16,
   purchaseOrder,

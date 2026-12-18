@@ -47,7 +47,7 @@ export default function CreateEquipmentView({ actor = 'Staff', clubName = '' }: 
   return (
     <>
       <BackHeader title="เพิ่มอุปกรณ์ใหม่" fallback={STOCK_HOME} />
-      <main className="mx-auto flex w-full max-w-[390px] flex-col px-[25px] pt-4 pb-6">
+      <main className="page-box flex flex-col pt-4 pb-6">
         {equipment.isPending ? (
           <LoadingState count={2} itemClassName="h-[240px] w-full" />
         ) : equipment.isError ? (
@@ -241,7 +241,7 @@ function Wizard({ items, target, actor, clubName }: WizardProps) {
   return (
     <>
       <BackHeader title={title} subtitle={subtitle} fallback={fallback} onBack={back} />
-      <main className="mx-auto w-full max-w-[390px] px-[25px] pt-4 pb-6">
+      <main className="page-box pt-4 pb-6">
         <form noValidate onSubmit={submit} className="flex flex-col gap-3.5">
           <StepIndicator step={step} />
           {dirty && <UnsavedNotice />}

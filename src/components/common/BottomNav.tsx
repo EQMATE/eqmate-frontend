@@ -4,8 +4,8 @@ import Icon from '../ui/Icon'
 import { getActiveNavItem, getNavVariant, NAV_ITEMS } from './navConfig'
 
 /**
- * Fixed glass "Home Bar" (`2:496`). Variant and active item are derived from the route
- * (implementation-plan §3.3). One inactive colour and equal-width items (approved OQ-2).
+ * Floating glass pill (`73:568` request, `73:531` stock), 16 px above the safe area. Variant and
+ * active item are derived from the route (implementation-plan §3.3). Items share the width equally.
  */
 export default function BottomNav() {
   const { pathname } = useLocation()
@@ -17,52 +17,57 @@ export default function BottomNav() {
     <nav
       aria-label={variant === 'stock' ? 'เมนูคลัง' : 'เมนูยืม-คืน'}
       data-variant={variant}
-      className="fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-column"
+      className="pointer-events-none fixed inset-x-0 bottom-[calc(16px+env(safe-area-inset-bottom))] z-40 flex justify-center pr-[max(10px,env(safe-area-inset-right))] pl-[max(10px,env(safe-area-inset-left))]"
     >
-      <div className="h-[calc(var(--spacing-nav-h)+env(safe-area-inset-bottom))] rounded-t-pill border-2 border-b-0 border-white bg-surface-glass px-[max(12px,env(safe-area-inset-left))] pt-[23px] backdrop-blur-glass">
-        <ul className={cn('grid', variant === 'stock' ? 'grid-cols-5' : 'grid-cols-4')}>
-          {items.map((item) => {
-            const isActive = item === active
-            return (
-              <li key={item.to} className="flex justify-center">
-                <Link
-                  to={item.to}
-                  aria-current={isActive ? 'page' : undefined}
+      <ul
+        className={cn(
+          'pointer-events-auto flex h-[52px] w-full max-w-[340px] rounded-full border-2 border-white bg-surface-glass backdrop-blur-glass',
+          // End padding places the outer items where the two Figma frames have them.
+          variant === 'stock' ? 'px-3' : 'px-6',
+        )}
+      >
+        {items.map((item) => {
+          const isActive = item === active
+          return (
+            <li key={item.to} className="flex min-w-0 flex-1">
+              <Link
+                to={item.to}
+                aria-current={isActive ? 'page' : undefined}
+                className={cn(
+                  'flex w-full items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-brand-primary',
+                  isActive ? 'text-brand-blue' : 'text-nav-inactive',
+                )}
+              >
+                <span
                   className={cn(
-                    'flex min-w-12 flex-col items-center gap-[5px] rounded-sm focus-visible:outline-2 focus-visible:outline-brand-primary',
-                    isActive ? 'text-brand-blue' : 'text-nav-inactive',
+                    'flex h-[42px] w-full flex-col items-center justify-center',
+                    !isActive && 'gap-[3px]',
                   )}
                 >
-                  <span className="flex h-[34px] items-end justify-center">
-                    {item.ring ? (
-                      <span className="flex size-[30px] items-center justify-center rounded-full border-[2.5px] border-current drop-shadow-[0_6px_7px_var(--color-brand-primary-shadow)]">
-                        <Icon name={item.icon} className="size-[26px]" />
-                      </span>
-                    ) : (
-                      <Icon name={item.icon} className={item.iconClass} />
-                    )}
-                  </span>
+                  <Icon name={item.icon} className={item.iconClass ?? 'size-6'} />
                   <span
                     className={cn(
-                      'text-nav-label whitespace-nowrap',
-                      isActive ? 'font-bold' : 'font-semibold',
+                      'whitespace-nowrap',
+                      isActive ? 'text-nav-label-active font-semibold' : 'text-nav-label font-normal',
                     )}
                   >
                     {item.label}
                   </span>
-                  <span
-                    aria-hidden="true"
-                    className={cn(
-                      'h-2 w-[45px] rounded-b-full',
-                      isActive ? 'bg-brand-blue shadow-indicator' : 'bg-transparent',
-                    )}
-                  />
-                </Link>
-              </li>
-            )
-          })}
-        </ul>
-      </div>
+                  {isActive && (
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        'h-[3px] max-w-full rounded-b-full bg-brand-blue shadow-indicator',
+                        variant === 'stock' ? 'w-[45px]' : 'w-[50px]',
+                      )}
+                    />
+                  )}
+                </span>
+              </Link>
+            </li>
+          )
+        })}
+      </ul>
     </nav>
   )
 }
