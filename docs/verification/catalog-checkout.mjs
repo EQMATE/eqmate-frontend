@@ -150,6 +150,7 @@ try {
     await page.getByLabel('บัญชีทดสอบ').selectOption('STAFF')
     await page.locator('select[name=club]').selectOption(request.club)
     await button(/CMU Account/).click()
+    if (request.club === 'ชมรมถ่ายภาพ') await page.getByRole('link', { name: /กลับคิวร่วม/ }).click()
     const article = page.locator('article').filter({ hasText: request.id })
     await article.waitFor()
     assert.equal((await article.innerText()).includes('sponsor@cmu.ac.th'), Boolean(request.guarantor))

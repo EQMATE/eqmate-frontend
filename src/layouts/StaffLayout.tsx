@@ -43,7 +43,7 @@ export default function StaffLayout() {
         )}
       >
         <OfflineBanner />
-        <Link className="block px-6 py-3 text-brand-blue" to="/staff">กลับคิวร่วมกับ Member และสลับบทบาท</Link>
+        <Link className="block px-6 py-3 text-brand-blue" to="/member/login">สลับบทบาท / ชมรม</Link>
         <Outlet />
       </div>
       <Toast />

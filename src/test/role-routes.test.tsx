@@ -11,16 +11,16 @@ test('anonymous staff links lead to the mock login', async () => {
   expect(await screen.findByLabelText('บัญชีทดสอบ')).toBeVisible()
 })
 
-test('staff from a different club only see their own queue', async () => {
+test('staff from a different club cannot open the photography dashboard', async () => {
   signIn('STAFF', 'ชมรมดนตรี')
   renderWithProviders(<AppRoutes />, '/staff/stock')
-  expect(await screen.findByText(/TX-MU-001 · รออนุมัติ/)).toBeVisible()
+  expect(await screen.findByText('ยังไม่มีแดชบอร์ดสำหรับชมรมนี้')).toBeVisible()
   expect(screen.queryByText(/TX-PH-003/)).toBeNull()
   expect(screen.queryByText(/เปิดแดชบอร์ด/)).toBeNull()
 })
 
-test('photography staff can open the existing dashboard from the shared queue', async () => {
+test('photography staff reach the dashboard from an old queue link', async () => {
   signIn('STAFF', 'ชมรมถ่ายภาพ')
-  renderWithProviders(<AppRoutes />, '/staff')
-  expect(await screen.findByText(/เปิดแดชบอร์ด/)).toHaveAttribute('href', '/staff/dashboard')
+  renderWithProviders(<AppRoutes />, '/staff/queue')
+  expect(await screen.findByRole('link', { name: 'โหมดคลัง' })).toBeVisible()
 })

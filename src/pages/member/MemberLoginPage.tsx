@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
+import { photographyClub } from '../../features/equipment/catalog'
 import brand from '../../assets/member/login/Group38.svg'
 import { accounts, clubOptions, currentClub, currentRole, signIn } from '../../features/auth/session'
 import type { Account } from '../../features/auth/session'
@@ -15,9 +16,11 @@ export default function MemberLoginPage() {
       <form className="member-demo-login" onSubmit={event => {
         event.preventDefault()
         try {
-          const home = signIn(role, String(new FormData(event.currentTarget).get('club') ?? ''))
+          const club = String(new FormData(event.currentTarget).get('club') ?? '')
+          const home = signIn(role, club)
+          const landing = role === 'STAFF' && club === photographyClub ? '/staff/dashboard' : home
           const from = state?.from
-          navigate(typeof from === 'string' && (from === home || from.startsWith(home + '/') || from.startsWith(home + '?')) ? from : home, { replace: true })
+          navigate(typeof from === 'string' && (from === home || from.startsWith(home + '/') || from.startsWith(home + '?')) ? from : landing, { replace: true })
         } catch {
           setError('เข้าสู่ระบบไม่ได้ กรุณาตรวจสอบชมรมและการจัดเก็บข้อมูลในเบราว์เซอร์')
         }

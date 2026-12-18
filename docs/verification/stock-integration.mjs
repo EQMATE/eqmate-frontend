@@ -12,11 +12,11 @@ try {
     await page.getByLabel('บัญชีทดสอบ').selectOption('STAFF')
     await page.locator('select[name=club]').selectOption(club)
     await page.getByRole('button', { name: /CMU Account/ }).click()
-    await page.locator('.role-board h1').waitFor()
+    await page.waitForURL(club === 'ชมรมถ่ายภาพ' ? '**/staff/dashboard' : '**/staff')
   }
   await login('ชมรมถ่ายภาพ')
-  await page.getByRole('link', { name: /เปิดแดชบอร์ด/ }).click()
-  await page.waitForURL('**/staff/dashboard')
+  await page.getByRole('link', { name: 'โหมดคลัง' }).click()
+  await page.waitForURL('**/staff/stock')
   for (const path of ['dashboard', 'requests', 'handovers', 'returns', 'stock', 'calendar', 'stock/statistics', 'stock/movements']) {
     await page.goto('/staff/' + path)
     await page.locator('nav[data-variant] a[aria-current=page]').waitFor()
@@ -27,8 +27,8 @@ try {
     }
     console.log('PASS', path)
   }
-  await page.getByRole('link', { name: /กลับคิวร่วม/ }).click()
-  await page.locator('.role-board h1').waitFor()
+  await page.goto('/staff/queue')
+  await page.waitForURL('**/staff/dashboard')
   await login('ชมรมดนตรี')
   await page.goto('/staff/stock')
   await page.locator('.role-board h1').waitFor()

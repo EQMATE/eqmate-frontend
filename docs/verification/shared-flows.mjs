@@ -22,6 +22,7 @@ async function login(role, club) {
   if (club) await page.locator('select[name=club]').selectOption(club)
   await responsive()
   await button(/CMU Account/).click()
+  if (role === 'STAFF' && club === 'ชมรมถ่ายภาพ') await page.getByRole('link', { name: /กลับคิวร่วม/ }).click()
   await page.locator(role === 'MEMBER' ? '.member-home' : '.role-board h1').waitFor()
   await responsive()
 }

@@ -1,3 +1,4 @@
+import { currentClub } from '../features/auth/session'
 import RequireRole from './RequireRole'
 import RoleLayout from '../layouts/RoleLayout'
 import { lazy, Suspense } from 'react'
@@ -44,7 +45,6 @@ const StaffCalendarPage = lazy(() => import('../pages/staff/StaffCalendarPage'))
 const StockStatisticsPage = lazy(() => import('../pages/staff/StockStatisticsPage'))
 const StockMovementHistoryPage = lazy(() => import('../pages/staff/StockMovementHistoryPage'))
 
-const StaffPage = lazy(() => import('../pages/staff/SharedQueuePage'))
 const MembershipPage = lazy(() => import('../pages/group-admin/MembershipPage'))
 const ActivationsPage = lazy(() => import('../pages/super-admin/ActivationsPage'))
 const BorrowReviewPage = lazy(() => import('../pages/member/BorrowReviewPage'))
@@ -75,6 +75,10 @@ const DefaultPolicyPage = lazy(() => import('../pages/group-admin/club-request/D
 const ReviewRequestPage = lazy(() => import('../pages/group-admin/club-request/ReviewRequestPage'))
 const TrackStatusPage = lazy(() => import('../pages/group-admin/club-request/TrackStatusPage'))
 const RequestResultPage = lazy(() => import('../pages/group-admin/club-request/RequestResultPage'))
+
+function StaffHome() {
+  return currentClub() === photographyClub ? <Navigate to="/staff/dashboard" replace /> : <h1>ยังไม่มีแดชบอร์ดสำหรับชมรมนี้</h1>
+}
 
 export default function AppRoutes() {
   return (
@@ -114,7 +118,8 @@ export default function AppRoutes() {
       </Route>
       <Route element={<RoleLayout />}>
         <Route element={<RequireRole role="STAFF" />}>
-          <Route path="/staff" element={<StaffPage />} />
+          <Route path="/staff" element={<StaffHome />} />
+          <Route path="/staff/queue" element={<Navigate to="/staff" replace />} />
         </Route>
         <Route element={<RequireRole role="GROUP_ADMIN" />}>
           <Route path="/group-admin" element={<MembershipPage />} />
