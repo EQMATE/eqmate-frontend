@@ -3,6 +3,7 @@ import { getEquipment } from '../equipment/catalog'
 export type Booking = {
   equipmentId: string
   day: number
+  returnDay?: number
   start: string
   end: string
   quantity: number
@@ -70,6 +71,7 @@ export function isBooking(value: unknown): value is Booking {
   if (reapplicationOf !== undefined && reapplicationOf !== reapplicationCase.originalId) return false
   return typeof equipmentId === 'string' && Boolean(getEquipment(equipmentId)) && typeof day === 'number'
     && Number.isInteger(day) && day >= 1 && day <= 30
+    && (!('returnDay' in value) || value.returnDay === undefined || (typeof value.returnDay === 'number' && Number.isInteger(value.returnDay) && value.returnDay >= day && value.returnDay <= 30))
     && typeof start === 'string' && startTimes.includes(start)
     && typeof end === 'string' && endTimes.includes(end)
     && typeof quantity === 'number' && Number.isInteger(quantity)

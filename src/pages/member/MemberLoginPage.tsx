@@ -12,7 +12,7 @@ export default function MemberLoginPage() {
   const [error, setError] = useState('')
   const options = clubOptions(role)
   return (
-    <div className="member-shell" data-section="login">
+    <div className="member-shell member-r3" data-section="login">
       <form className="member-demo-login" onSubmit={event => {
         event.preventDefault()
         try {

@@ -229,6 +229,54 @@
   --spacing-content-w: 321px;
   --spacing-toggle-w: 340px;
   --spacing-column: 430px;
+
+  /*
+   * ---------- Member redesign (round 3, design-reference/R3*.dc.html) ----------
+   * Used by the member and guest screens only. Staff screens keep the tokens above.
+   */
+  --font-thai: "IBM Plex Sans Thai", system-ui, sans-serif;
+  --font-code: ui-monospace, "SF Mono", Menlo, monospace;
+
+  --color-ink: #1e293b;
+  --color-ink-muted: #5b6478;
+  --color-ink-faint: #7b8499;
+  --color-accent: #4f46e5;
+  --color-accent-strong: #3730a3;
+  --color-accent-soft: #eef2ff;
+  --color-accent-line: #c7d2fe;
+  --color-sunken: #f2f4fa;
+  --color-frost: #ffffffb8;
+  --color-frost-soft: #ffffff99;
+  --color-tone-success: #1c6b36;
+  --color-tone-success-bg: #e2f3e6;
+  --color-tone-warning: #8a5300;
+  --color-tone-warning-bg: #fff0d4;
+  --color-tone-danger: #a8231e;
+  --color-tone-danger-bg: #ffe3e1;
+  --color-tone-neutral: #4b5468;
+  --color-tone-neutral-bg: #e8ebf2;
+
+  --radius-card: 24px;
+  --radius-hero: 28px;
+  --radius-thumb: 20px;
+  --radius-tile: 18px;
+
+  --shadow-hero: 0 14px 34px #1e286424;
+  --shadow-menu: 0 14px 34px #1e28642e;
+  --shadow-dock: 0 12px 30px #14183c40;
+
+  --animate-rise: rise 0.32s ease-out;
+}
+
+@keyframes rise {
+  from {
+    transform: translateY(12px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
 }
 
 /* Gradients are not a Tailwind theme namespace (spec §7): use bg-(image:--gradient-*). */
@@ -249,6 +297,7 @@
   --gradient-status-success: linear-gradient(to bottom, #9cf2e5, #4ccdba);
   --gradient-status-warning: linear-gradient(to bottom, #f4cc1a, #f0a05a);
   --gradient-status-danger: linear-gradient(to bottom, #ff5959, #f43f5e);
+  --gradient-member: linear-gradient(168deg, #dceef4 0%, #d6e3f9 38%, #d2dbfb 72%, #d3d9fc 100%);
 }
 
 @layer base {
@@ -268,6 +317,20 @@
   scrollbar-width: none;
   &::-webkit-scrollbar {
     display: none;
+  }
+}
+
+/* Press feedback of the member redesign (`.tap`); off when the user prefers reduced motion. */
+@utility tap {
+  transition: transform 0.12s ease, filter 0.12s ease;
+  &:active {
+    transform: scale(0.96);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+    &:active {
+      transform: none;
+    }
   }
 }
 

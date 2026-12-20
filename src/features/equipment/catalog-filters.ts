@@ -23,6 +23,10 @@ const categoryFilters = new Map([
   ['งานประดิษฐ์', 'เครื่องมือช่าง'],
   ['เครื่องมือช่างและนวัตกรรม', 'เครื่องมือช่าง'],
 ])
+export function catalogCategory(item: Equipment) {
+  return categoryFilters.get(item.category) ?? item.category
+}
+
 export const equipmentOwnerClubs = Array.from(new Set(searchableEquipment.map(item => item.club ?? photographyClub)))
 
 export function readCatalogFilters(params: URLSearchParams): CatalogFilters {
@@ -65,7 +69,7 @@ export function catalogAvailableStock(item: Equipment, date: string, reservation
 
 export function matchesCatalogFilters(item: Equipment, filters: CatalogFilters, scoreRestricted: boolean, reservations = readReservations()) {
   const club = item.club ?? photographyClub
-  const category = categoryFilters.get(item.category) ?? item.category
+  const category = catalogCategory(item)
   const membership = isClubMember(club)
   const blocked = !membership && item.permission === 'members-only'
   const availability = catalogAvailableStock(item, filters.date, reservations)

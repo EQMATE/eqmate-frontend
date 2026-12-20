@@ -14,6 +14,7 @@ export type SubmittedRequest = {
   id: string
   guarantor?: string
   club: string
+  returnDay?: number
   items: Booking[]
 }
 
@@ -84,6 +85,7 @@ export function submitMockRequest(content: RequestContent): Submission {
   const reapplication = content.items.some((item) => item.reapplicationOf === reapplicationCase.originalId)
   const firstReapplication = reapplication && !previous.some((submission) => submission.requests.some((request) => request.id === 'TX-PH-006'))
   const requests = Array.from(groupItems(content.items), ([club, items], index) => ({
+    ...(items[0].returnDay !== undefined && items.every(item => item.returnDay === items[0].returnDay) ? { returnDay: items[0].returnDay } : {}),
     ...(requiresGuarantor(items) ? { guarantor: content.guarantor?.trim() } : {}),
     id: `TX-${club === photographyClub ? 'PH' : 'CL'}-${String(firstReapplication && index === 0 ? 6 : next + index).padStart(3, '0')}`, club, items,
   }))

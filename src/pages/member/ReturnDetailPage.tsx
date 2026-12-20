@@ -1,4 +1,5 @@
-import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
+import { pendingDropoffReceipt } from '../../features/returns/dropoff'
+import { Navigate, Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import MemberFlowHeading from '../../components/common/MemberFlowHeading'
 import BookingSchedule from '../../features/borrowing/components/BookingSchedule'
 import PickupEquipmentCard from '../../features/borrowing/components/PickupEquipmentCard'
@@ -12,7 +13,8 @@ import documentIcon from '../../assets/member/transactions/return-document.svg'
 import overdueBatteryIcon from '../../assets/member/transactions/return-overdueBattery.svg'
 import overdueMemoryIcon from '../../assets/member/transactions/return-overdueMemory.svg'
 import infoIcon from '../../assets/member/transactions/return-info.svg'
-import { getReturnHistory, returnSummary } from '../../features/returns/return-history'
+import MemberDropoff from '../../features/returns/components/MemberDropoff'
+import { currentLoans, getReturnHistory, returnSummary } from '../../features/returns/return-history'
 import { getEquipment } from '../../features/equipment/catalog'
 import { getRequestLocation, getActivities, pickupSummary } from '../../features/borrowing/tracking'
 import { getScoreCase, scoreCaseQuery } from '../../features/reliability-score/score-data'
@@ -31,6 +33,16 @@ export default function ReturnDetailPage() {
   )
   const overdue = overdueRequested && (requestId === 'TX-PH-003' || Boolean(scoreOverdue))
   const early = !tracked?.returns && params.get('state') === 'early'
+  const loan = activity && currentLoans([activity]).find(entry => entry.request.id === requestId && entry.outstanding.length)
+  if (loan && !scoreOverdue && state?.historySearch === undefined && params.get('view') !== 'details') {
+    const receipt = pendingDropoffReceipt(loan.request.id)
+    if (receipt) return <Navigate replace to={'/member/returns/' + receipt + scoreCaseQuery(scoreScenario)} />
+    const query = new URLSearchParams(params)
+    query.set('view', 'details')
+    return <MemberDropoff key={loan.request.id} loan={loan} location={getRequestLocation(loan.request)}
+      backTo={state?.fromHome ? '/member' : '/member/borrowings'}
+      detailsTo={`/member/borrowings/${loan.request.id}/return?${query}`} />
+  }
   if (early && tracked?.pickup && activity) {
     const base = `/member/borrowings/${tracked.id}`
     const pickup = tracked.pickup

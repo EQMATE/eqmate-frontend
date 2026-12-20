@@ -13,7 +13,7 @@ const approvedStatuses = new Set<TrackedRequest['status']>([
   'รอตรวจสอบการยกเลิก', 'รอพิจารณาการแก้ไข', 'รอตรวจสอบปัญหา',
 ])
 
-function matchesTab(request: TrackedRequest, tab: ActivityTab) {
+export function matchesTab(request: TrackedRequest, tab: ActivityTab) {
   if (tab === 'approved') return approvedStatuses.has(request.status)
   if (tab === 'pending') return request.status === 'รออนุมัติ'
   return request.status === 'ถูกปฏิเสธ'

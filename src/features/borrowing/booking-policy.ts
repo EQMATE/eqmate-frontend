@@ -40,7 +40,7 @@ export function readReservations(excludeRequestId?: string) {
       const id = item.equipmentId
       const held = request.pickup ? request.pickup.quantities[id] : request.approved?.[id]
       const quantity = (held ?? 0) - (request.returned?.[id] ?? 0)
-      return quantity > 0 ? [{ ...item, quantity, returnDay: request.returnDay ?? item.day }] : []
+      return quantity > 0 ? [{ ...item, quantity, returnDay: request.returnDay ?? item.returnDay ?? item.day }] : []
     })
   })
 }
@@ -65,7 +65,13 @@ export function reservationCapacity(booking: Booking, reservations: ReturnType<t
 }
 
 export function currentBookingCapacity(booking: Booking, scenario?: BorrowingCase, submitting = false, reservations = readReservations()) {
-  const available = reservationCapacity(booking, reservations)
+  let available = Infinity
+  const lastDay = booking.returnDay ?? booking.day
+  for (let day = booking.day; day <= lastDay; day++) {
+    available = Math.min(available, reservationCapacity({
+      ...booking, day, start: day === booking.day ? booking.start : '00:00', end: day === lastDay ? booking.end : '24:00',
+    }, reservations))
+  }
   if (booking.equipmentId !== 'EQ-CAM-442') return available
   const stockConflict = scenario === 'stock-refresh' || (scenario === 'stock-change' && submitting)
   if (stockConflict && booking.day === 26 && booking.start === '09:00' && booking.end === '15:00') return 0
@@ -100,15 +106,16 @@ export function getBookingBlock(
   if (borrowingAccess(booking.equipmentId) === 'blocked') {
     return { kind: 'permission', label: 'เฉพาะสมาชิกชมรมเจ้าของอุปกรณ์' }
   }
-  const duration = durationError(booking, booking.day)
+  const duration = durationError(booking, booking.returnDay ?? booking.day)
   if (duration) return { kind: 'permission', label: duration }
   if (scoreBlocked(scenario)) return { kind: 'score', label: 'ไม่สามารถส่งคำขอยืมใหม่ได้' }
   if (scenario === 'pending-request' && booking.equipmentId === 'EQ-CAM-442') {
     return { kind: 'pending', label: 'มีคำขอรออนุมัติอยู่แล้ว', requestId: 'TX-PH-002' }
   }
   const existing = pending.find((request) => request.items.some((entry) =>
-    entry.equipmentId === booking.equipmentId && entry.day === booking.day
-    && entry.start < booking.end && booking.start < entry.end,
+    entry.equipmentId === booking.equipmentId
+    && (entry.day < (booking.returnDay ?? booking.day) || (entry.day === (booking.returnDay ?? booking.day) && entry.start < booking.end))
+    && ((entry.returnDay ?? entry.day) > booking.day || ((entry.returnDay ?? entry.day) === booking.day && booking.start < entry.end)),
   ))
   if (existing) return { kind: 'pending', label: 'มีคำขอรออนุมัติอยู่แล้ว', requestId: existing.id }
   const limit = currentBookingLimit(booking, scenario, submitting, reservations)

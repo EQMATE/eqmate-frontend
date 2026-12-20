@@ -1,3 +1,4 @@
+import '../../styles/member-request.css'
 import GuarantorField from '../../features/borrowing/components/GuarantorField'
 import { requiresGuarantor, validGuarantor } from '../../features/borrowing/guest-policy'
 import MemberFlowHeading from '../../components/common/MemberFlowHeading'
@@ -112,7 +113,7 @@ export default function BorrowReviewPage() {
         <form id={formId} className="member-booking-content member-booking-form member-borrow-review" onSubmit={(event) => { event.preventDefault(); submit() }}>
           <p className="member-review-intro">{reapplicationOf ? `ตรวจทานคำขอใหม่ · อ้างอิงคำขอเดิม ${reapplicationOf}` : 'ตรวจสอบรายละเอียดให้ถูกต้องก่อนยืนยันส่งคำขอ'}</p>
           <section className="member-booking-panel member-review-selection">
-            <div className="member-section-title"><h2>รายการที่เลือกไว้</h2><Link to={fromCartForm ? cartPath : backTo} state={backState}>แก้ไข</Link></div>
+            <div className="member-section-title"><h2>{total} ชิ้น · {groups.size} ชมรม</h2><Link to={fromCartForm ? cartPath : backTo} state={backState}>แก้ไข</Link></div>
             {Array.from(groups, ([club, entries]) => (
               <div key={club} className="member-review-group">
                 <h3>{club}</h3>
@@ -128,7 +129,7 @@ export default function BorrowReviewPage() {
             {groups.size > 1 && <p className="member-review-split">ระบบจะแยกคำขอยืมตามชมรมเจ้าของอุปกรณ์โดยอัตโนมัติ</p>}
             {reapplicationOf && <p>คำขอเดิม {reapplicationOf} จะยังเก็บประวัติการปฏิเสธไว้</p>}
           </section>
-          <BookingSchedule items={items} showDuration edit={editBooking} />
+          {Array.from(groups, ([club, entries], index) => <BookingSchedule key={club} items={entries} showDuration edit={editBooking} title={`คำขอ ${index + 1} · ${club}`} />)}
           <section className="member-booking-panel member-review-request">
             <div className="member-section-title">
               <div className="member-review-heading"><img src={documentIcon} alt="" /><h2>ข้อมูลสำหรับคำขอยืม</h2></div>

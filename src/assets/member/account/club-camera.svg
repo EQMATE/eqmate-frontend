@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+<defs><filter id="bcamerac2" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5"></feGaussianBlur></filter><linearGradient id="gcamerac2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2C2C32"></stop><stop offset="1" stop-color="#111113"></stop></linearGradient><radialGradient id="rcamerac2" cx=".38" cy=".35" r=".75"><stop offset="0" stop-color="#4C4380"></stop><stop offset=".55" stop-color="#15131F"></stop><stop offset="1" stop-color="#060608"></stop></radialGradient></defs>
+<ellipse cx="100" cy="170" rx="72" ry="7" fill="#000" opacity=".22" filter="url(#bcamerac2)"></ellipse>
+<path d="M74 64 L86 42 H122 L134 64Z" fill="#1E1E23"></path><rect x="94" y="46" width="20" height="9" rx="3" fill="#34343B"></rect>
+<rect x="26" y="62" width="148" height="98" rx="18" fill="url(#gcamerac2)"></rect>
+<rect x="26" y="62" width="36" height="98" rx="17" fill="#0C0C0E"></rect>
+<rect x="38" y="54" width="20" height="10" rx="4" fill="#6366F1"></rect>
+<circle cx="112" cy="112" r="42" fill="#0B0B0D" stroke="#36363E" stroke-width="6"></circle>
+<circle cx="112" cy="112" r="31" fill="#17171B" stroke="#2B2B31" stroke-width="2"></circle>
+<circle cx="112" cy="112" r="20" fill="url(#rcamerac2)"></circle><circle cx="104" cy="104" r="5" fill="#fff" opacity=".35"></circle>
+<circle cx="156" cy="76" r="4" fill="#8F7BFF"></circle>
+</svg>
