@@ -1,56 +1,42 @@
-import { ArrowLeftRight, Bell, House, SlidersHorizontal, Users } from 'lucide-react'
-import { NavLink, Outlet, useLocation } from 'react-router-dom'
-
-const links = [
-  { to: '/group-admin', label: 'บริหารชมรม', icon: House },
-  { to: '/group-admin/members', label: 'สมาชิก', icon: Users },
-  { to: '/group-admin/policy', label: 'นโยบาย', icon: SlidersHorizontal },
-  { to: '/group-admin/handover', label: 'โอนย้าย', icon: ArrowLeftRight },
-]
+import { Bell } from 'lucide-react'
+import { Outlet, useLocation } from 'react-router-dom'
+import GroupAdminBottomNav from '../features/group-admin/components/GroupAdminBottomNav'
 
 export default function GroupAdminLayout() {
   const { pathname } = useLocation()
-  const isClubRequestFlow = pathname.startsWith('/group-admin/club-request')
+  const flow = pathname.startsWith('/group-admin/club-request')
+  const hideBottomNav = flow && ['/submit', '/policy', '/review'].some((path) => pathname.endsWith(path))
 
   return (
-    <div className="mx-auto min-h-screen max-w-md border-x border-indigo-100 bg-[#F0F4FF] pb-20 text-slate-900 shadow-sm md:pb-0">
-      {!isClubRequestFlow && (
-        <header className="border-b border-indigo-100 bg-white">
-          <div className="mx-auto flex max-w-md items-center justify-between px-4 py-3">
-            <div>
-              <p className="text-xs text-slate-500">EQmate</p>
-              <h1 className="font-bold text-[#4F46E5]">ผู้ดูแลชมรม</h1>
-            </div>
-            <button type="button" className="flex h-9 w-9 items-center justify-center rounded-full bg-indigo-50" aria-label="แจ้งเตือน">
-              <Bell className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
-            </button>
-          </div>
-        </header>
-      )}
-
-      <main className="mx-auto max-w-md p-4">
-        <Outlet />
-      </main>
-
-      {!isClubRequestFlow && (
-        <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-indigo-100 bg-white px-2 pb-[env(safe-area-inset-bottom)]" aria-label="เมนูผู้ดูแลชมรม">
-          <div className="mx-auto grid max-w-md grid-cols-4">
-            {links.map(({ to, label, icon: Icon }) => (
-              <NavLink
-                key={to}
-                to={to}
-                end={to === '/group-admin'}
-                className={({ isActive }) =>
-                  `flex min-h-16 flex-col items-center justify-center gap-1 text-xs ${isActive ? 'font-semibold text-[#4F46E5]' : 'text-slate-500'}`
-                }
+    <div className="min-h-screen overflow-x-hidden bg-gradient-to-b from-[#F4F6FF] via-[#E8ECFF] to-[#D6DCFF] text-slate-900">
+      <div className="relative mx-auto min-h-screen w-full max-w-md overflow-x-hidden bg-[radial-gradient(circle_at_50%_20%,rgba(196,181,253,0.35),rgba(255,255,255,0)_70%),linear-gradient(to_bottom,#F4F6FF,#E8ECFF,#D6DCFF)] shadow-xl">
+        {!flow && (
+          <header className="sticky top-0 z-30 border-b border-white/70 bg-white/65 pt-[env(safe-area-inset-top)] backdrop-blur-xl">
+            <div className="flex items-center justify-between px-4 py-3">
+              <div>
+                <p className="text-xs tracking-wide text-indigo-500">EQmate</p>
+                <h1 className="font-bold tracking-tight text-[#5B6AF0]">ผู้ดูแลชมรม</h1>
+              </div>
+              <button
+                type="button"
+                className="flex min-h-11 min-w-11 items-center justify-center rounded-full bg-white/80 text-indigo-600 shadow-[0_4px_16px_rgba(91,106,240,.12)] transition hover:-translate-y-0.5 active:scale-[0.98]"
+                aria-label="การแจ้งเตือน"
               >
-                <Icon className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
-                <span>{label}</span>
-              </NavLink>
-            ))}
-          </div>
-        </nav>
-      )}
+                <Bell className="h-5 w-5" aria-hidden="true" />
+              </button>
+            </div>
+          </header>
+        )}
+        <main className={hideBottomNav
+          ? 'relative mx-auto w-full px-4 pt-[calc(env(safe-area-inset-top)+1rem)] pb-4'
+          : flow
+            ? 'relative mx-auto w-full px-4 pt-[calc(env(safe-area-inset-top)+1rem)] pb-24'
+            : 'relative mx-auto w-full px-4 pt-5 pb-24'}
+        >
+          <Outlet />
+        </main>
+        {!hideBottomNav && <GroupAdminBottomNav />}
+      </div>
     </div>
   )
 }

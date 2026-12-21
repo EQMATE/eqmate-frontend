@@ -19,11 +19,12 @@ import ProfilePage from '../pages/member/ProfilePage'
 import GroupAdminLayout from '../layouts/GroupAdminLayout'
 import GroupAdminLoginPage from '../pages/group-admin/LoginPage'
 import ClubSettingsPage from '../pages/group-admin/ClubSettingsPage'
+import ClubInfoPage from '../pages/group-admin/ClubInfoPage'
 import MemberManagementPage from '../pages/group-admin/MemberManagementPage'
+import JoinRequestsPage from '../pages/group-admin/JoinRequestsPage'
 import BorrowPolicyPage from '../pages/group-admin/BorrowPolicyPage'
 import StaffManagementPage from '../pages/group-admin/StaffManagementPage'
 import LeadershipHandoverPage from '../pages/group-admin/LeadershipHandoverPage'
-import ClubAnalyticsPage from '../pages/group-admin/ClubAnalyticsPage'
 import { ClubRequestFlowProvider } from '../features/group-admin/components/ClubRequestFlowContext'
 import CreateClubIntroPage from '../pages/group-admin/club-request/CreateClubIntroPage'
 import SubmitClubRequestPage from '../pages/group-admin/club-request/SubmitClubRequestPage'
@@ -69,10 +70,13 @@ export default function AppRoutes() {
           <Route path="result" element={<RequestResultPage />} />
         </Route>
         <Route path="members" element={<MemberManagementPage />} />
+        <Route path="join-requests" element={<JoinRequestsPage />} />
+        <Route path="club-info" element={<ClubInfoPage />} />
         <Route path="staff" element={<StaffManagementPage />} />
         <Route path="policy" element={<BorrowPolicyPage />} />
-        <Route path="handover" element={<LeadershipHandoverPage />} />
-        <Route path="analytics" element={<ClubAnalyticsPage />} />
+        <Route path="leadership" element={<LeadershipHandoverPage />} />
+        <Route path="handover" element={<Navigate to="/group-admin/leadership" replace />} />
+        <Route path="analytics" element={<Navigate to="/group-admin/leadership" replace />} />
       </Route>
       {/* Staff */}
       {/* <Route element={<RequireRole allow={['STAFF']} />}>

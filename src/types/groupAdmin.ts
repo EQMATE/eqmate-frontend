@@ -4,6 +4,8 @@ export type ClubType =
   | 'ศิลปะ'
   | 'อาสาสมัคร'
   | 'เทคโนโลยี'
+  | 'ได้ตึก'
+  | 'บำเพ็ญประโยชน์'
   | 'อื่นๆ'
 
 export type ClubRequestStatus =

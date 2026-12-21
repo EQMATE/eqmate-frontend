@@ -1,25 +1,25 @@
-import { createContext, useContext, type Dispatch, type SetStateAction } from 'react'
+﻿import { createContext, useContext, type Dispatch, type SetStateAction } from 'react'
 import type { ClubRequestForm, DefaultPolicy } from '../../../types/clubRequest'
 
 export const initialPolicy: DefaultPolicy = {
   membersAllowed: true,
   staffAllowed: true,
-  externalAllowed: false,
+  externalAllowed: true,
   maxItems: 3,
   maxDurationHours: 72,
   returnBufferHours: 1,
-  penaltyRule: 'ปกติ',
+  penaltyRule: 'บังคับเมื่อยืมเกิน 24 ชม.',
 }
 
 export const initialForm: ClubRequestForm = {
-  applicantName: 'พิมพ์ชนก ใจดี',
-  studentId: '65123456',
+  applicantName: 'กนกวรรณ สุขใจ',
+  studentId: '65010123 · คณะวิศวกรรมศาสตร์',
   applicantRole: 'ผู้ก่อตั้งชมรม',
-  clubNameThai: 'ชมรมหุ่นยนต์และนวัตกรรม',
-  clubNameEnglish: 'Robotics and Innovation Club',
-  description: 'ส่งเสริมการเรียนรู้ด้านหุ่นยนต์และนวัตกรรม ผ่านการลงมือทำ โครงงาน และกิจกรรมร่วมกัน',
-  category: 'เทคโนโลยี',
-  documents: [{ id: 'doc-1', name: 'แผนการจัดตั้งชมรม.pdf', mimeType: 'application/pdf', size: 1240000, verified: true }],
+  clubNameThai: 'ชมรมถ่ายภาพ',
+  clubNameEnglish: 'Entaneer Photo Club',
+  description: 'ส่งเสริมการเรียนรู้และการสร้างสรรค์ภาพถ่าย ผ่านการฝึกปฏิบัติ เวิร์กช็อป และกิจกรรมร่วมกัน',
+  category: 'ได้ตึก',
+  documents: [{ id: 'doc-1', name: 'คำสั่งแต่งตั้งกรรมการชมรม.pdf', mimeType: 'application/pdf', size: 1800000, verified: true }],
   policy: initialPolicy,
   reviewerNote: '',
   status: 'pending',
