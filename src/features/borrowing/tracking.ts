@@ -114,6 +114,20 @@ const sampleRequests: TrackedRequest[] = [
     items: [{ ...sampleTime, day: 27, equipmentId: 'EQ-AUD-122', quantity: 1 }],
   },
   {
+    id: 'TX-PH-007', activityId: 'ACT-261126-00', club: photographyClub, status: 'กำลังยืม',
+    items: [{ equipmentId: 'EQ-CAM-110', day: 24, start: '09:00', end: '15:00', quantity: 2 }],
+    approved: { 'EQ-CAM-110': 2 }, pickupAssetCodes: { 'EQ-CAM-110': 'EQ-CAM-004, EQ-CAM-005' },
+    pickup: { kind: 'pickup', quantities: { 'EQ-CAM-110': 2 }, photos: [] },
+    location: 'ห้องชมรมถ่ายภาพ อาคารกิจกรรม',
+  },
+  {
+    id: 'TX-MU-003', activityId: 'ACT-261125-05', club: 'ชมรมดนตรี', status: 'กำลังยืม',
+    items: [{ equipmentId: 'EQ-SPK-012', day: 25, start: '09:00', end: '12:00', quantity: 1 }],
+    approved: { 'EQ-SPK-012': 1 }, pickupAssetCodes: { 'EQ-SPK-012': 'EQ-SPK-012' },
+    pickup: { kind: 'pickup', quantities: { 'EQ-SPK-012': 1 }, photos: [] },
+    location: 'ห้องชมรมดนตรี อาคาร 30',
+  },
+  {
     id: reapplicationCase.originalId, activityId: reapplicationCase.activityId, club: photographyClub, status: 'ถูกปฏิเสธ',
     items: [{ ...sampleTime, day: 25, equipmentId: reapplicationCase.equipmentId, quantity: 1 }],
     detail: 'ขาตั้งกล้อง · ขอ 1 ชิ้น · อนุมัติ 0',
@@ -125,6 +139,7 @@ const sampleActivities = [
   { id: 'ACT-261126-00', title: 'ถ่ายภาพกิจกรรมชมรม', reason: 'ใช้ถ่ายภาพกิจกรรมของชมรมภายในมหาวิทยาลัย' },
   { id: 'ACT-261126-01', title: 'บันทึกภาพกิจกรรมนักศึกษา', reason: 'ใช้ถ่ายภาพและบันทึกเสียงกิจกรรมนักศึกษาภายในมหาวิทยาลัย' },
   { id: 'ACT-261127-02', title: 'สัมภาษณ์นักศึกษา', reason: 'ใช้บันทึกเสียงสัมภาษณ์นักศึกษาภายในมหาวิทยาลัย' },
+  { id: 'ACT-261125-05', title: 'ซ้อมดนตรีกลางแจ้ง', reason: 'ใช้ลำโพงซ้อมการแสดงดนตรีกลางแจ้งของชมรม' },
   { id: reapplicationCase.activityId, title: reapplicationCase.title, reason: reapplicationCase.reason },
 ]
 

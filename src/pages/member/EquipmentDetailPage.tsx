@@ -1,3 +1,4 @@
+import MemberOriginLink from '../../components/member/MemberOriginLink'
 import MemberFlowHeading from '../../components/common/MemberFlowHeading'
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { borrowingCaseQuery, readBorrowingCase, scoreBlocked } from '../../features/borrowing/booking-policy'
@@ -76,14 +77,14 @@ export default function EquipmentDetailPage() {
           <div className="member-detail-callout member-permission" data-permission={restricted ? 'members-only' : specialPrinter ? 'normal' : item.permission ?? 'normal'}>
             <span className="member-detail-glyph">{(!restricted && (!item.permission || specialPrinter)) ? <img src={eligibleIcon} alt="" /> : <img src={processIcon} alt="" />}</span>
             <div><strong>{permissionTitle}</strong><p>{permissionCopy}</p>
-              {restricted && <Link to={`/member/reliability-score${caseQuery}`}>ดูคะแนนและข้อจำกัด</Link>}
+              {restricted && <MemberOriginLink to={`/member/reliability-score${caseQuery}`}>ดูคะแนนและข้อจำกัด</MemberOriginLink>}
             </div>
           </div>
           <div className="member-detail-callout member-permission-note" data-special={special}>
             <span className="member-detail-glyph"><img src={special ? specialReviewIcon : processIcon} alt="" /></span>
             <div><strong>{membersOnly ? 'ยังส่งคำขอไม่ได้' : !item.available ? item.status : specialPrinter ? 'ต้องรออนุมัติพิเศษ' : special ? 'การอนุมัติพิเศษ' : 'กระบวนการอนุมัติปกติ'}</strong>
               <p>{membersOnly ? 'เฉพาะสมาชิกชมรมเจ้าของอุปกรณ์' : !item.available ? 'ขณะนี้ไม่มีอุปกรณ์พร้อมให้ยืม' : specialPrinter ? 'หลังส่งคำขอ ผู้ดูแลจะตรวจสอบเหตุผลและรายละเอียดกิจกรรมก่อนตัดสินใจ การส่งคำขอไม่รับประกันว่าจะได้รับอุปกรณ์' : special ? 'ผู้ดูแลชมรมจะพิจารณาเหตุผลและรายละเอียดกิจกรรม' : <>การส่งคำขอไม่ได้หมายความว่าได้รับอุปกรณ์ทันที<br />Staff จะตรวจสอบคำขอก่อน</>}</p>
-              {owningClub && <Link to={`/member/clubs/${owningClub.id}${caseQuery}`}>ดูข้อมูลชมรม</Link>}
+              {owningClub && <MemberOriginLink to={`/member/clubs/${owningClub.id}${caseQuery}`}>ดูข้อมูลชมรม</MemberOriginLink>}
             </div>
           </div>
         </section>

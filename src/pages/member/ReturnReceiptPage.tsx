@@ -1,17 +1,19 @@
 import { useLocation, useParams } from 'react-router-dom'
 import MemberFlowHeading from '../../components/common/MemberFlowHeading'
 import receiptCheck from '../../assets/member/transactions/return-check.svg'
+import { DropoffReceipt } from '../../features/returns/components/MemberDropoff'
 import { getReturnReceipt } from '../../features/returns/return-history'
 
 export default function ReturnReceiptPage() {
   const { receiptId } = useParams()
   const { state } = useLocation()
+  if (receiptId?.startsWith('drop-')) return <DropoffReceipt key={receiptId} id={receiptId} />
   const result = getReturnReceipt(receiptId)
   const { record, receipt } = result ?? {}
 
   return (
     <>
-      <MemberFlowHeading title="หลักฐานการคืนอุปกรณ์" subtitle="Equipment Return Receipt" backTo={record ? `/member/borrowings/${record.requestId}/return` : '/member/history'} backState={state} backLabel="กลับไปรายละเอียดการคืน" />
+      <MemberFlowHeading title="หลักฐานการคืนอุปกรณ์" subtitle="Equipment Return Receipt" backTo={record ? `/member/borrowings/${record.requestId}/return` : '/member/history?tab=history'} backState={state} backLabel="กลับไปรายละเอียดการคืน" />
       <div className="member-booking-content member-receipt-view">
         {receipt && record ? <section className="member-booking-panel">
           <div className="member-receipt-title"><img src={receiptCheck} alt="" /><h2>รับคืนอุปกรณ์แล้ว</h2><p>ใบรับคืนครั้งที่ {receipt.number}</p><strong>{receipt.id}</strong></div>

@@ -1,4 +1,4 @@
-type ScoreEvent = {
+export type ScoreEvent = {
   id: string
   title: string
   reference: string
@@ -7,6 +7,8 @@ type ScoreEvent = {
   impact: string
   beforeAfter?: string
   notes?: string[]
+  tag?: string
+  pending?: boolean
   pickupWarning?: { club: string; scheduled: string; check: string; released: string; rule: string }
 }
 
@@ -21,8 +23,9 @@ type ScoreAction = {
   | { kind: 'investigation' | 'damage'; to: string; tone: 'pending' | 'blocked' }
 )
 
-type ScoreCase = {
+export type ScoreCase = {
   score: number
+  summary?: { recentChange: string; onTime: string; warnings: number }
   events: ScoreEvent[]
   actions: ScoreAction[]
 }
@@ -58,15 +61,20 @@ const severeDamage: ScoreEvent = {
 
 const cases = {
   normal: {
-    score: 4.6, actions: [],
+    score: 4.7, actions: [],
+    summary: { recentChange: '+0.1', onTime: '10/12', warnings: 1 },
     events: [
-      { id: 'early-return', title: 'คืนครบก่อนกำหนด', reference: 'ACT-261130-01', date: '30 พ.ย. 2569', detail: 'สภาพปกติ', impact: '+0.1' },
+      { id: 'lens-review', title: 'Staff แจ้งเลนส์มีรอยขีด', reference: 'TX-PH-004', date: '20 ธ.ค. 2569',
+        detail: 'ผลตรวจอยู่ระหว่างรอการทบทวน · ยังไม่หักคะแนน', impact: 'รอผล', pending: true, tag: 'ขอทบทวนได้ถึง 30 ธ.ค.' },
+      { id: 'on-time-return', title: 'คืนตรงเวลา ครบ สภาพปกติ', reference: 'TX-MU-001', date: '3 ธ.ค. 2569',
+        detail: 'Staff ตรวจรับครบและปิดรายการแล้ว', impact: '+0.1' },
+      { id: 'early-return', title: 'คืนก่อนกำหนด สภาพปกติ', reference: 'ACT-261130-01', date: '30 พ.ย. 2569', detail: 'สภาพปกติ', impact: '+0.1' },
       {
         id: 'no-show-warning', title: 'ไม่มารับอุปกรณ์', reference: 'TX-MU-005', date: '29 พ.ย. 2569',
-        detail: 'ครั้งแรก · ไม่หักคะแนน', impact: 'เตือน',
+        detail: 'ครั้งแรก · ไม่หักคะแนน', impact: 'เตือน', tag: 'ครั้งแรก · ไม่หักคะแนน',
         notes: ['ตรวจสอบเงื่อนไขแล้ว', 'เกิดซ้ำภายใน 90 วัน หัก 0.2 คะแนน', 'บันทึกเหตุการณ์แล้ว'],
       },
-      { id: 'grace-period', title: 'คืนช้า 10 นาที', reference: 'TX-PH-008', date: '28 พ.ย. 2569', detail: 'อยู่ในช่วงผ่อนผัน 15 นาที', impact: '0.0' },
+      { id: 'grace-period', title: 'คืนช้า 10 นาที', reference: 'TX-PH-008', date: '28 พ.ย. 2569', detail: 'อยู่ในช่วงผ่อนผัน 15 นาที', impact: '0.0', tag: 'อยู่ในช่วงผ่อนผัน 15 นาที' },
       lateReturn,
     ],
   },

@@ -1,3 +1,4 @@
+import MemberOriginLink from '../../components/member/MemberOriginLink'
 import { useRef, useState } from 'react'
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import MemberFlowHeading from '../../components/common/MemberFlowHeading'
@@ -15,7 +16,9 @@ const applicationDateFormat = new Intl.DateTimeFormat('th-TH-u-ca-gregory', {
 export default function ClubDetailPage() {
   const { clubId } = useParams()
   const club = clubs.find((entry) => entry.id === clubId)
-  return club ? <ClubEquipment key={club.id} club={club} /> : <p className="member-catalog-empty">ไม่พบชมรม</p>
+  const { search } = useLocation()
+  return club ? <ClubEquipment key={club.id} club={club} /> :
+    <MemberFlowHeading title="ไม่พบชมรม" backTo={`/member/clubs${search}`} backLabel="กลับไปรายชื่อชมรม" />
 }
 
 function ClubEquipment({ club }: { club: (typeof clubs)[number] }) {
@@ -40,14 +43,14 @@ function ClubEquipment({ club }: { club: (typeof clubs)[number] }) {
 
   return (
     <>
-      {!submittedAt && <MemberFlowHeading title={club.name} backTo={`/member/clubs${search}`} backLabel="กลับไปรายชื่อชมรม" />}
+      <MemberFlowHeading title={club.name} backTo={`/member/clubs${search}`} backLabel="กลับไปรายชื่อชมรม" />
       <div className={submittedAt ? 'member-booking-content member-club-application' : 'member-booking-content'}>
         {submittedAt ? <>
           <dialog ref={cancel} className="member-request-dialog" aria-label="ยืนยันการยกเลิก">
             <h2>ยกเลิกคำขอเข้าร่วม{club.name}?</h2><p>คุณสามารถสมัครใหม่ได้ภายหลัง</p>
             <form method="dialog" className="member-flow-actions"><button>กลับ</button><button onClick={() => updateApplication(false)}>ยืนยันการยกเลิก</button></form>
           </dialog>
-          <section className="member-club-pending"><span><img src={pendingIcon} alt="" /></span><h1>คำขอกำลังรอการอนุมัติ</h1><p>คำขอเข้าร่วม{club.name}ของคุณกำลังอยู่ระหว่างการพิจารณาโดยผู้ดูแลชมรม<br />เราจะแจ้งให้คุณทราบเมื่อมีการตัดสินใจแล้ว</p></section>
+          <section className="member-club-pending"><span><img src={pendingIcon} alt="" /></span><h2>คำขอกำลังรอการอนุมัติ</h2><p>คำขอเข้าร่วม{club.name}ของคุณกำลังอยู่ระหว่างการพิจารณาโดยผู้ดูแลชมรม<br />เราจะแจ้งให้คุณทราบเมื่อมีการตัดสินใจแล้ว</p></section>
           <section className="member-booking-panel"><h2>รายละเอียดคำขอ</h2><p>{club.id}-{submittedAt.getTime()}</p><dl className="member-receipt-facts"><div><dt>ชมรม</dt><dd>{club.name}</dd></div><div><dt>วันที่ส่งคำขอ</dt><dd><time dateTime={submittedAt.toISOString()}>{applicationDateFormat.format(submittedAt)}</time></dd></div></dl></section>
           <div className="member-flow-actions member-stacked-actions">
             <Link className="member-flow-primary" to={`/member${caseQuery}`}>กลับสู่หน้าแรก</Link>
@@ -78,9 +81,9 @@ function ClubEquipment({ club }: { club: (typeof clubs)[number] }) {
             </dialog>
           </section>}
           <h2>รายการอุปกรณ์</h2>
-          {items.map((item) => <Link key={item.id} className="member-booking-panel" to={`/member/equipment/${item.id}${caseQuery}`}>
+          {items.map((item) => <MemberOriginLink key={item.id} className="member-booking-panel" to={`/member/equipment/${item.id}${caseQuery}`}>
             <div className="member-booking-item"><img src={item.image} alt="" /><div><h3>{item.name}</h3><p>#{item.id}</p><p>{item.available}/{item.total} ชิ้น</p></div></div>
-          </Link>)}
+          </MemberOriginLink>)}
           {!items.length && <p className="member-catalog-empty">ยังไม่มีรายการอุปกรณ์</p>}
         </>}
         {error && <p role="alert">{error}</p>}

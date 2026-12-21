@@ -157,6 +157,7 @@ export default function AppRoutes() {
           <Route path="reliability-score" element={<ReliabilityScorePage />} />
           <Route path="reliability-score/rules" element={<ReliabilityScorePage rules />} />
           <Route path="reliability-score/events/:eventId" element={<ReliabilityScorePage />} />
+          <Route path="guest" element={<ClubsPage />} />
           <Route path="clubs" element={<ClubsPage />} />
           <Route path="clubs/new" element={<ClubActivationPage />} />
           <Route path="clubs/:clubId" element={<ClubDetailPage />} />

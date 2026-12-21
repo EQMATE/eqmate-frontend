@@ -9,6 +9,7 @@ import tripod from '../../assets/member/catalog/BackgroundBorder3.png'
 import reflector from '../../assets/member/catalog/EquipmentGlyphPanel.png'
 import memory from '../../assets/member/catalog/EquipmentGlyphPanel1.png'
 import arduino from '../../assets/member/account/clubs-arduino.jpg'
+import speaker from '../../assets/member/catalog/speaker.svg'
 
 export type Equipment = {
   id: string
@@ -82,6 +83,17 @@ const equipmentVariants: Equipment[] = [
     included: 'ตัวเครื่องพิมพ์ 3D, สายไฟและ Adapter, หัวฉีดสำรอง (Nozzle Kit), เกรียงและคีมแกะชิ้นงาน, คู่มือความปลอดภัย',
   },
   {
+    id: 'EQ-CAM-110', name: 'Canon EOS 5D Mark IV', image: camera, available: 1, total: 3,
+    searchTerms: ['กล้อง DSLR Canon EOS 5D'],
+    status: 'พร้อมให้ยืม', category: 'กล้องและถ่ายภาพ', club: photographyClub,
+    maxPerRequest: 2, location: 'ห้องชมรมถ่ายภาพ อาคารกิจกรรม',
+  },
+  {
+    id: 'EQ-SPK-012', name: 'ลำโพงพกพา + ขาตั้ง', image: speaker, available: 1, total: 2,
+    status: 'พร้อมให้ยืม', category: 'เครื่องเสียง', club: 'ชมรมดนตรี',
+    maxPerRequest: 1, location: 'ห้องชมรมดนตรี อาคาร 30',
+  },
+  {
     id: 'EQ-CAM-301', name: 'กล้อง Action GoPro', image: gopro, available: 1, total: 3,
     status: 'พร้อมให้ยืม', category: 'กล้องและถ่ายภาพ', club: 'ชมรมอาสาพัฒนาและบำเพ็ญประโยชน์',
     location: 'ยังไม่ระบุจุดรับ–คืน (ข้อมูลจำลอง)',
@@ -90,7 +102,9 @@ const equipmentVariants: Equipment[] = [
 
 export const searchableEquipment = [...equipment, ...equipmentVariants]
 
-export const popular = [equipment[3], lensItem, cameraItem, equipment[0]]
+export const popular = ['EQ-CAM-110', 'EQ-AUD-122', 'EQ-SPK-012'].flatMap(id =>
+  searchableEquipment.filter(item => item.id === id),
+)
 
 export function getEquipment(id?: string) {
   return searchableEquipment.find((item) => item.id === id)

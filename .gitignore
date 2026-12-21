@@ -31,3 +31,5 @@ docs/
 *.sw?
 
 .claude/screenshots/
+
+/design-reference 2/

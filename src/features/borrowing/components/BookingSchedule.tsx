@@ -8,7 +8,7 @@ import { getEquipment } from '../../equipment/catalog'
 import type { Booking } from '../booking'
 
 type BookingScheduleProps = {
-  items: (Booking & { returnDay?: number })[]
+  items: Booking[]
   showDuration?: boolean
   edit?: ReactNode
   returnDay?: number
@@ -32,8 +32,8 @@ function minutesOfDay(time: string) {
   return hour * 60 + minute
 }
 
-function formatDuration(start: string, end: string) {
-  const total = minutesOfDay(end) - minutesOfDay(start)
+function formatDuration(start: string, end: string, days: number) {
+  const total = days * 1440 + minutesOfDay(end) - minutesOfDay(start)
   const hours = Math.floor(total / 60)
   const minutes = total % 60
   return [hours && `${hours} ชั่วโมง`, minutes && `${minutes} นาที`].filter(Boolean).join(' ')
@@ -52,7 +52,7 @@ export default function BookingSchedule({ items, showDuration = false, edit, ret
   for (const { equipmentId, day, start, end, returnDay: itemReturnDay } of items) {
     const item = getEquipment(equipmentId)
     const location = pickupLocation ?? item?.location ?? 'ห้องชมรมถ่ายภาพ อาคารกิจกรรม'
-    const dueDay = itemReturnDay ?? returnDay ?? day
+    const dueDay = returnDay ?? itemReturnDay ?? day
     const key = JSON.stringify([day, dueDay, start, end])
     const name = item?.name ?? equipmentId
     const existing = windows.get(key)
@@ -94,7 +94,7 @@ export default function BookingSchedule({ items, showDuration = false, edit, ret
                 <dd><img src={clockIcon} alt="" /><time dateTime={`${returnDateTime}T${end}`}>{end} น.</time></dd>
               </div>
             </dl>
-            {showDuration && returnDay === day && <p className="member-review-duration">ระยะเวลา {formatDuration(start, end)} · ภายในวันเดียวกัน</p>}
+            {showDuration && <p className="member-review-duration">ระยะเวลา {formatDuration(start, end, returnDay - day)}{returnDay === day && ' · ภายในวันเดียวกัน'}</p>}
             {Array.from(locations, (location) => (
               <div key={location} className="member-booking-location">
                 <img src={locationIcon} alt="" />

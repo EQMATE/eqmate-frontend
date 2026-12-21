@@ -1,3 +1,5 @@
+import MemberOriginLink from '../../components/member/MemberOriginLink'
+import '../../styles/member-request.css'
 import GuarantorField from '../../features/borrowing/components/GuarantorField'
 import { requiresGuarantor, validGuarantor } from '../../features/borrowing/guest-policy'
 import MemberFlowHeading from '../../components/common/MemberFlowHeading'
@@ -31,11 +33,12 @@ export default function BorrowReviewPage() {
     equipmentId: draft.equipmentId, day: draft.day, start: draft.start, end: draft.end, quantity: draft.quantity, reapplicationOf: draft.reapplicationOf,
   }] : 'items' in routeState && isBookingList(routeState.items) ? routeState.items : []
   const fromCart = !draft && 'origin' in routeState && routeState.origin === 'cart'
-  const fromCartForm = fromCart && 'source' in routeState && routeState.source === 'cart-form'
-  const cartItems = fromCartForm && 'cartItems' in routeState && isBookingList(routeState.cartItems)
+  const fromCatalog = !draft && 'origin' in routeState && routeState.origin === 'catalog'
+  const fromRequestForm = (fromCart || fromCatalog) && 'source' in routeState && routeState.source === 'cart-form'
+  const cartItems = fromCart && fromRequestForm && 'cartItems' in routeState && isBookingList(routeState.cartItems)
     ? routeState.cartItems.filter((entry) => items.some((item) => item.equipmentId === entry.equipmentId))
     : items
-  const savedFields = fromCart && 'reviewFields' in routeState && isReviewFields(routeState.reviewFields)
+  const savedFields = (fromCart || fromCatalog) && 'reviewFields' in routeState && isReviewFields(routeState.reviewFields)
     ? routeState.reviewFields : undefined
   const [title, setTitle] = useState(draft?.title ?? savedFields?.title ?? '')
   const [reason, setReason] = useState(draft?.reason ?? savedFields?.reason ?? '')
@@ -50,7 +53,7 @@ export default function BorrowReviewPage() {
   const reviewFields = { title, reason, guarantor, accepted }
   const catalogSearch = 'catalogSearch' in routeState && typeof routeState.catalogSearch === 'string' ? routeState.catalogSearch : undefined
   const backState = draft ? { draft: isBorrowingDraft(editDraft) ? editDraft : draft, reviewFields, catalogSearch }
-    : fromCart ? { items, cartItems, origin: 'cart', reviewFields, bookingWindows: items } : undefined
+    : fromCart || fromCatalog ? { items, cartItems, origin: fromCatalog ? 'catalog' : 'cart', catalogSearch, reviewFields, bookingWindows: items } : undefined
   const reapplicationOf = draft?.reapplicationOf
   const canSubmit = !quotaError && (!needsGuarantor || validGuarantor(guarantor))
     && items.length > 0 && accepted && Boolean(title.trim()) && reason.trim().length >= 10
@@ -59,7 +62,7 @@ export default function BorrowReviewPage() {
   const cartPath = `/member/cart${borrowingCaseQuery(backScenario)}`
   const backTo = draft
     ? `/member/equipment/${draft.equipmentId}/availability${borrowingCaseQuery(backScenario, reapplicationOf ? { reapply: reapplicationOf } : {})}`
-    : fromCartForm ? `/member/borrow/form${borrowingCaseQuery(backScenario)}` : cartPath
+    : fromRequestForm ? `/member/borrow/form${borrowingCaseQuery(backScenario)}` : cartPath
   const editBooking = <Link to={backTo} state={backState}>แก้ไข</Link>
 
   function submit() {
@@ -112,7 +115,7 @@ export default function BorrowReviewPage() {
         <form id={formId} className="member-booking-content member-booking-form member-borrow-review" onSubmit={(event) => { event.preventDefault(); submit() }}>
           <p className="member-review-intro">{reapplicationOf ? `ตรวจทานคำขอใหม่ · อ้างอิงคำขอเดิม ${reapplicationOf}` : 'ตรวจสอบรายละเอียดให้ถูกต้องก่อนยืนยันส่งคำขอ'}</p>
           <section className="member-booking-panel member-review-selection">
-            <div className="member-section-title"><h2>รายการที่เลือกไว้</h2><Link to={fromCartForm ? cartPath : backTo} state={backState}>แก้ไข</Link></div>
+            <div className="member-section-title"><h2>{total} ชิ้น · {groups.size} ชมรม</h2><Link to={fromCart && fromRequestForm ? cartPath : backTo} state={backState}>แก้ไข</Link></div>
             {Array.from(groups, ([club, entries]) => (
               <div key={club} className="member-review-group">
                 <h3>{club}</h3>
@@ -128,11 +131,11 @@ export default function BorrowReviewPage() {
             {groups.size > 1 && <p className="member-review-split">ระบบจะแยกคำขอยืมตามชมรมเจ้าของอุปกรณ์โดยอัตโนมัติ</p>}
             {reapplicationOf && <p>คำขอเดิม {reapplicationOf} จะยังเก็บประวัติการปฏิเสธไว้</p>}
           </section>
-          <BookingSchedule items={items} showDuration edit={editBooking} />
+          {Array.from(groups, ([club, entries], index) => <BookingSchedule key={club} items={entries} showDuration edit={editBooking} title={`คำขอ ${index + 1} · ${club}`} />)}
           <section className="member-booking-panel member-review-request">
             <div className="member-section-title">
               <div className="member-review-heading"><img src={documentIcon} alt="" /><h2>ข้อมูลสำหรับคำขอยืม</h2></div>
-              {fromCartForm ? editBooking : <button type="button" onClick={() => titleInput.current?.focus()}>แก้ไข</button>}
+              {fromRequestForm ? editBooking : <button type="button" onClick={() => titleInput.current?.focus()}>แก้ไข</button>}
             </div>
             {needsGuarantor && <GuarantorField value={guarantor} onChange={setGuarantor} />}
             {quotaError && <p role="alert">{quotaError}</p>}
@@ -169,7 +172,7 @@ export default function BorrowReviewPage() {
           <div className="member-flow-actions">
             <Link className="member-flow-primary" to={backTo} state={backState}>กลับไปแก้ไข</Link>
             {failure.block.kind === 'pending' && <Link to={`/member/borrowings/${failure.block.requestId}${caseQuery}`}>ดูคำขอเดิม</Link>}
-            {failure.block.kind === 'score' && <Link to={`/member/reliability-score${caseQuery}`}>ดูข้อจำกัดการยืม</Link>}
+            {failure.block.kind === 'score' && <MemberOriginLink to={`/member/reliability-score${caseQuery}`}>ดูข้อจำกัดการยืม</MemberOriginLink>}
           </div>
         </>}
       </dialog>

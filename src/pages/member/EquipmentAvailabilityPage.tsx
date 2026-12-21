@@ -1,3 +1,4 @@
+import MemberOriginLink from '../../components/member/MemberOriginLink'
 import GuarantorField from '../../features/borrowing/components/GuarantorField'
 import { borrowingAccess, guestDailyLimit, validGuarantor } from '../../features/borrowing/guest-policy'
 import BookingCalendarGrid from '../../features/borrowing/components/BookingCalendarGrid'
@@ -138,7 +139,7 @@ function BookingCalendar({ item, draft, fields, reapplication, scenario, cartInt
           {(block?.kind === 'permission' || (block?.kind === 'stock' && capacity > 0)) && <p role="status">{block.label}</p>}
           {!capacity && <p role="status">ไม่มีอุปกรณ์ว่างในช่วงเวลาที่เลือก</p>}
           {block?.kind === 'pending' && <p role="status">{block.label} <a href={`/member/borrowings/${block.requestId}${caseQuery}`}>ดูคำขอ {block.requestId}</a></p>}
-          {block?.kind === 'score' && <p role="status">{block.label} <a href={`/member/reliability-score${caseQuery}`}>ดูข้อจำกัดการยืม</a></p>}
+          {block?.kind === 'score' && <p role="status">{block.label} <MemberOriginLink to={`/member/reliability-score${caseQuery}`}>ดูข้อจำกัดการยืม</MemberOriginLink></p>}
         </section>
         <form className="member-booking-panel member-booking-form" onSubmit={(event) => {
           event.preventDefault()

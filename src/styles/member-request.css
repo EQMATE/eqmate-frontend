@@ -1,0 +1,70 @@
+.request-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 16px;
+  background: #eef0f7;
+  flex-wrap: wrap;
+}
+.request-tabs button {
+  min-height: 48px;
+  flex: 1 1 auto;
+  padding: 6px 12px;
+  border-radius: 12px;
+  font-weight: 600;
+  color: #475569;
+}
+.request-tabs button[aria-pressed=true] {
+  background: white;
+  color: #4338ca;
+  box-shadow: 0 1px 5px #24234219;
+}
+.request-tabs b { margin-inline-start: 6px; font-variant-numeric: tabular-nums; }
+.request-shared-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 48px;
+  font-weight: 600;
+}
+.request-shared-switch span { padding: 3px 14px; border-radius: 20px; background: #e2e8f0; }
+.request-shared-switch[aria-checked=true] span { color: white; background: #4f46e5; }
+.member-cart-request-form .member-booking-panel, .member-borrow-review .member-booking-panel, .member-cart-content .member-cart-group {
+  border-radius: 20px;
+  background: white;
+  border: 1px solid #e3e7f1;
+  box-shadow: 0 2px 8px #252c5209;
+}
+.member-cart-content .member-cart-stepper button { width: 48px; height: 48px; }
+.member-cart-content .member-cart-stepper button:last-child { background: #4f46e5; border-color: #4f46e5; }
+.member-cart-request-form .member-flow-actions, .member-borrow-review > .member-flow-actions {
+  position: sticky;
+  bottom: 0;
+  padding: 10px 0 max(10px,env(safe-area-inset-bottom));
+  background: white;
+}
+
+.member-shell.member-r3:has(.member-request-r3) {
+  background: linear-gradient(168deg, #dceef4, #d6e3f9 38%, #d2dbfb 72%, #d3d9fc) scroll;
+}
+
+.member-request-r3 input[type="checkbox"] {
+  appearance: none;
+  display: grid;
+  place-content: center;
+  border: 2px solid #e0e5f0;
+  border-radius: 8px;
+  background: white;
+}
+
+.member-request-r3 input[type="checkbox"]:checked {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+}
+
+.member-request-r3 input[type="checkbox"]:checked::after {
+  content: '✓';
+  color: white;
+  font-weight: 700;
+}

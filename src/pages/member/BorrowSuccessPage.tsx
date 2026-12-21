@@ -70,8 +70,8 @@ export default function BorrowSuccessPage() {
           <>
             <section className="member-submit-result">
               <span><img src={successIcon} alt="" /></span>
-              <h2>{reapplicationOf ? 'ส่งคำขอใหม่สำเร็จ' : 'ส่งคำขอยืมสำเร็จ'}</h2>
-              <p>{reapplicationOf ? `ส่งใหม่จาก ${reapplicationOf} · คำขอเดิมยังคงถูกปฏิเสธ` : 'คำขอของคุณถูกส่งไปยังชมรมเจ้าของอุปกรณ์แล้ว'}</p>
+              <h2>{reapplicationOf ? 'ส่งคำขอใหม่สำเร็จ' : `ส่ง ${submission.requests.length} คำขอแล้ว`}</h2>
+              <p>{reapplicationOf ? `ส่งใหม่จาก ${reapplicationOf} · คำขอเดิมยังคงถูกปฏิเสธ` : 'ติดตามกำหนดรับ–คืนของแต่ละชมรมได้ที่หน้าแรก กรุณารอชมรมอนุมัติก่อนไปรับของ'}</p>
             </section>
             <section className="member-booking-panel member-success-requests">
               <div className="member-success-section-heading"><h2>คำขอที่ส่งแล้ว</h2><small>{submission.requests.length} คำขอ</small></div>
@@ -98,7 +98,7 @@ export default function BorrowSuccessPage() {
                 <strong>{total} ชิ้น</strong>
               </div>
             </section>
-            <BookingSchedule items={submission.items} />
+            {submission.requests.map((request, index) => <BookingSchedule key={request.id} items={request.items} title={`คำขอ ${index + 1} · ${request.club}`} />)}
             <div className="member-flow-actions member-success-actions">{newRequest ? <>
               <Link to={`/member/activities/${reapplicationCase.activityId}${borrowingCaseQuery(scenario)}`}>ดูกิจกรรมหลังส่งใหม่</Link>
               <Link className="member-flow-primary" to={`/member/borrowings/${newRequest.id}${detailQuery}`}>ดูคำขอใหม่</Link>

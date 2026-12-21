@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+<defs><filter id="btentc5" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5"></feGaussianBlur></filter><linearGradient id="gtentc5" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F4AE66"></stop><stop offset="1" stop-color="#D46F2C"></stop></linearGradient></defs>
+<ellipse cx="100" cy="170" rx="80" ry="7" fill="#000" opacity=".18" filter="url(#btentc5)"></ellipse>
+<path d="M100 34 V46" stroke="#5A3A22" stroke-width="4" stroke-linecap="round"></path>
+<path d="M24 166 L100 44 L176 166 Z" fill="url(#gtentc5)"></path>
+<path d="M24 166 L100 44 L96 166 Z" fill="#000" opacity=".12"></path>
+<path d="M100 166 L78 166 L100 98 L122 166 Z" fill="#2E1B10"></path>
+<path d="M176 166 L190 172 M24 166 L10 172" stroke="#8A6A50" stroke-width="2" stroke-linecap="round"></path>
+</svg>
