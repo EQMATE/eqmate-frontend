@@ -13,6 +13,7 @@ import { useRequestList } from '../api'
 import { applyRequestFilters, DEFAULT_REQUEST_FILTERS } from '../requestFilters'
 import { daysPastDue, dueLabel, type RequestListItem } from '../requestList'
 import { returnDetailPath, returnDonePath, RETURNS_LIST } from '../returns'
+import ReturnPointCard from './ReturnPointCard'
 
 const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary'
 /** Status pill (`1:2019`, `1:2041`): 18 px, 11/600, 1 px border. */
@@ -77,6 +78,7 @@ export default function ReturnListView() {
           value={tab.value}
           tabs={TABS.map(({ value, label, to }) => ({ value, label, to }))}
         />
+        <ReturnPointCard />
         <SearchBar value={search} onChange={setSearch} label="ค้นหารายการคืน" />
         {query.data && (
           <p className="self-start text-caption font-medium text-text-label">

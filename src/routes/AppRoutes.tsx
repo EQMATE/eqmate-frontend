@@ -29,6 +29,7 @@ const NotPickupPage = lazy(() => import('../pages/staff/NotPickupPage'))
 const ReturnListPage = lazy(() => import('../pages/staff/ReturnListPage'))
 const StaffReturnDetailPage = lazy(() => import('../pages/staff/ReturnDetailPage'))
 const ReturnDonePage = lazy(() => import('../pages/staff/ReturnDonePage'))
+const ReturnPointPage = lazy(() => import('../pages/staff/ReturnPointPage'))
 const BorrowerProfilePage = lazy(() => import('../pages/staff/BorrowerProfilePage'))
 const BorrowerRestrictedPage = lazy(() => import('../pages/staff/BorrowerRestrictedPage'))
 const BorrowerRecordCompensationPage = lazy(() => import('../pages/staff/BorrowerRecordCompensationPage'))
@@ -97,6 +98,7 @@ export default function AppRoutes() {
           <Route path="/staff/handovers/:handoverId/done" element={<HandoverDonePage />} />
           <Route path="/staff/handovers/:handoverId/no-show" element={<NotPickupPage />} />
           <Route path="/staff/returns" element={<ReturnListPage />} />
+          <Route path="/staff/returns/point" element={<ReturnPointPage />} />
           <Route path="/staff/returns/:returnId" element={<StaffReturnDetailPage />} />
           <Route path="/staff/returns/:returnId/done" element={<ReturnDonePage />} />
           <Route path="/staff/borrowers/:borrowerId" element={<BorrowerProfilePage />} />

@@ -61,6 +61,9 @@ import info from './info.svg'
 import info16 from './info-16.svg'
 import purchaseOrder from './Purchase Order.png'
 import plus from './plus.svg'
+import gps from './gps.svg'
+import mapPin from './map-pin.svg'
+import minus from './minus.svg'
 import receive from './Recieve.png'
 import search from './search.svg'
 import shareExport from './share-export.svg'
@@ -129,6 +132,9 @@ export const icons = {
   info16,
   purchaseOrder,
   plus,
+  gps,
+  mapPin,
+  minus,
   receive,
   search,
   shareExport,

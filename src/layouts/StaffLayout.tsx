@@ -25,7 +25,8 @@ export default function StaffLayout() {
   // Neither do the receive screen (`1:4543`) and the create wizard (`1:4640`…`1:5016`).
   const onReceive = useMatch('/staff/stock/receive') !== null
   const onCreate = useMatch('/staff/stock/new') !== null
-  const onForm = onEditPool || onEditUnit || onReceive || onCreate
+  const onReturnPoint = useMatch('/staff/returns/point') !== null
+  const onForm = onEditPool || onEditUnit || onReceive || onCreate || onReturnPoint
   const hideNav = onReceipt || onForm || (onStock && hasSheetFilters(parseStockFilters(params)))
 
   return (
