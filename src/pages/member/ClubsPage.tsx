@@ -1,3 +1,4 @@
+import MemberOriginLink from '../../components/member/MemberOriginLink'
 import { ArrowRight, Check, Search, ShieldAlert, User, UserPlus, Users } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { clubs, getClubApplicationDate, inventorsClubId, membershipStatus } from '../../features/clubs/club-directory'
@@ -97,9 +98,9 @@ export default function ClubsPage() {
                   <BadgeIcon aria-hidden className="shrink-0" size={12} strokeWidth={2.4} />{badge}
                 </span>
               </div>
-              <Link className={cn('tap flex min-h-10 items-center justify-center rounded-full px-3.5 text-[13px] font-semibold whitespace-nowrap',
+              <MemberOriginLink className={cn('tap flex min-h-10 items-center justify-center rounded-full px-3.5 text-[13px] font-semibold whitespace-nowrap',
                 status === 'รออนุมัติ' ? 'bg-[#e8ebf2] text-[#4d4d45]' : member || status === 'รอเปิดใช้' ? 'bg-sunken text-ink' : 'bg-accent text-white')}
-                to={{ pathname: '/member/clubs/' + club.id, search: params.toString() }} aria-label={`${action} ${club.name}`}>{action}</Link>
+                to={{ pathname: '/member/clubs/' + club.id, search: params.toString() }} aria-label={`${action} ${club.name}`}>{action}</MemberOriginLink>
             </li>
           })}</ul>
         </section>)}
@@ -108,7 +109,7 @@ export default function ClubsPage() {
       <div className="flex flex-wrap justify-center gap-x-4 text-sm font-semibold text-accent">
         {!mine && !showAll && featured.length > 0 && nonMembers.length > featured.length &&
           <Link className="inline-flex min-h-11 items-center" to={{ search: searchWith('all', '1').toString() }}>ดูชมรมทั้งหมด</Link>}
-        <Link className="inline-flex min-h-11 items-center" to="/member/clubs/new">ขอเปิดใช้งานชมรม</Link>
+        <MemberOriginLink className="inline-flex min-h-11 items-center" to="/member/clubs/new">ขอเปิดใช้งานชมรม</MemberOriginLink>
       </div>
     </div>
   </div>

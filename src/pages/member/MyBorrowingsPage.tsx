@@ -1,3 +1,4 @@
+import MemberOriginLink from '../../components/member/MemberOriginLink'
 import { ArrowLeft, ArrowRight, Check, Clock, MapPin, TriangleAlert } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -40,8 +41,8 @@ function BorrowedCard({ loan, request }: { loan: DueLoan; request: TrackedReques
         </div>
       </div>)}
       <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(loan.location)}`} target="_blank" rel="noreferrer" className="flex min-h-12 items-center gap-2 rounded-tile bg-accent-soft px-3 text-sm text-accent-strong"><MapPin size={18} /> <span className="flex-1">{loan.location}</span><span className="font-semibold">เปิดแผนที่</span></a>
-      <div className="flex gap-2"><Link className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-full bg-accent font-semibold text-white" to={loan.returnTo}>{loan.pendingInspection ? 'รอตรวจรับ · ดูใบคืน' : 'แสดงใบคืน'} <ArrowRight size={18} /></Link>
-        <Link className="flex min-h-12 items-center rounded-full bg-sunken px-4 text-sm font-semibold" to={`/member/borrowings/${loan.id}/issue${issue ? '/status' : ''}`}>{issue ? 'ติดตามปัญหา' : 'แจ้งปัญหา'}</Link></div>
+      <div className="flex gap-2"><MemberOriginLink className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-full bg-accent font-semibold text-white" to={loan.returnTo}>{loan.pendingInspection ? 'รอตรวจรับ · ดูใบคืน' : 'แสดงใบคืน'} <ArrowRight size={18} /></MemberOriginLink>
+        <MemberOriginLink className="flex min-h-12 items-center rounded-full bg-sunken px-4 text-sm font-semibold" to={`/member/borrowings/${loan.id}/issue${issue ? '/status' : ''}`}>{issue ? 'ติดตามปัญหา' : 'แจ้งปัญหา'}</MemberOriginLink></div>
     </div>
   </article>
 }

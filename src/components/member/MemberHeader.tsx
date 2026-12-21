@@ -1,9 +1,11 @@
+import MemberOriginLink from './MemberOriginLink'
+import { useMemberBack } from '../../utils/useMemberBack'
 import { Bell, ChevronLeft, ShoppingBag, type LucideIcon } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
 function CountLink({ to, label, count, icon: Icon }: { to: string; label: string; count: number; icon: LucideIcon }) {
   return (
-    <Link
+    <MemberOriginLink
       to={to}
       aria-label={label}
       className="tap relative flex size-12 shrink-0 items-center justify-center rounded-full bg-frost text-ink"
@@ -17,7 +19,7 @@ function CountLink({ to, label, count, icon: Icon }: { to: string; label: string
           {count}
         </span>
       )}
-    </Link>
+    </MemberOriginLink>
   )
 }
 
@@ -43,10 +45,11 @@ type MemberHeaderProps = {
 
 /** Top bar of the member screens: logo, notifications and cart (R3Main header). */
 export default function MemberHeader({ notifications, cartItems, cartQuery = '', showCart = true, title, backTo = '/member', backLabel = 'ย้อนกลับหน้าแรก' }: MemberHeaderProps) {
+  const back = useMemberBack(backTo, backLabel)
   return (
     <header className="flex items-center gap-2 pt-[max(18px,env(safe-area-inset-top))] pr-4 pb-1 pl-5 font-thai text-ink">
       {title ? <>
-        <Link to={backTo} aria-label={backLabel} className="tap grid size-12 shrink-0 place-items-center rounded-full bg-frost"><ChevronLeft aria-hidden size={21} /></Link>
+        <Link {...back} className="tap grid size-12 shrink-0 place-items-center rounded-full bg-frost"><ChevronLeft aria-hidden size={21} /></Link>
         <h1 className="min-w-0 flex-1 text-xl leading-8 font-bold text-[#111827] min-[370px]:text-2xl">{title}</h1>
       </> : <Link to="/member" className="flex min-h-12 flex-1 items-center gap-2 text-[19px] font-bold tracking-[-0.01em] text-ink">
         <EqmateLogo />

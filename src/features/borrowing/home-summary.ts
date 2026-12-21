@@ -57,6 +57,7 @@ export function getDueLoans(activities: TrackedActivity[] = getActivities()) {
       id: request.id,
       title: loan.title,
       club: request.club,
+      dueDay,
       time,
       ...dueSummary(dueDay, time),
       location: getRequestLocation(request),

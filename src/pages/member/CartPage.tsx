@@ -1,3 +1,5 @@
+import { useMemberBack } from '../../utils/useMemberBack'
+import MemberOriginLink from '../../components/member/MemberOriginLink'
 import { useRef, useState, type ComponentProps } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { readCart, writeCart } from '../../features/borrowing/booking'
@@ -44,6 +46,7 @@ export default function CartPage() {
   const scenario = readBorrowingCase(params.get('case'))
   const caseQuery = borrowingCaseQuery(scenario)
   const equipmentPath = `/member/equipment${caseQuery}`
+  const back = useMemberBack(equipmentPath, 'กลับไปหน้าอุปกรณ์')
   const pending = getPendingRequests()
   const removal = useRef<HTMLDialogElement>(null)
   const [removeId, setRemoveId] = useState('')
@@ -136,16 +139,16 @@ export default function CartPage() {
     if (block.kind === 'permission') {
       const club = clubs.find(candidate => candidate.name === itemClub(entry))
       return club && getEquipment(entry.equipmentId)?.permission === 'members-only'
-        ? <Link className="inline-flex min-h-12 items-center text-indigo-700" to={`/member/clubs/${club.id}`}>ดูวิธีเป็นสมาชิก</Link>
-        : <Link className="inline-flex min-h-12 items-center text-indigo-700" to={`/member/equipment/${entry.equipmentId}/availability${caseQuery}`}>เลือกช่วงเวลาใหม่</Link>
+        ? <MemberOriginLink className="inline-flex min-h-12 items-center text-indigo-700" to={`/member/clubs/${club.id}`}>ดูวิธีเป็นสมาชิก</MemberOriginLink>
+        : <MemberOriginLink className="inline-flex min-h-12 items-center text-indigo-700" to={`/member/equipment/${entry.equipmentId}/availability${caseQuery}`}>เลือกช่วงเวลาใหม่</MemberOriginLink>
     }
 
     return <div className="member-flow-actions member-cart-stock-actions">
       {block.kind === 'stock' && (block.limit
         ? <button className="member-flow-primary" onClick={() => changeQuantity(entry, block.limit)}>ปรับจำนวนเหลือ {block.limit} ชิ้น</button>
-        : <Link to={`/member/equipment/${entry.equipmentId}/availability${caseQuery}`}>เลือกเวลาใหม่</Link>)}
+        : <MemberOriginLink to={`/member/equipment/${entry.equipmentId}/availability${caseQuery}`}>เลือกเวลาใหม่</MemberOriginLink>)}
       {block.kind === 'pending' && <Link className="member-flow-primary" to={`/member/borrowings/${block.requestId}${caseQuery}`}>ดูคำขอ {block.requestId}</Link>}
-      {block.kind === 'score' && <Link to={`/member/reliability-score${caseQuery}`}>ดูคะแนนและข้อจำกัด</Link>}
+      {block.kind === 'score' && <MemberOriginLink to={`/member/reliability-score${caseQuery}`}>ดูคะแนนและข้อจำกัด</MemberOriginLink>}
     </div>
   }
 
@@ -155,7 +158,7 @@ export default function CartPage() {
   return (
     <div className="min-h-dvh">
       <header className="flex items-center gap-2 px-4 pt-[max(16px,env(safe-area-inset-top))] pb-1">
-        <Link to={equipmentPath} className={headerButton} aria-label="กลับไปหน้าอุปกรณ์"><ChevronLeft aria-hidden size={21} /></Link>
+        <Link {...back} className={headerButton}><ChevronLeft aria-hidden size={21} /></Link>
         <h1 className="flex-1 text-center text-2xl leading-8 font-semibold">ตะกร้ายืม</h1>
         <Link to={equipmentPath} className={headerButton} aria-label="เลือกอุปกรณ์เพิ่ม"><Plus aria-hidden size={21} /></Link>
       </header>
@@ -256,7 +259,7 @@ export default function CartPage() {
         {tab === 'ready' && suggestions.length > 0 && <section aria-labelledby="cart-pair-title" className="mt-1 grid min-w-0 gap-2">
           <div className="px-1"><h2 id="cart-pair-title" className="text-[17px] leading-6 font-semibold">มักยืมคู่กับ</h2>
             <p className="text-xs leading-[18px] text-ink-muted">จากชมรมในตะกร้า · กดเพิ่มแล้วจะรวมไปในคำขอเดียวกัน</p></div>
-          <div className="-mx-4 flex min-w-0 gap-2 overflow-x-auto px-4 pb-1">
+          <div className="-mx-4 flex min-w-0 gap-2 overflow-x-auto overscroll-x-contain px-4 pb-1">
             {suggestions.map(({ equipment, booking }) => <article key={equipment.id} className="flex w-[148px] shrink-0 flex-col gap-1.5 rounded-[22px] bg-white p-2.5">
               <div className="grid h-20 place-items-center rounded-2xl bg-sunken">
                 <img className="size-[62px] object-contain mix-blend-multiply" src={cartIllustrations[equipment.id] ?? equipment.image} alt="" />

@@ -1,69 +1,61 @@
-import { ArrowRight, ChevronLeft, ChevronRight, Map as MapIcon } from 'lucide-react'
+import MemberOriginLink from '../../../components/member/MemberOriginLink'
+import { ArrowRight, ChevronLeft, ChevronRight, Clock, MapPin } from 'lucide-react'
 import { useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
 import EquipmentThumb from '../../../components/member/EquipmentThumb'
 import StatusBadge from '../../../components/member/StatusBadge'
 import type { DueLoan } from '../../borrowing/home-summary'
 import { cn } from '../../../utils/cn'
+import camera from '../../../assets/member/account/club-camera.svg'
 
 const mapUrl = (place: string) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place)}`
 
 function LoanSlide({ loan, index, total }: { loan: DueLoan; index: number; total: number }) {
+  const dueText = loan.heading.replace('คืน · ', 'ส่ง')
   return (
     <div
       role="group"
       aria-roledescription="slide"
       aria-label={`รายการที่ ${index + 1} จาก ${total}`}
-      className="w-full shrink-0 snap-start snap-always bg-white"
+      className="min-w-0 w-full shrink-0 snap-start snap-always bg-white"
     >
-      <div className="px-5 pt-[18px] pb-[22px] shadow-[0_8px_24px_#1e286414]">
+      <div className="border-b-2 border-dashed border-[#e3e6ef] px-5 pt-[18px] pb-4">
         <div className="flex items-center justify-between gap-2">
-          <span className="min-w-0 truncate text-sm text-ink-muted">{loan.title}</span>
-          <StatusBadge {...(loan.pendingInspection ? { label: 'รอ Staff ตรวจรับ', tone: 'neutral', icon: 'hourglass' } : loan.countdown)} size="md" />
+          <span className="min-w-0 truncate text-sm text-ink-muted">{loan.club} · {loan.id}</span>
+          {loan.pendingInspection || loan.countdown.tone === 'danger'
+            ? <StatusBadge {...(loan.pendingInspection ? { label: 'รอ Staff ตรวจรับ', tone: 'neutral', icon: 'hourglass' } : loan.countdown)} size="md" />
+            : <span className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full bg-accent px-[11px] text-[13px] font-semibold text-white"><Clock aria-hidden size={14} />{loan.countdown.label.replace(/^เหลืออีก/, 'อีก')}</span>}
         </div>
-        <div className="mt-3.5 flex items-baseline justify-between gap-3 text-[26px] leading-[1.31] font-medium tracking-[-0.02em]">
-          <p>{loan.heading}</p>
+        <div className="mt-3 flex items-baseline justify-between gap-3 text-[27px] leading-10 font-semibold tracking-[-0.02em] min-[375px]:text-[30px]">
+          <p>{dueText}</p>
           <p className="whitespace-nowrap">{loan.time} น.</p>
         </div>
       </div>
       <div className="flex flex-col gap-3 px-4 pt-3.5 pb-4">
         {loan.items.map((item) => (
           <div key={item.id} className="flex items-center gap-3.5">
-            <EquipmentThumb image={item.image} alt={`ภาพ ${item.name}`} />
+            <EquipmentThumb image={item.id === 'EQ-CAM-110' || item.id === 'EQ-CAM-108' ? camera : item.image} alt={`ภาพ ${item.name}`} className="size-[76px]!" />
             <div className="min-w-0 flex-1">
-              <p className="text-[17px] leading-[23px] font-semibold">{item.name}</p>
-              <p className="mt-1 font-code text-xs leading-[17px] tracking-[0.02em] text-ink-muted">
-                {item.codes.map((code) => <span key={code} className="block">{code}</span>)}
+              <p className="text-[17px] leading-[23px] font-semibold">{item.name}{' '}
+                <span className="whitespace-nowrap text-ink-muted" aria-label={`จำนวน ${item.remaining} ชิ้น`}>×{item.remaining}</span>
               </p>
+              <a href={mapUrl(loan.location)} target="_blank" rel="noreferrer" aria-label={`ดูแผนที่ ${loan.location}`}
+                className="tap mt-1 inline-flex min-h-9 max-w-full items-center gap-2 text-sm font-semibold text-accent">
+                <MapPin aria-hidden size={16} className="shrink-0" />
+                <span className="min-w-0 underline decoration-accent-line underline-offset-4">{loan.location}</span>
+                <ChevronRight aria-hidden size={15} className="shrink-0" />
+              </a>
             </div>
-            <span
-              aria-label={`จำนวน ${item.remaining} ชิ้น`}
-              className="flex h-9 min-w-11 shrink-0 items-center justify-center rounded-full bg-sunken px-2.5 text-lg font-bold"
-            >
-              ×{item.remaining}
-            </span>
           </div>
         ))}
         <div className="flex items-center gap-2">
-          <a
-            href={mapUrl(loan.location)}
-            target="_blank"
-            rel="noreferrer"
-            aria-label={`ดูแผนที่ ${loan.location}`}
-            className="tap flex min-h-11 min-w-0 flex-1 items-center gap-2 text-[13px] leading-[18px] text-ink"
-          >
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-accent-soft text-accent-strong">
-              <MapIcon aria-hidden className="size-4" />
-            </span>
-            <span className="underline decoration-accent-line underline-offset-[3px]">{loan.location}</span>
-          </a>
-          <Link
+          <MemberOriginLink to={`/member/borrowings/${loan.id}`} className="tap grid min-h-[52px] flex-1 place-items-center rounded-full bg-sunken text-center text-sm font-semibold">ดูรายละเอียด</MemberOriginLink>
+          <MemberOriginLink
             to={loan.returnTo}
             state={{ fromHome: true }}
-            className="tap flex h-12 shrink-0 items-center gap-1.5 rounded-full bg-accent px-4 text-sm font-semibold text-white hover:bg-accent-strong"
+            className="tap flex min-h-[52px] flex-1 items-center justify-center gap-2 rounded-full bg-accent px-2 text-center text-sm font-semibold text-white"
           >
-            {loan.pendingInspection ? 'รอตรวจรับ · ใบคืน' : 'ใบคืน'} <ArrowRight aria-hidden className="size-[15px]" strokeWidth={2.2} />
-          </Link>
+            {loan.pendingInspection ? 'ดูใบคืน' : 'คืนของ'} <span className="grid size-7 shrink-0 place-items-center rounded-full bg-white text-accent"><ArrowRight aria-hidden size={15} /></span>
+          </MemberOriginLink>
         </div>
       </div>
     </div>
@@ -90,7 +82,7 @@ export default function DueLoanCarousel({ loans }: { loans: DueLoan[] }) {
       aria-label="อุปกรณ์ที่ต้องคืน เรียงจากเร่งด่วนที่สุด"
       className="flex flex-col gap-1.5 motion-safe:animate-rise"
     >
-      <div className="overflow-hidden rounded-hero shadow-hero">
+      <div className="overflow-hidden rounded-[28px] shadow-[0_14px_34px_#1e286424]">
         <div
           ref={track}
           onScroll={(event) => {

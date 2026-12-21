@@ -1,15 +1,27 @@
-import { Check, ChevronDown, Search, SlidersHorizontal, X } from 'lucide-react'
+import MemberOriginLink from '../../components/member/MemberOriginLink'
+import { Check, ChevronDown, ChevronRight, Search, ShoppingBag, SlidersHorizontal, X } from 'lucide-react'
 import CatalogEquipmentCard from '../../components/member/CatalogEquipmentCard'
 import SearchSuggestions from '../../components/common/SearchSuggestions'
-import { useId, useRef, useState } from 'react'
-import { Link, useLocation, useSearchParams } from 'react-router-dom'
+import { useEffect, useId, useRef, useState } from 'react'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import emptyIcon from '../../assets/member/filters/equipment-empty.svg'
 import CatalogFilterSheet from '../../features/equipment/components/CatalogFilterSheet'
 import { catalogAvailableStock, catalogCategory, emptyFilters, equipmentCategories, equipmentOwnerClubs, matchesCatalogFilters, readCatalogFilters, writeCatalogFilters } from '../../features/equipment/catalog-filters'
 import type { CatalogFilters } from '../../features/equipment/catalog-filters'
-import { photographyClub, popular, searchableEquipment } from '../../features/equipment/catalog'
-import { readReservations, readBorrowingCase, scoreBlocked } from '../../features/borrowing/booking-policy'
+import { getEquipment, photographyClub, popular, searchableEquipment } from '../../features/equipment/catalog'
+import { getBookingBlock, guestQuotaError, readReservations, readBorrowingCase, scoreBlocked } from '../../features/borrowing/booking-policy'
+import { endTimes, isBooking, readCart, startTimes, writeCart, type Booking } from '../../features/borrowing/booking'
 
+import { getPendingRequests } from '../../features/borrowing/tracking'
+
+function sameBooking(first: Booking, second: Booking) {
+  return first.equipmentId === second.equipmentId && first.day === second.day
+    && (first.returnDay ?? first.day) === (second.returnDay ?? second.day)
+    && first.start === second.start && first.end === second.end && first.quantity === second.quantity
+    && first.reapplicationOf === second.reapplicationOf
+}
+
+const cartFeedbackDuration = 5000
 const pageSize = 6
 const dropdowns = [
   { key: 'club', label: 'ชมรม', heading: 'เลือกชมรม', all: 'ทุกชมรม', options: equipmentOwnerClubs },
@@ -20,6 +32,9 @@ type Dropdown = typeof dropdowns[number]['key']
 export default function SearchPage() {
   const [params, setParams] = useSearchParams()
   const location = useLocation()
+  const navigate = useNavigate()
+  const [undoError, setUndoError] = useState(false)
+  const [addError, setAddError] = useState('')
   const [showSuggestions, setShowSuggestions] = useState(false)
   const [showSheet, setShowSheet] = useState(false)
   const [openFilter, setOpenFilter] = useState<Dropdown | null>(null)
@@ -31,7 +46,8 @@ export default function SearchPage() {
   const [popularExpanded, setPopularExpanded] = useState(false)
   const previewCase = params.get('case')
   const caseQuery = previewCase ? `?case=${encodeURIComponent(previewCase)}` : ''
-  const restricted = scoreBlocked(readBorrowingCase(previewCase))
+  const scenario = readBorrowingCase(previewCase)
+  const restricted = scoreBlocked(scenario)
   const search = params.get('q') ?? ''
   const query = search.trim().toLowerCase()
   const hasFilters = filters.scope !== 'all' || filters.stock !== 'all' || filters.club || filters.category
@@ -40,6 +56,74 @@ export default function SearchPage() {
   const limit = Number.isSafeInteger(count) && count > pageSize ? count : pageSize
   const eligible = filters.scope === 'eligible'
   const reservations = readReservations()
+  const pending = getPendingRequests()
+  const cart = readCart()
+  const addition = location.state?.cartAddition
+  const addedBooking: unknown = addition?.booking
+  const added = isBooking(addedBooking) && cart.some(item => sameBooking(item, addedBooking)) ? getEquipment(addedBooking.equipmentId) : undefined
+  const cartTotal = cart.reduce((total, item) => total + item.quantity, 0)
+
+  useEffect(() => {
+    const expiresAt: unknown = location.state?.cartAddition?.expiresAt
+    if (typeof expiresAt !== 'number') return
+
+    const timer = window.setTimeout(() => {
+      navigate(location.pathname + location.search + location.hash, {
+        replace: true, preventScrollReset: true, state: { ...location.state, cartAddition: null },
+      })
+    }, Math.max(0, expiresAt - Date.now()))
+
+    return () => window.clearTimeout(timer)
+  }, [location, navigate])
+
+  function defaultBooking(equipmentId: string): Booking {
+    return {
+      equipmentId, quantity: 1, day: filters.date ? Number(filters.date.slice(-2)) : 26,
+      start: startTimes[0], end: endTimes[0],
+    }
+  }
+
+  function addToCart(booking: Booking) {
+    const current = readCart()
+    if (current.some(item => item.equipmentId === booking.equipmentId)) return
+    const reservations = readReservations()
+    const error = getBookingBlock(booking, getPendingRequests(), scenario, false, reservations)?.label
+      ?? guestQuotaError([booking], reservations)
+    if (error) {
+      setAddError(error)
+      return
+    }
+    try {
+      writeCart([...current, booking])
+    } catch {
+      setAddError('เพิ่มลงตะกร้าไม่ได้ กรุณาลองอีกครั้ง')
+      return
+    }
+    setAddError('')
+    setUndoError(false)
+    navigate(location.pathname + location.search, {
+      replace: true, preventScrollReset: true, state: { ...location.state, cartAddition: { booking, expiresAt: Date.now() + cartFeedbackDuration } },
+    })
+  }
+
+  function dismissCartAddition() {
+    setUndoError(false)
+    navigate(location.pathname + location.search, { replace: true, preventScrollReset: true, state: { ...location.state, cartAddition: null } })
+  }
+
+  function undoCartAddition() {
+    if (!isBooking(addedBooking)) return
+    const latest = readCart()
+    if (latest.some(item => sameBooking(item, addedBooking))) {
+      try {
+        writeCart(latest.filter(item => !sameBooking(item, addedBooking)))
+      } catch {
+        setUndoError(true)
+        return
+      }
+    }
+    dismissCartAddition()
+  }
   const preferred = [...popular, ...searchableEquipment.filter(item => !popular.includes(item))]
   const matches = searchableEquipment.filter((item) => matchesCatalogFilters(item, filters, restricted, reservations)
     && [item.name, item.id, item.club ?? photographyClub, ...(item.searchTerms ?? [])].some((value) => value.toLowerCase().includes(query)),
@@ -87,8 +171,14 @@ export default function SearchPage() {
   }
 
   const activeDropdown = dropdowns.find(option => option.key === openFilter)
-  const card = (item: (typeof searchableEquipment)[number]) => <CatalogEquipmentCard key={item.id} item={item}
-    available={catalogAvailableStock(item, filters.date, reservations)} query={caseQuery} catalogSearch={location.search} restricted={restricted} date={filters.date} />
+  const card = (item: (typeof searchableEquipment)[number]) => {
+    const booking = defaultBooking(item.id)
+    const block = getBookingBlock(booking, pending, scenario, false, reservations)
+    return <CatalogEquipmentCard key={item.id} item={item} booking={booking}
+      pendingRequestId={block?.kind === 'pending' ? block.requestId : undefined}
+      inCart={cart.some(entry => entry.equipmentId === item.id)} onAddToCart={() => addToCart(booking)}
+      available={catalogAvailableStock(item, filters.date, reservations)} query={caseQuery} catalogSearch={location.search} restricted={restricted} />
+  }
 
   return (
     <div className="grid grid-cols-1 gap-3 px-4 pt-3">
@@ -106,24 +196,25 @@ export default function SearchPage() {
         event.preventDefault()
         closeDropdown()
       }}>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className={`min-w-0 items-center gap-1.5 min-[370px]:gap-2 ${filters.club ? 'grid grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)_minmax(0,1fr)]' : 'flex'}`}>
           {dropdowns.map(({ key, label }) => <button key={key} type="button" aria-haspopup="menu" aria-expanded={openFilter === key}
             aria-controls={openFilter === key ? dropdownId : undefined}
-            className={`tap flex h-11 min-w-[88px] max-w-full items-center justify-between gap-1.5 rounded-full pr-3 pl-4 text-sm ${filters[key] ? 'bg-accent font-semibold text-white' : 'bg-frost text-ink-muted'}`}
+            className={`tap flex h-11 min-w-0 flex-1 items-center justify-between gap-1 rounded-full px-2.5 text-[13px] min-[370px]:px-3 min-[370px]:text-sm ${filters.club ? '' : 'max-w-[120px]'} ${filters[key] ? 'bg-accent font-semibold text-white' : 'bg-frost text-ink-muted'}`}
             onClick={() => setOpenFilter(openFilter === key ? null : key)}>
-            <span className="truncate">{filters[key] || label}</span>
+            <span className="truncate" title={filters[key] || undefined}>{filters[key] || label}</span>
             <ChevronDown aria-hidden size={16} className={`shrink-0 ${openFilter === key ? 'rotate-180' : ''}`} />
           </button>)}
-          <button type="button" role="switch" aria-checked={eligible} onClick={() => applyFilters({ ...filters, scope: eligible ? 'all' : 'eligible' })}
-            className="tap flex h-11 items-center gap-2 rounded-full bg-frost pr-2 pl-4 text-[13px] font-semibold whitespace-nowrap">
-            เฉพาะที่ฉันยืมได้
-            <span aria-hidden className={`relative h-[26px] w-11 rounded-full ${eligible ? 'bg-accent' : 'bg-[#e3e7f1]'}`}>
+          <button type="button" role="switch" aria-label="เฉพาะที่ฉันยืมได้" aria-checked={eligible} onClick={() => applyFilters({ ...filters, scope: eligible ? 'all' : 'eligible' })}
+            className={`tap flex h-11 min-w-0 items-center justify-between gap-1.5 rounded-full bg-frost px-2 text-xs font-semibold min-[370px]:gap-2 min-[370px]:text-[13px] ${filters.club ? '' : 'shrink-0 min-[370px]:pl-4'}`}
+            title="เฉพาะที่ฉันยืมได้">
+            <span className="min-w-0 truncate">เฉพาะที่ฉันยืมได้</span>
+            <span aria-hidden className={`relative h-[26px] w-9 shrink-0 rounded-full min-[370px]:w-11 ${eligible ? 'bg-accent' : 'bg-[#e3e7f1]'}`}>
               <span className={`absolute top-[3px] size-5 rounded-full bg-white shadow-[0_1px_3px_#0003] ${eligible ? 'right-[3px]' : 'left-[3px]'}`} />
             </span>
           </button>
         </div>
         {activeDropdown && <div role="menu" id={dropdownId} key={activeDropdown.key} aria-label={activeDropdown.heading}
-          className="absolute top-full left-0 mt-2 flex max-h-[min(440px,55dvh)] w-[320px] max-w-full flex-col gap-0.5 overflow-y-auto rounded-[26px] bg-white p-2.5 shadow-[0_18px_44px_#1e286433]"
+          className="absolute top-full left-0 mt-2 flex max-h-[min(440px,55dvh)] w-[320px] max-w-full flex-col gap-0.5 overflow-y-auto overscroll-y-contain rounded-[26px] bg-white p-2.5 shadow-[0_18px_44px_#1e286433]"
           onKeyDown={event => {
             if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
             event.preventDefault()
@@ -151,7 +242,7 @@ export default function SearchPage() {
           })}
         </div>}
       </div>
-      {restricted && <Link to={`/member/reliability-score${caseQuery}`} className="rounded-tile bg-white p-3 text-accent">ไม่สามารถส่งคำขอยืมใหม่ได้ · ดูคะแนนและข้อจำกัด</Link>}
+      {restricted && <MemberOriginLink to={`/member/reliability-score${caseQuery}`} className="rounded-tile bg-white p-3 text-accent">ไม่สามารถส่งคำขอยืมใหม่ได้ · ดูคะแนนและข้อจำกัด</MemberOriginLink>}
       {!search && !hasFilters && <section aria-labelledby="popular" className="mt-1 grid gap-2.5">
         <div className="mx-1 flex items-center justify-between"><h2 id="popular" className="text-[17px] leading-6 font-semibold">รายการยอดนิยม</h2>
           <button className="tap flex min-h-11 items-center gap-1 text-sm font-semibold" aria-expanded={popularExpanded} onClick={() => setPopularExpanded(!popularExpanded)}>{popularExpanded ? 'ย่อ' : 'ดูเพิ่ม'} <ChevronDown aria-hidden size={16} className={popularExpanded ? 'rotate-180' : ''} /></button></div>
@@ -177,6 +268,24 @@ export default function SearchPage() {
             <button type="button" className="min-h-11 rounded-full bg-sunken px-4 text-sm font-semibold" onClick={clearSearch}>ล้างคำค้นหาและตัวกรอง</button>
           </div>}
       </section>
+      {addError && <div className="fixed inset-x-4 bottom-[calc(96px+env(safe-area-inset-bottom))] z-50 mx-auto flex max-w-[400px] items-center gap-2 rounded-2xl bg-white p-3 text-sm text-tone-danger shadow-md">
+        <p role="alert" className="flex-1">{addError}</p>
+        <button type="button" className="tap grid size-8 place-items-center" aria-label="ปิดข้อความผิดพลาด" onClick={() => setAddError('')}><X size={16} aria-hidden /></button>
+      </div>}
+      {added && <aside aria-label="เพิ่มอุปกรณ์ลงตะกร้า" className="member-catalog-cart-feedback fixed inset-x-4 bottom-[calc(22px+env(safe-area-inset-bottom))] z-40 mx-auto flex min-h-16 max-w-[400px] items-center gap-2.5 rounded-full bg-white p-1.5 shadow-[0_12px_32px_#1e286443]">
+        <span aria-hidden className="relative grid size-12 shrink-0 place-items-center rounded-full bg-accent-soft text-accent">
+          <ShoppingBag size={17} /><Check size={15} className="absolute right-0 bottom-0 rounded-full border-2 border-white bg-[#1c9c55] p-px text-white" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p role="status" className="truncate text-sm font-semibold">เพิ่ม {added.name}</p>
+          <div className="flex items-center gap-2">
+            <button type="button" className="tap inline-flex min-h-6 items-center text-[13px] font-semibold text-accent underline underline-offset-2" onClick={undoCartAddition}>เลิกทำ</button>
+            <button type="button" aria-label="ปิดข้อความยืนยัน" className="tap grid size-6 place-items-center text-ink-muted" onClick={dismissCartAddition}><X size={13} aria-hidden /></button>
+          </div>
+          {undoError && <p role="alert" className="text-xs text-tone-danger">เลิกทำไม่ได้ กรุณาลองอีกครั้ง</p>}
+        </div>
+        <MemberOriginLink to={`/member/cart${caseQuery}`} className="tap flex min-h-12 shrink-0 items-center gap-1 rounded-full bg-accent px-3.5 text-sm font-bold text-white">ตะกร้า · {cartTotal}<ChevronRight size={16} aria-hidden /></MemberOriginLink>
+      </aside>}
       {showSuggestions && <SearchSuggestions title="ค้นหาอุปกรณ์"
         terms={['แบตเตอรี่สำรองกล้อง', 'กล้อง', 'โดรน']}
         onSelect={(term) => { searchFor(term); setShowSuggestions(false) }}

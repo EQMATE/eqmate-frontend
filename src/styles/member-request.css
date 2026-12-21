@@ -44,3 +44,27 @@
   padding: 10px 0 max(10px,env(safe-area-inset-bottom));
   background: white;
 }
+
+.member-shell.member-r3:has(.member-request-r3) {
+  background: linear-gradient(168deg, #dceef4, #d6e3f9 38%, #d2dbfb 72%, #d3d9fc) scroll;
+}
+
+.member-request-r3 input[type="checkbox"] {
+  appearance: none;
+  display: grid;
+  place-content: center;
+  border: 2px solid #e0e5f0;
+  border-radius: 8px;
+  background: white;
+}
+
+.member-request-r3 input[type="checkbox"]:checked {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+}
+
+.member-request-r3 input[type="checkbox"]:checked::after {
+  content: '✓';
+  color: white;
+  font-weight: 700;
+}

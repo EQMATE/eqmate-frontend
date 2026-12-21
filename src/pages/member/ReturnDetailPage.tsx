@@ -36,7 +36,7 @@ export default function ReturnDetailPage() {
   const loan = activity && currentLoans([activity]).find(entry => entry.request.id === requestId && entry.outstanding.length)
   if (loan && !scoreOverdue && state?.historySearch === undefined && params.get('view') !== 'details') {
     const receipt = pendingDropoffReceipt(loan.request.id)
-    if (receipt) return <Navigate replace to={'/member/returns/' + receipt + scoreCaseQuery(scoreScenario)} />
+    if (receipt) return <Navigate replace state={state} to={'/member/returns/' + receipt + scoreCaseQuery(scoreScenario)} />
     const query = new URLSearchParams(params)
     query.set('view', 'details')
     return <MemberDropoff key={loan.request.id} loan={loan} location={getRequestLocation(loan.request)}
@@ -94,7 +94,7 @@ export default function ReturnDetailPage() {
   const location = showRecordedReturn ? record?.location : tracked ? getRequestLocation(tracked) : record?.location
   const historySearch = typeof state?.historySearch === 'string' && state.historySearch.startsWith('?') ? state.historySearch : ''
   const backTo = scoreOverdue ? `/member/reliability-score${scoreCaseQuery(scoreScenario)}`
-    : showRecordedReturn ? `/member/history${historySearch || scoreCaseQuery(scoreScenario)}` : '/member/borrowings'
+    : showRecordedReturn ? `/member/history${historySearch || ('?tab=history' + scoreCaseQuery(scoreScenario).replace(/^\?/, '&'))}` : '/member/borrowings'
   const itemHeading = showRecordedReturn ? detailed ? 'รายการอุปกรณ์' : 'อุปกรณ์ที่รับคืน' : 'อุปกรณ์ที่ต้องคืน'
   const visibleItems = showRecordedReturn && !tracked?.returns ? items.filter((item) => item.returned > 0) : items
 

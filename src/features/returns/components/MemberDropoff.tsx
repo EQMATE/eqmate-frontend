@@ -1,3 +1,4 @@
+import { useMemberBack } from '../../../utils/useMemberBack'
 
 import { demoNow, getActivities } from '../../borrowing/tracking'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
@@ -29,12 +30,13 @@ function timeSpan(minutes: number) {
 }
 
 function ReturnHeader({ backTo, onBack }: { backTo: string; onBack?: () => void }) {
+  const back = useMemberBack(backTo, 'กลับไปรายการยืม')
   const help = useRef<HTMLDialogElement>(null)
   const button = 'tap grid size-12 shrink-0 place-items-center rounded-full bg-frost'
   return <header className="mx-auto flex w-full max-w-[560px] items-center gap-2 px-4 pt-[max(16px,env(safe-area-inset-top))] pb-1">
     {onBack
       ? <button className={button} type="button" aria-label="กลับไปแก้รูปอุปกรณ์" onClick={onBack}><ChevronLeft aria-hidden size={21} /></button>
-      : <Link className={button} to={backTo} aria-label="กลับไปรายการยืม"><ChevronLeft aria-hidden size={21} /></Link>}
+      : <Link className={button} {...back}><ChevronLeft aria-hidden size={21} /></Link>}
     <h1 className="flex-1 text-center text-[28px] leading-9 font-bold">ใบคืนของ</h1>
     <button type="button" className={button} aria-label="ข้อมูลการคืนอุปกรณ์" aria-haspopup="dialog" onClick={() => help.current?.showModal()}><Info aria-hidden size={19} /></button>
     <dialog ref={help} className="member-request-dialog" aria-label="ข้อมูลการคืนอุปกรณ์">
@@ -278,7 +280,7 @@ export function DropoffReceipt({ id }: { id: string }) {
 export default function MemberDropoff({ loan, location, backTo, detailsTo }: { loan: Loan; location: string; backTo: string; detailsTo: string }) {
   const { request, outstanding } = loan
   const navigate = useNavigate()
-  const { search } = useLocation()
+  const { search, state } = useLocation()
   const caseQuery = scoreCaseQuery(new URLSearchParams(search).get('case'))
   const dueAt = Date.parse(`2026-11-${String(loan.day).padStart(2, '0')}T${loan.time}:00+07:00`)
   const id = 'drop-' + request.id + '-' + outstanding.map(item => item.id + '-' + item.remaining).join('_')
@@ -291,9 +293,9 @@ export default function MemberDropoff({ loan, location, backTo, detailsTo }: { l
   const [error, setError] = useState('')
   useEffect(() => {
     let active = true
-    findDropoff(id).then(record => { if (record && active) navigate(receiptPath(id) + caseQuery, { replace: true }) }).catch(() => {})
+    findDropoff(id).then(record => { if (record && active) navigate(receiptPath(id) + caseQuery, { replace: true, state }) }).catch(() => {})
     return () => { active = false }
-  }, [id, navigate, caseQuery])
+  }, [id, navigate, caseQuery, state])
   function update(index: number, patch: Partial<UnitEvidence>) {
     setUnits(previous => previous.map((unit, i) => i === index ? { ...unit, ...patch } : unit))
   }
@@ -306,7 +308,7 @@ export default function MemberDropoff({ loan, location, backTo, detailsTo }: { l
     try {
       await submitDropoff({ id, requestId: request.id, club: request.club, title: loan.loan.title, location,
         submittedAt: demoNow, dueAt, units, placement, additionalPlacementPhotos })
-      navigate(receiptPath(id) + caseQuery, { replace: true })
+      navigate(receiptPath(id) + caseQuery, { replace: true, state })
     } catch { setError('บันทึกรูปและหลักฐานไม่ได้ กรุณาตรวจพื้นที่จัดเก็บแล้วลองอีกครั้ง'); setBusy(false) }
   }
   const equipment = outstanding.flatMap(item => Array.from({ length: item.remaining }, () => getEquipment(item.id)))

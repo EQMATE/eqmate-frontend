@@ -1,20 +1,20 @@
 import '../../styles/member-request.css'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import GuarantorField from '../../features/borrowing/components/GuarantorField'
-import { borrowingAccess, requiresGuarantor, validGuarantor } from '../../features/borrowing/guest-policy'
-import BookingCalendarGrid from '../../features/borrowing/components/BookingCalendarGrid'
+import { requiresGuarantor, validGuarantor } from '../../features/borrowing/guest-policy'
+import { ArrowRight, CalendarDays, Check, ChevronLeft, Clock, Info } from 'lucide-react'
+import camera from '../../assets/member/account/club-camera.svg'
+import microphone from '../../assets/member/account/club-microphone.svg'
+import { useMemberBack } from '../../utils/useMemberBack'
+import { cn } from '../../utils/cn'
 import MemberFlowHeading from '../../components/common/MemberFlowHeading'
-import basketIcon from '../../assets/member/cart/basket.svg'
-import BookingSchedule from '../../features/borrowing/components/BookingSchedule'
-import EquipmentThumb from '../../components/member/EquipmentThumb'
-import scheduleIcon from '../../assets/member/review/schedule.svg'
 import { endTimes, isReviewFields, startTimes } from '../../features/borrowing/booking'
 import type { Booking, ReviewFields } from '../../features/borrowing/booking'
-import { readReservations, guestQuotaError, borrowingCaseQuery, getBookingBlock, readBorrowingCase } from '../../features/borrowing/booking-policy'
+import { readReservations, guestQuotaError, clubBookingDays, durationError, borrowingCaseQuery, getBookingBlock, readBorrowingCase } from '../../features/borrowing/booking-policy'
 import type { BorrowingCase } from '../../features/borrowing/booking-policy'
 import { groupItems, isBookingList, itemClub } from '../../features/borrowing/submission'
-import { getPendingRequests } from '../../features/borrowing/tracking'
+import { demoNow, getPendingRequests } from '../../features/borrowing/tracking'
 import { getEquipment } from '../../features/equipment/catalog'
 
 type BookingWindow = Pick<Booking, 'day' | 'returnDay' | 'start' | 'end'>
@@ -44,13 +44,18 @@ export default function CartBorrowFormPage() {
 
   const items = state.items
   const cartItems = 'cartItems' in state && isBookingList(state.cartItems) ? state.cartItems : items
+  const fromCatalog = 'origin' in state && state.origin === 'catalog'
+  const catalogSearch = 'catalogSearch' in state && typeof state.catalogSearch === 'string' && state.catalogSearch.startsWith('?')
+    ? state.catalogSearch : undefined
   const fields = 'reviewFields' in state && isReviewFields(state.reviewFields) ? state.reviewFields : { title: '', reason: '', accepted: false }
-  return <CartRequestForm key={location.key} items={items} cartItems={cartItems} fields={fields} scenario={scenario} />
+  return <CartRequestForm key={location.key} items={items} cartItems={cartItems} fromCatalog={fromCatalog} catalogSearch={catalogSearch} fields={fields} scenario={scenario} />
 }
 
-function CartRequestForm({ items, cartItems, fields, scenario }: {
+function CartRequestForm({ items, cartItems, fromCatalog, catalogSearch, fields, scenario }: {
   items: Booking[]
   cartItems: Booking[]
+  fromCatalog: boolean
+  catalogSearch?: string
   fields: ReviewFields
   scenario?: BorrowingCase
 }) {
@@ -60,158 +65,252 @@ function CartRequestForm({ items, cartItems, fields, scenario }: {
   const groups = groupItems(bookings)
   const [club, setClub] = useState(itemClub(items[0]))
   const [shared, setShared] = useState(groups.size === 1)
+  const [draftPickup, setDraftPickup] = useState<number>()
+  const pickingReturn = draftPickup !== undefined
+  const terms = useRef<HTMLDialogElement>(null)
   const editing = shared ? bookings : groups.get(club)!
   const window = editing[0]
+  const pickupDay = draftPickup ?? window.day
+  const returnDay = window.returnDay ?? window.day
+  const firstSelectableDay = Number(new Intl.DateTimeFormat('en', { timeZone: 'Asia/Bangkok', day: 'numeric' }).format(demoNow))
   const mixedWindows = editing.some(item => !sameWindow(item, window))
-  function updateWindow(change: Partial<BookingWindow>) {
-    setBookings(current => current.map(item => {
-      if (!shared && itemClub(item) !== club) return item
-      const next = { ...item, ...change }
-      if (change.day !== undefined) next.returnDay = Math.max(change.day, item.returnDay ?? change.day)
-      return next
-    }))
-  }
-  function toggleShared() {
-    if (!shared) setBookings(current => current.map(item => ({
-      ...item, day: window.day, start: window.start, end: window.end, returnDay: window.returnDay,
-    })))
-    setShared(!shared)
-  }
   const caseQuery = borrowingCaseQuery(scenario)
   const cartPath = `/member/cart${caseQuery}`
-  const cartState = { items: cartItems, reviewFields, bookingWindows: bookings }
+  const returnPath = fromCatalog ? `/member/equipment${catalogSearch ?? caseQuery}` : cartPath
+  const returnState = fromCatalog ? undefined : { items: cartItems, reviewFields, bookingWindows: bookings }
+  const catalogBack = useMemberBack(returnPath, 'กลับไปหน้าค้นหาอุปกรณ์')
   const pending = getPendingRequests()
   const reservations = readReservations()
-  const blocked = bookings.flatMap((booking) => {
-    const block = getBookingBlock(booking, pending, scenario, false, reservations)
+
+  function blockFor(item: Booking) {
+    return getBookingBlock(item, pending, scenario, false, reservations)
+  }
+
+  function updateWindow(change: Partial<BookingWindow>) {
+    setBookings(current => current.map(item => shared || itemClub(item) === club ? { ...item, ...change } : item))
+  }
+
+  function toggleShared() {
+    if (!shared) {
+      const source = groups.get(club)![0]
+      const maxDays = Math.min(...bookings.map(item => clubBookingDays(item) ?? 30))
+      const last = Math.min(source.returnDay ?? source.day, source.day + maxDays - 1)
+      setBookings(current => current.map(item => ({
+        ...item, day: source.day, start: source.start, end: source.end,
+        returnDay: last,
+      })))
+    }
+    setDraftPickup(undefined)
+    setShared(!shared)
+  }
+
+  const blocked = bookings.flatMap(booking => {
+    const block = blockFor(booking)
     return block ? [{ booking, block }] : []
   })
   const total = items.reduce((sum, item) => sum + item.quantity, 0)
-  const firstReturnDay = Math.max(...editing.map(item => item.day))
-  const limits = new Set(editing.flatMap(item => {
-    const duration = getEquipment(item.equipmentId)?.maxDuration
-    return [
-      ...(duration ? [`ยืมได้สูงสุด ${duration}`] : []),
-      ...(borrowingAccess(item.equipmentId) !== 'member' ? ['Guest คืนภายในวันเดียวกัน'] : []),
-    ]
-  }))
+  const maxDays = Math.min(...editing.map(item => clubBookingDays(item) ?? 30))
+  const equipmentLimits = [...new Set(editing.flatMap(item => {
+    const limit = getEquipment(item.equipmentId)?.maxDuration
+    return limit === '6 ชั่วโมง' ? [limit] : []
+  }))]
+  const invalidTimes = bookings.some(item => (item.returnDay ?? item.day) === item.day && item.start >= item.end)
+  const dateLabel = (day: number) => `${['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'][(day - 1) % 7]} ${day}`
+  const panel = 'grid gap-3 rounded-[26px] bg-white p-4'
+  const soft = 'bg-[#f0f2f9]'
+  const muted = 'text-[#5b6478]'
+  const pill = 'inline-flex min-h-[22px] items-center rounded-full bg-accent-soft px-2 text-[11px] text-accent-strong'
+  const disabledReason = pickingReturn ? 'เลือกวันคืนก่อนส่ง' : blocked.length || invalidTimes ? 'ตรวจสอบวันและเวลาที่เลือก'
+    : !reviewFields.title.trim() || reviewFields.reason.trim().length < 10 ? 'กรอกชื่อกิจกรรมและเหตุผลอย่างน้อย 10 ตัวอักษร'
+      : !reviewFields.accepted ? 'ติ๊กรับเงื่อนไขก่อนส่ง' : ''
   const needsGuarantor = requiresGuarantor(bookings)
   const quotaError = guestQuotaError(bookings, reservations)
   const canReview = !quotaError && (!needsGuarantor || validGuarantor(reviewFields.guarantor ?? ''))
-    && !blocked.length && reviewFields.accepted
+    && !blocked.length && !invalidTimes && !pickingReturn && reviewFields.accepted
     && Boolean(reviewFields.title.trim()) && reviewFields.reason.trim().length >= 10
 
   return (
-    <>
-      <MemberFlowHeading title="กรอกคำขอยืม" backTo={cartPath} backLabel="กลับไปที่ตะกร้า" backState={cartState}
-        actions={
-          <div className="member-cart-header-actions">
-            <Link to={cartPath} state={cartState} className="member-cart-count" aria-label={`กลับตะกร้า อุปกรณ์ที่เลือก ${total} ชิ้น`}>
-              <img src={basketIcon} alt="" />{total}
-            </Link>
-          </div>
-        }
-      />
-      <form className="member-booking-content member-booking-form member-cart-request-form" onSubmit={(event) => {
-        event.preventDefault()
-        const currentPending = getPendingRequests()
-        if (!canReview || bookings.some((booking) => getBookingBlock(booking, currentPending, scenario))) return
-        navigate(`/member/borrow/review${caseQuery}`, {
-          state: { items: bookings, cartItems, origin: 'cart', source: 'cart-form', reviewFields },
-        })
-      }}>
-        <section className="member-booking-panel member-review-selection">
-          <div className="member-section-title">
-            <h2>{total} ชิ้น <span className="text-slate-500">· {groups.size} ชมรม</span></h2><Link to={cartPath} state={cartState}>แก้ไข</Link>
-          </div>
-          <p>ตั้งวันรับและวันคืนตามเงื่อนไขของแต่ละชมรม</p>
-          {Array.from(groups, ([club, entries]) => (
-            <div className="member-review-group" key={club}>
-              <h3>{club}</h3>
-              {entries.map((entry) => (
-                <div className="member-review-item" key={entry.equipmentId}>
-                  <EquipmentThumb image={getEquipment(entry.equipmentId)?.image} alt="" className="size-12" />
-                  <span className="flex-1">{getEquipment(entry.equipmentId)?.name}<small className="block text-slate-500">{entry.day}–{entry.returnDay ?? entry.day} พ.ย. · {entry.start}–{entry.end} น.</small></span><strong>×{entry.quantity}</strong>
-                </div>
-              ))}
-            </div>
-          ))}
-          {groups.size > 1 && <p className="member-review-split">ระบบจะแยกคำขอยืมตามชมรมเจ้าของอุปกรณ์โดยอัตโนมัติ</p>}
-        </section>
-        <section className="member-booking-panel member-cart-request-window">
-          <h2>วันที่รับ–คืน</h2>
-          {groups.size > 1 && <>
-            <button type="button" className="request-shared-switch" role="switch" aria-checked={shared} onClick={toggleShared}>
-              ใช้วันเดียวกันทุกชมรม <span aria-hidden="true">{shared ? 'เปิด' : 'ปิด'}</span>
-            </button>
-            {!shared && <div className="request-tabs" role="group" aria-label="ตั้งวันของชมรม">
-              {Array.from(groups.keys(), name => <button type="button" key={name} aria-pressed={club === name} onClick={() => setClub(name)}>{name}</button>)}
-            </div>}
-          </>}
-          <p className="rounded-xl bg-indigo-50 p-3 text-sm text-indigo-900">
-            {Array.from(limits).join(' · ') || 'เลือกวันรับและวันคืนอุปกรณ์'}
-          </p>
-          <div className="member-booking-fields">
-            <label>เวลาเริ่มต้น
-              <select value={mixedWindows ? '' : window.start} onChange={(event) => updateWindow({ start: event.target.value })}>
-                {mixedWindows && <option value="" disabled>ตามรายการที่เลือก</option>}
-                {startTimes.map((time) => <option key={time}>{time}</option>)}
-              </select>
-            </label>
-            <label>เวลาสิ้นสุด
-              <select value={mixedWindows ? '' : window.end} onChange={(event) => updateWindow({ end: event.target.value })}>
-                {mixedWindows && <option value="" disabled>ตามรายการที่เลือก</option>}
-                {endTimes.map((time) => <option key={time}>{time}</option>)}
-              </select>
-            </label>
-          </div>
-          <div className="member-review-heading"><img src={scheduleIcon} alt="" /><h3>พฤศจิกายน 2026</h3></div>
-          <BookingCalendarGrid day={mixedWindows ? undefined : window.day}
-            capacity={day => editing.every(item => !getBookingBlock({
-              ...item, day, returnDay: Math.max(day, item.returnDay ?? day), start: window.start, end: window.end,
-            }, pending, scenario, false, reservations))}
-            onSelect={day => updateWindow({ day })} />
-          <label>วันคืนอุปกรณ์
-            <select value={mixedWindows ? '' : window.returnDay ?? window.day} onChange={event => updateWindow({ returnDay: Number(event.target.value) })}>
-              {mixedWindows && <option value="" disabled>ตามรายการที่เลือก</option>}
-              {Array.from({ length: 31 - firstReturnDay }, (_, index) => index + firstReturnDay).map(day =>
-                <option key={day} value={day}>{day} พฤศจิกายน 2569</option>)}
-            </select>
-          </label>
-          <small>จำนวนว่างในปฏิทินอ้างอิงช่วง {window.start}–{window.end} น.</small>
-        </section>
-        {Array.from(groups, ([name, entries], index) => (
-          <BookingSchedule key={name} items={entries} showDuration title={`คำขอ ${index + 1} · ${name}`} />
-        ))}
-        <section className="member-booking-panel member-cart-request-details">
-          <h2>ยืมไปใช้ทำอะไร</h2>
-          {needsGuarantor && <GuarantorField value={reviewFields.guarantor ?? ''}
-            onChange={guarantor => setReviewFields({ ...reviewFields, guarantor })} />}
-          {quotaError && <p role="alert">{quotaError}</p>}
-          <label>ชื่อกิจกรรมที่นำอุปกรณ์ไปใช้
-            <input required value={reviewFields.title} onChange={(event) => setReviewFields({ ...reviewFields, title: event.target.value })} />
-          </label>
-          <label>เหตุผลและวัตถุประสงค์ในการยืม
-            <textarea required minLength={10} value={reviewFields.reason} onChange={(event) => setReviewFields({ ...reviewFields, reason: event.target.value })} />
-          </label>
-          <small>กรุณาระบุรายละเอียดอย่างน้อย 10 ตัวอักษร</small>
-          <label className="member-booking-terms">
-            <input type="checkbox" required checked={reviewFields.accepted} onChange={(event) => setReviewFields({ ...reviewFields, accepted: event.target.checked })} />
-            ฉันอ่านและยอมรับเงื่อนไขการยืม–คืนของชมรม และจะดูแลอุปกรณ์ตลอดระยะเวลาที่ยืม
-          </label>
-          {!!blocked.length && (
-            <ul className="member-cart-block" role="status">
-              {blocked.map(({ booking, block }) => (
-                <li key={booking.equipmentId}>{getEquipment(booking.equipmentId)?.name} · {block.label}</li>
-              ))}
-            </ul>
-          )}
-        </section>
-        <div className="member-flow-actions">
-          <Link to={cartPath} state={cartState}>กลับไปที่ตะกร้า</Link>
-          <button className="member-flow-primary" disabled={!canReview}>ตรวจทานคำขอยืม</button>
+    <form className="member-request-r3 mx-auto flex min-h-dvh w-full max-w-[560px] flex-col gap-3 px-4 pb-6 font-thai text-ink" onSubmit={event => {
+      event.preventDefault()
+      const currentPending = getPendingRequests()
+      if (!canReview || bookings.some(booking => getBookingBlock(booking, currentPending, scenario))) return
+      navigate(`/member/borrow/review${caseQuery}`, {
+        state: { items: bookings, cartItems, origin: fromCatalog ? 'catalog' : 'cart', source: 'cart-form', catalogSearch, reviewFields },
+      })
+    }}>
+      <header className="grid grid-cols-[48px_1fr_48px] items-center pt-[max(16px,env(safe-area-inset-top))] pb-0.5">
+        <Link {...(fromCatalog ? catalogBack : { to: returnPath, state: returnState, 'aria-label': 'กลับไปที่ตะกร้า' })} className="tap grid size-12 place-items-center rounded-full bg-white/70"><ChevronLeft size={21} aria-hidden /></Link>
+        <h1 className="text-center text-lg font-bold">กรอกคำขอยืม</h1>
+      </header>
+
+      <section className={cn(panel, 'pt-5')}>
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-xl font-semibold">{total} ชิ้น <span className="font-normal text-[#7b8499]">· {groups.size} ชมรม</span></h2>
+          <Link to={returnPath} state={returnState} className="tap py-2 text-sm font-semibold underline">แก้ไข</Link>
         </div>
-      </form>
-    </>
+        {groups.size > 1 && <p className={cn('text-[13px]', muted)}>แต่ละชมรมให้ยืมนานไม่เท่ากัน ตั้งวันแยกได้ด้านล่าง</p>}
+        {Array.from(groups, ([name, entries]) => {
+          const first = entries[0]
+          const last = first.returnDay ?? first.day
+          const groupMixed = entries.some(item => !sameWindow(item, first))
+          const valid = entries.every(item => !blockFor(item)) && !(pickingReturn && (shared || club === name))
+          const illustration = name === 'ชมรมถ่ายภาพ' ? camera : name === 'ชมรมดนตรี' ? microphone : getEquipment(first.equipmentId)?.image
+          return <div key={name} className={cn('flex min-h-[79px] items-center gap-3 rounded-[20px] px-2.5 py-2', soft)}>
+            {illustration && <img src={illustration} alt="" className="size-12 shrink-0 object-contain" />}
+            <div className="min-w-0 flex-1">
+              <h3 className="text-[15px] leading-5 font-semibold">{name}</h3>
+              <p className={cn('text-[13px] leading-[19px]', muted)}>{entries.map(item => `${item.equipmentId === 'EQ-CAM-442' ? 'แบตสำรอง' : getEquipment(item.equipmentId)?.name ?? item.equipmentId} ×${item.quantity}`).join(' · ')}</p>
+              <p className="flex items-start gap-1 text-[13px] leading-[19px] font-semibold"><CalendarDays size={13} className="mt-0.5 shrink-0" aria-hidden />
+                {groupMixed ? 'ช่วงเวลาต่างกันตามอุปกรณ์' : last === first.day ? `${dateLabel(first.day)} พ.ย. · ${first.start}–${first.end}` : `${dateLabel(first.day)} – ${dateLabel(last)} พ.ย.`}
+              </p>
+            </div>
+            <span className={cn('grid size-7 shrink-0 place-items-center rounded-full', valid ? 'bg-[#e2f3e6] text-[#1c6b36]' : 'bg-accent-soft text-accent-strong')}>
+              {valid ? <Check size={15} aria-label="ช่วงเวลาพร้อมส่ง" /> : <Info size={15} aria-label="ตรวจสอบช่วงเวลา" />}
+            </span>
+          </div>
+        })}
+      </section>
+
+      <section className={panel}>
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-xl font-semibold">วันที่ <span className="font-normal text-[#7b8499]">รับ–คืน</span></h2>
+          <strong className="text-sm">พ.ย. 2569</strong>
+        </div>
+        {groups.size > 1 && <>
+          <button type="button" role="switch" aria-checked={shared} aria-label="ใช้วันเดียวกันทุกชมรม" onClick={toggleShared}
+            className={cn('tap flex min-h-[59px] items-center justify-between gap-2 rounded-2xl px-3 py-2 text-left', soft)}>
+            <span><strong className="block text-sm">ใช้วันเดียวกันทุกชมรม</strong><small className={cn('text-xs', muted)}>{shared ? 'เปิดอยู่ · ใช้ช่วงเดียวกันทุกชมรม' : 'ปิดอยู่ · ตั้งวันคืนแยกตามชมรมได้'}</small></span>
+            <span aria-hidden className={cn('flex h-[26px] w-11 shrink-0 items-center rounded-full p-[3px]', shared ? 'justify-end bg-accent' : 'bg-[#c8cfdf]')}><span className="size-5 rounded-full bg-white shadow-sm" /></span>
+          </button>
+          {!shared && <div role="group" aria-label="ตั้งวันของชมรม" className={cn('flex gap-1 overflow-x-auto rounded-full p-1', soft)}>
+            {Array.from(groups, ([name, entries]) => <button type="button" key={name} aria-label={name} aria-pressed={club === name}
+              onClick={() => { setClub(name); setDraftPickup(undefined) }}
+              className={cn('tap flex min-h-10 flex-1 items-center justify-center gap-1 rounded-full px-2 text-[13px] font-semibold whitespace-nowrap', club === name ? 'bg-white shadow-[0_2px_8px_#14183c1a]' : muted)}>
+              {entries.every(item => !blockFor(item)) && <Check size={13} aria-hidden />}{name}
+            </button>)}
+          </div>}
+        </>}
+        <p className="flex items-start gap-2 rounded-[14px] bg-accent-soft px-3 py-2.5 text-[13px] leading-5 text-accent-strong">
+          <Info size={15} className="mt-0.5 shrink-0" aria-hidden />
+          <span>{shared && groups.size > 1 ? 'ใช้เงื่อนไขของชมรมที่ให้ยืมสั้นที่สุด' : club}
+            {maxDays < 30 ? ` ยืมได้สูงสุด ${maxDays === 1 ? '1 วัน (คืนภายในวันเดียวกัน)' : `${maxDays} วัน`}` : ' · เลือกวันรับและวันคืนอุปกรณ์'}
+            {equipmentLimits.length > 0 && ` · อุปกรณ์บางรายการยืมได้สูงสุด ${equipmentLimits.join(', ')}`}
+            {pickingReturn ? ' · เลือกวันคืน' : maxDays < 30 ? ' · วันที่ลายขีดคือเกินสิทธิ์ของชมรมนี้' : ''}
+          </span>
+        </p>
+        <div role="group" aria-label="ปฏิทินพฤศจิกายน 2569" className="grid grid-cols-7 gap-y-0.5 text-center">
+          {['จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส', 'อา'].map(name => <span key={name} aria-hidden className={cn('pb-1 text-xs', muted)}>{name}</span>)}
+          {Array.from({ length: 6 }, (_, index) => <span key={`blank-${index}`} aria-hidden />)}
+          {Array.from({ length: 30 }, (_, index) => {
+            const day = index + 1
+            const receive = (pickingReturn || !mixedWindows) && day === pickupDay
+            const returns = !mixedWindows && !pickingReturn && day === returnDay
+            const between = !mixedWindows && !pickingReturn && day > window.day && day < returnDay
+            const past = day < firstSelectableDay
+            const candidate = { day: pickingReturn && day >= pickupDay ? pickupDay : day, returnDay: day }
+            const isOver = pickingReturn && day >= pickupDay && editing.some(item => durationError({ ...item, ...candidate }, day))
+            const blocks = editing.map(item => blockFor({ ...item, ...candidate }))
+            const stock = !past && blocks.some(block => block?.kind === 'stock')
+            const available = !past && blocks.every(block => !block)
+            const label = receive && returns ? 'รับ·คืน' : receive ? 'รับ' : returns ? 'คืน' : isOver ? 'เกินสิทธิ์' : stock ? 'เต็ม' : ''
+            return <button type="button" key={day} aria-label={`${day} พฤศจิกายน 2569 ${label || (available ? 'ว่าง' : 'เลือกไม่ได้')}`}
+              aria-pressed={receive || returns} disabled={!available && !receive && !returns}
+              className={cn('tap grid min-h-[46px] place-content-center text-[15px] leading-4 font-semibold',
+                receive || returns ? 'rounded-xl bg-accent text-white' : between ? 'bg-accent-soft text-accent-strong'
+                  : isOver ? 'rounded-xl bg-[repeating-linear-gradient(135deg,#f2f4fa_0_4px,white_4px_8px)] text-[#777f94]' : stock ? 'rounded-xl bg-[#fae8e6] text-[#a8231e]' : !available ? 'text-[#a3a6b2]' : '')}
+              onClick={() => {
+                if (!available) return
+                if (pickingReturn && day >= pickupDay) {
+                  updateWindow({ day: pickupDay, returnDay: day })
+                  setDraftPickup(undefined)
+                } else {
+                  if (maxDays === 1) updateWindow({ day, returnDay: day })
+                  else setDraftPickup(day)
+                }
+              }}>
+              {day}{label && <small className="text-[9px] leading-3">{label}</small>}
+            </button>
+          })}
+        </div>
+        <div className="mt-0.5 grid grid-cols-2 gap-2">
+          {([
+            ['start', `รับ · ${dateLabel(pickupDay)}`, startTimes],
+            ['end', pickingReturn ? 'คืน · เลือกวันที่' : `คืน · ${dateLabel(returnDay)}`, endTimes],
+          ] as const).map(([key, label, options]) => <label key={key} className={cn('grid min-w-0 gap-1 rounded-[18px] px-3 py-2.5', soft)}>
+            <span className={cn('text-xs', muted)}>{label}</span>
+            <span className="relative block">
+              <select aria-label={key === 'start' ? 'เวลารับ' : 'เวลาคืน'} value={mixedWindows ? '' : window[key]}
+                className="w-full appearance-none bg-transparent py-1 pr-6 text-lg font-semibold"
+                onChange={event => updateWindow({ [key]: event.target.value })}>
+                {mixedWindows && <option value="" disabled>ตามอุปกรณ์</option>}
+                {[...new Set([...options, window[key]])].sort().map(time => <option key={time}>{time}</option>)}
+              </select><Clock size={16} className="pointer-events-none absolute top-1/2 right-1 -translate-y-1/2 text-black" aria-hidden />
+            </span>
+          </label>)}
+        </div>
+      </section>
+
+      <section aria-label="สรุปแต่ละคำขอ" className="rounded-[26px] bg-white px-4 py-1.5 shadow-[0_8px_24px_#1e286414]">
+        {Array.from(groups, ([name, entries], index) => {
+          const groupedWindows = entries.filter((item, position) => entries.findIndex(entry => sameWindow(entry, item)) === position)
+          const unfinished = pickingReturn && (shared || name === club)
+          return <div key={name} className="grid gap-1 py-2.5 [&+div]:border-t-2 [&+div]:border-dashed [&+div]:border-accent">
+            <h3 className={cn('text-[13px]', muted)}>คำขอ #{index + 1} · {name}</h3>
+            {groupedWindows.map((item, windowIndex) => {
+              const due = item.returnDay ?? item.day
+              return <div key={windowIndex} className="grid gap-1">
+                {groupedWindows.length > 1 && <small className={muted}>{entries.filter(entry => sameWindow(entry, item)).map(entry => getEquipment(entry.equipmentId)?.name ?? entry.equipmentId).join(' · ')}</small>}
+                {!unfinished && <span className={cn(pill, 'justify-self-end', groupedWindows.length === 1 && '-mt-6')}>{due === item.day ? 'วันเดียว' : `${due - item.day + 1} วัน`}</span>}
+                <div className="grid grid-cols-[1fr_40px_1fr] items-center gap-2 text-[clamp(12px,4.3vw,17px)] leading-6 font-semibold">
+                  <span>{dateLabel(item.day)} · {item.start}</span><span aria-hidden className="border-t-2 border-dashed border-[#e3e7f1]" />
+                  <span className="text-right">{unfinished ? 'เลือกวันคืน' : `${dateLabel(due)} · ${item.end}`}</span>
+                </div>
+              </div>
+            })}
+          </div>
+        })}
+      </section>
+
+      <section className={panel}>
+        <h2 className="text-xl font-semibold">ยืมไป <span className="font-normal text-[#7b8499]">ใช้ทำอะไร</span></h2>
+        {needsGuarantor && <GuarantorField value={reviewFields.guarantor ?? ''} onChange={guarantor => setReviewFields({ ...reviewFields, guarantor })} />}
+        {quotaError && <p role="alert">{quotaError}</p>}
+        <label className="grid gap-1.5 text-sm font-semibold"><span>ชื่อกิจกรรม <span className="text-[#a8231e]">*</span></span>
+          <input required className={cn('h-12 rounded-[14px] px-3.5 text-[15px] font-normal', soft)} value={reviewFields.title} onChange={event => setReviewFields({ ...reviewFields, title: event.target.value })} />
+        </label>
+        <label className="grid gap-1.5 text-sm font-semibold"><span>เหตุผลที่ยืม <span className="text-[#a8231e]">*</span></span>
+          <textarea required minLength={10} rows={2} className={cn('min-h-[68px] resize-y rounded-[14px] px-3.5 py-2.5 text-[15px] font-normal', soft)} value={reviewFields.reason} onChange={event => setReviewFields({ ...reviewFields, reason: event.target.value })} />
+        </label>
+        <div className="flex items-start gap-1 text-sm">
+          <label className="flex items-start gap-3"><input type="checkbox" required className="size-[26px] shrink-0 accent-accent"
+            checked={reviewFields.accepted} onChange={event => setReviewFields({ ...reviewFields, accepted: event.target.checked })} />
+            <span>รับเงื่อนไขการยืม–คืนของ{groups.size > 1 ? `ทั้ง ${groups.size} ชมรม` : 'ชมรม'}</span>
+          </label>
+          <button type="button" className="tap font-semibold underline" onClick={() => terms.current?.showModal()}>อ่าน</button>
+        </div>
+        {invalidTimes && <p role="alert" className="text-sm text-[#a8231e]">เวลาคืนต้องอยู่หลังเวลารับ</p>}
+        {!!blocked.length && <ul className="grid gap-1 text-sm text-[#a8231e]" role="status">{blocked.map(({ booking, block }) => (
+          <li key={booking.equipmentId}>{getEquipment(booking.equipmentId)?.name} · {block.label}</li>
+        ))}</ul>}
+      </section>
+
+      <div className="mt-auto grid gap-2 pt-28">
+        {disabledReason && <p className={cn('text-center text-[13px]', muted)}>{disabledReason}</p>}
+        <button type="submit" disabled={!canReview} className="tap relative flex h-16 items-center justify-center rounded-full bg-accent pr-14 pl-14 text-base font-semibold text-white shadow-[0_14px_32px_#1e286438] disabled:bg-[#e8ebf2] disabled:text-[#495266]">
+          ส่ง {groups.size} คำขอ
+          <span aria-hidden className={cn('absolute right-1.5 grid size-[52px] place-items-center rounded-full', canReview ? 'bg-white text-accent' : 'bg-[#d4d9e5]')}><ArrowRight size={20} /></span>
+        </button>
+      </div>
+
+      <dialog ref={terms} className="member-request-dialog" aria-labelledby="cart-borrow-terms">
+        <h2 id="cart-borrow-terms" className="text-xl font-bold">เงื่อนไขการยืม–คืน</h2>
+        <ul className="my-3 list-disc space-y-2 pl-5 text-sm">
+          <li>รับและคืนอุปกรณ์ตามวัน เวลา และจุดที่ชมรมกำหนด</li>
+          <li>ตรวจสอบสภาพและจำนวนอุปกรณ์ตอนรับ และดูแลอุปกรณ์ตลอดระยะเวลาที่ยืม</li>
+          <li>หากอุปกรณ์ชำรุดหรือสูญหาย ให้แจ้งเจ้าหน้าที่ของชมรม</li>
+        </ul>
+        <button type="button" className="tap min-h-11 rounded-full bg-accent px-5 text-white" onClick={() => terms.current?.close()}>ปิด</button>
+      </dialog>
+    </form>
   )
 }

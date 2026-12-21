@@ -58,7 +58,7 @@ export default function ActivityDetailPage() {
     pickup && approved !== requested ? `${pickup.request.club.replace(/^ชมรม/, '')}อนุมัติ ${approved} จาก ${requested} ชิ้น` : '',
   ].filter(Boolean).join(' · ')
   const homeTab = params.get('tab')
-  const backTo = homeTab === 'approved' ? '/member' : homeTab === 'rejected' ? '/member?tab=rejected'
+  const backTo = homeTab === 'approved' ? '/member?view=requests' : homeTab === 'rejected' ? '/member?tab=rejected'
     : homeTab === 'pending' || waiting ? '/member?tab=pending' : '/member'
 
   const clubs = new Set(requests.map(({ request }) => request.club))

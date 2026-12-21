@@ -87,9 +87,18 @@ export function currentBookingLimit(booking: Booking, scenario?: BorrowingCase, 
   return Math.min(getEquipment(booking.equipmentId)?.maxPerRequest ?? capacity, capacity, limit)
 }
 
+export function clubBookingDays(booking: Booking) {
+  if (borrowingAccess(booking.equipmentId) !== 'member') return 1
+  const club = getEquipment(booking.equipmentId)?.club
+  if (club === 'ชมรมดนตรี') return 1
+  if (!club || club === 'ชมรมถ่ายภาพ') return 3
+}
+
 export function durationError(booking: Booking, returnDay: number) {
   const days = returnDay - booking.day
   if (days > 0 && borrowingAccess(booking.equipmentId) !== 'member') return 'Guest ต้องคืนอุปกรณ์ภายในวันเดียวกัน'
+  const clubDays = clubBookingDays(booking)
+  if (clubDays !== undefined && days >= clubDays) return clubDays === 1 ? 'ชมรมกำหนดให้คืนภายในวันเดียวกัน' : `ชมรมให้ยืมสูงสุด ${clubDays} วัน`
   const maxDuration = getEquipment(booking.equipmentId)?.maxDuration
   const hours = 24 * days + Number(booking.end.slice(0, 2)) - Number(booking.start.slice(0, 2))
   if (maxDuration === '6 ชั่วโมง' && hours > 6) return 'ยืมได้สูงสุด 6 ชั่วโมง กรุณาปรับช่วงเวลา'

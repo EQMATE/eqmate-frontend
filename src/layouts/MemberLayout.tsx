@@ -46,7 +46,8 @@ export default function MemberLayout() {
                 : isRequestDetail && params.has('submission') ? 'submitted-detail'
                   : 'default'
 
-  const showBottomNav = ['home', 'catalog', 'history'].includes(section) || pathname === '/member/profile'
+  const isHomeRequestList = section === 'home' && (params.get('view') === 'requests' || params.has('tab'))
+  const showBottomNav = !isHomeRequestList && (['home', 'catalog', 'history'].includes(section) || pathname === '/member/profile')
   const isClubDirectory = Boolean(matchPath('/member/clubs', pathname) || matchPath('/member/guest', pathname))
   const showHeader = (showBottomNav && section !== 'account') || isClubDirectory || isCurrentLoans
   const myClubs = isClubDirectory && params.get('mine') === '1'
@@ -77,6 +78,7 @@ export default function MemberLayout() {
       {showBottomNav && <>
         <BottomNavSpacer />
         <MemberBottomNav
+          solid={section === 'history'}
           query={(to) => to === '/member/equipment' ? caseQuery : scoreQuery}
         />
       </>}

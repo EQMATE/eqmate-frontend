@@ -1,3 +1,4 @@
+import MemberOriginLink from '../../components/member/MemberOriginLink'
 import { useRef, useState } from 'react'
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import MemberFlowHeading from '../../components/common/MemberFlowHeading'
@@ -80,9 +81,9 @@ function ClubEquipment({ club }: { club: (typeof clubs)[number] }) {
             </dialog>
           </section>}
           <h2>รายการอุปกรณ์</h2>
-          {items.map((item) => <Link key={item.id} className="member-booking-panel" to={`/member/equipment/${item.id}${caseQuery}`}>
+          {items.map((item) => <MemberOriginLink key={item.id} className="member-booking-panel" to={`/member/equipment/${item.id}${caseQuery}`}>
             <div className="member-booking-item"><img src={item.image} alt="" /><div><h3>{item.name}</h3><p>#{item.id}</p><p>{item.available}/{item.total} ชิ้น</p></div></div>
-          </Link>)}
+          </MemberOriginLink>)}
           {!items.length && <p className="member-catalog-empty">ยังไม่มีรายการอุปกรณ์</p>}
         </>}
         {error && <p role="alert">{error}</p>}

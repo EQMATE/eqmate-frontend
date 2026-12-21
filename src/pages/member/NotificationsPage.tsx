@@ -1,3 +1,5 @@
+import { useMemberBack } from '../../utils/useMemberBack'
+import MemberOriginLink from '../../components/member/MemberOriginLink'
 import { ArrowRight, Bell, Camera, Check, ChevronLeft, ChevronRight, CircleX, Clock, Hourglass, ShieldAlert, ShoppingBag, Sparkles, TriangleAlert } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -19,6 +21,7 @@ const carouselButton = 'tap grid size-11 shrink-0 place-items-center rounded-ful
 const listCard = 'tap flex w-full items-start gap-3 rounded-[22px] px-3.5 py-4 text-left'
 
 export default function NotificationsPage() {
+  const back = useMemberBack('/member', 'กลับหน้าแรก')
   const [params] = useSearchParams()
   const notices = getMemberNotices(params.get('case'))
   const [read, setRead] = useState(readNoticeIds)
@@ -50,14 +53,14 @@ export default function NotificationsPage() {
 
   return <section className="member-notifications mx-auto w-full max-w-[560px] font-thai text-ink">
     <header className="flex items-center gap-2 px-4 pt-[max(16px,env(safe-area-inset-top))] pb-1">
-      <Link className={headerButton} to="/member" aria-label="กลับหน้าแรก"><ChevronLeft aria-hidden size={21} /></Link>
+      <Link className={headerButton} {...back}><ChevronLeft aria-hidden size={21} /></Link>
       <h1 className="flex-1 text-center text-2xl leading-8 font-semibold">แจ้งเตือน</h1>
-      <Link className={headerButton} to="/member/reliability-score/rules" aria-label="กติกาคะแนนการยืม"><ShieldAlert aria-hidden size={21} /></Link>
+      <MemberOriginLink className={headerButton} to="/member/reliability-score/rules" aria-label="กติกาคะแนนการยืม"><ShieldAlert aria-hidden size={21} /></MemberOriginLink>
     </header>
     <div className="grid gap-4 px-4 pt-2.5 pb-10">
       {urgent.length > 0 && <section aria-label="ต้องทำ" className="grid min-w-0 gap-2.5">
         <h2 className="px-1 text-2xl leading-8 font-semibold">ต้องทำ <span className="font-normal text-[#7b8499]">{urgent.length} อย่าง</span></h2>
-        <div ref={track} className="flex min-w-0 snap-x snap-mandatory overflow-x-auto scroll-smooth pb-1 [scrollbar-width:none] motion-reduce:scroll-auto"
+        <div ref={track} className="flex min-w-0 snap-x snap-mandatory overflow-x-auto overscroll-x-contain scroll-smooth pb-1 [scrollbar-width:none] motion-reduce:scroll-auto"
           onScroll={event => {
             const carousel = event.currentTarget
             setSlide(Math.min(urgent.length - 1, Math.max(0, Math.round(carousel.scrollLeft / carousel.clientWidth))))
@@ -75,11 +78,11 @@ export default function NotificationsPage() {
               <h3 className="text-[17px] leading-6 font-semibold">{task.title}</h3>
               <div className="flex flex-wrap items-end justify-between gap-2">
                 {task.time && <span className="text-[40px] leading-[44px] font-semibold tracking-[-0.03em]">{task.time}</span>}
-                <Link to={notice.to} onClick={() => mark([notice.id])} className={cn('tap ml-auto flex h-12 items-center gap-2.5 rounded-full font-semibold',
+                <MemberOriginLink to={notice.to} onClick={() => mark([notice.id])} className={cn('tap ml-auto flex h-12 items-center gap-2.5 rounded-full font-semibold',
                   pickup ? 'bg-sunken px-4 text-sm text-ink' : 'bg-accent pr-1.5 pl-[18px] text-[15px] text-white')}>
                   {notice.action}
                   <span className={cn('grid place-items-center', !pickup && 'size-9 rounded-full bg-white text-accent')}><ArrowRight aria-hidden size={18} /></span>
-                </Link>
+                </MemberOriginLink>
               </div>
               <p className="text-xs leading-[18px] text-ink-muted">{task.note}</p>
             </article>
@@ -139,7 +142,7 @@ export default function NotificationsPage() {
               setSelected(notice)
               dialog.current?.showModal()
             }}>{contents}</button>
-              : <Link key={notice.id} className={style} to={notice.to} onClick={() => mark([notice.id])}>{contents}</Link>
+              : <MemberOriginLink key={notice.id} className={style} to={notice.to} onClick={() => mark([notice.id])}>{contents}</MemberOriginLink>
           })}
         </div>
       </section>)}
@@ -147,7 +150,7 @@ export default function NotificationsPage() {
     </div>
     <dialog ref={dialog} className="member-request-dialog" aria-labelledby="notice-result" onClose={() => trigger.current?.focus()}>
       <h2 id="notice-result">มีผลตรวจสอบจากชมรม</h2><p>ชมรมตรวจสอบสถานะอุปกรณ์แล้ว เปิดดูผลล่าสุดเพื่อดูสถานะคำขอและจำนวนสำรองที่คืนกลับ</p>
-      <form method="dialog" className="member-flow-actions"><button>ปิด</button>{selected && <Link className="member-flow-primary" to={selected.to}>ดูผลล่าสุด</Link>}</form>
+      <form method="dialog" className="member-flow-actions"><button>ปิด</button>{selected && <MemberOriginLink className="member-flow-primary" to={selected.to}>ดูผลล่าสุด</MemberOriginLink>}</form>
     </dialog>
   </section>
 }

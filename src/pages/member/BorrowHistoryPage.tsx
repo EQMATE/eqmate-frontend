@@ -1,3 +1,4 @@
+import BorrowTimeline from './BorrowTimeline'
 import SearchSuggestions from '../../components/common/SearchSuggestions'
 import MemberFlowHeading from '../../components/common/MemberFlowHeading'
 import { useState } from 'react'
@@ -21,6 +22,12 @@ function returnedDate(label: string) {
 }
 
 export default function BorrowHistoryPage() {
+  const [params] = useSearchParams()
+  const hasLegacyFilters = ['filter', 'range', 'club', 'stage', 'sort'].some(key => params.has(key))
+  return hasLegacyFilters ? <FilteredBorrowHistory /> : <BorrowTimeline />
+}
+
+function FilteredBorrowHistory() {
   const [params, setParams] = useSearchParams()
   const [showSuggestions, setShowSuggestions] = useState(false)
   const query = params.get('q') ?? ''
@@ -73,10 +80,10 @@ export default function BorrowHistoryPage() {
 
   return (
     <section className="mx-auto grid max-w-[560px] gap-4 px-4 py-5 font-thai text-ink">
-      <h1 className="text-2xl font-bold">ประวัติการยืม–คืน</h1>
+      <h1 className="text-2xl font-bold">รายการยืม</h1>
       <div className="member-search">
-        <button type="button" aria-label="เลือกคำค้นหาประวัติ" onClick={() => setShowSuggestions(true)}><img src={searchIcon} alt="" /></button>
-        <input type="search" aria-label="ค้นหาประวัติ" placeholder="ค้นหาชื่ออุปกรณ์ กิจกรรม หรือเลข TX" value={query} onChange={(event) => updateParam('q', event.target.value)} />
+        <button type="button" aria-label="เลือกคำค้นหารายการยืม" onClick={() => setShowSuggestions(true)}><img src={searchIcon} alt="" /></button>
+        <input type="search" aria-label="ค้นหารายการยืม" placeholder="ค้นหาชื่ออุปกรณ์ กิจกรรม หรือเลข TX" value={query} onChange={(event) => updateParam('q', event.target.value)} />
         {query && <button type="button" aria-label="ล้างคำค้น" onClick={() => updateParam('q', '')}><img src={clearIcon} alt="" /></button>}
       </div>
       <div className="flex items-center justify-between"><span aria-live="polite">{visible.length} รายการ</span><RequestFilterSheet value={filters} rows={rows} onChange={applyFilters} /></div>
@@ -100,7 +107,7 @@ export default function BorrowHistoryPage() {
         {empty.detail && <p>{empty.detail}</p>}
         {empty.clear && <button onClick={() => empty.clear === 'filter' ? applyFilters(initialRequestFilters) : updateParam(empty.clear, '')}>{empty.button}</button>}
       </div>}
-      {showSuggestions && <SearchSuggestions title="ค้นหาประวัติ" variant="outlined"
+      {showSuggestions && <SearchSuggestions title="ค้นหารายการยืม" variant="outlined"
         terms={['บันทึกภาพกิจกรรมนักศึกษา', 'TX-MU-001', 'โดรน']}
         onSelect={(term) => { updateParam('q', term); setShowSuggestions(false) }}
         onClose={() => setShowSuggestions(false)}
@@ -120,7 +127,7 @@ function CancellationHistory({ search, scenario }: { search: string; scenario: s
     .map((request) => ({ request, title: activity.title })))
   return (
     <>
-      <MemberFlowHeading title={cancellationHistoryFilter} subtitle="Cancelled & under review" backTo={previousSearch ? `/member/history?${previousSearch}` : '/member/history'} backLabel="กลับไปประวัติการยืมคืน" />
+      <MemberFlowHeading title={cancellationHistoryFilter} subtitle="Cancelled & under review" backTo={previousSearch ? `/member/history?${previousSearch}` : '/member/history'} backLabel="กลับไปรายการยืม" />
       <section className="member-booking-content member-cancellation-history">
         <p>รายการที่ยกเลิกแล้วและรายการที่รอตรวจสอบ<br />คำขอจากแต่ละชมรมจะแสดงแยกกัน</p>
         {showNoShow && <Link className="member-booking-panel member-history-card" to={`/member/borrowings/TX-PH-003?case=${noShow.scoreCase}`}>

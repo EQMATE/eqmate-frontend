@@ -1,3 +1,4 @@
+import MemberOriginLink from '../../components/member/MemberOriginLink'
 import MemberFlowHeading from '../../components/common/MemberFlowHeading'
 import { Link, Navigate, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import RequestCancelDialog from '../../features/borrowing/components/RequestCancelDialog'
@@ -198,7 +199,7 @@ export default function BorrowDetailPage({ cancel = false }: { cancel?: boolean 
             )}
             {noShow && <section className="member-booking-panel">
               <h2>{noShow.title}</h2><p>ครบ 24 ชม. และตรวจสอบแล้ว</p><p>{noShow.detail}</p>
-              <div className="member-flow-actions"><Link to={`/member/reliability-score/events/${noShow.event}?case=${noShow.scoreCase}`}>ดูรายละเอียดคะแนน</Link></div>
+              <div className="member-flow-actions"><MemberOriginLink to={`/member/reliability-score/events/${noShow.event}?case=${noShow.scoreCase}`}>ดูรายละเอียดคะแนน</MemberOriginLink></div>
             </section>}
             {!noShow && request.cancellation?.state === 'pending' && <section className="member-booking-panel">
               <h2>ผลการยกเลิกและยอดสำรอง</h2>
