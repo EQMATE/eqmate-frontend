@@ -5,7 +5,7 @@ import scheduleIcon from '../../../assets/member/review/schedule.svg'
 import externalIcon from '../../../assets/member/detail/booking-external.svg'
 import locationIcon from '../../../assets/member/detail/booking-location.svg'
 import { getEquipment } from '../../equipment/catalog'
-import type { Booking } from '../booking'
+import { minutesOfDay, type Booking } from '../booking'
 
 type BookingScheduleProps = {
   items: Booking[]
@@ -25,11 +25,6 @@ type BorrowingWindow = {
   end: string
   locations: Set<string>
   equipment: string[]
-}
-
-function minutesOfDay(time: string) {
-  const [hour, minute] = time.split(':').map(Number)
-  return hour * 60 + minute
 }
 
 function formatDuration(start: string, end: string, days: number) {

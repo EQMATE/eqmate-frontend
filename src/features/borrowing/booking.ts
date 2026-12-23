@@ -38,6 +38,16 @@ export const reapplicationCase = {
 export const startTimes = ['09:00', '10:00']
 export const endTimes = ['15:00', '16:00']
 
+export const bookingTimeSlots = Array.from({ length: 17 }, (_, index) => {
+  const minutes = 8 * 60 + 30 + index * 30
+  return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${minutes % 60 === 0 ? '00' : '30'}`
+})
+
+export function minutesOfDay(time: string) {
+  const [hour, minute] = time.split(':').map(Number)
+  return hour * 60 + minute
+}
+
 export function bookingCapacity(equipmentId: string, day: number, reapplicationOf?: string) {
   if (equipmentId === reapplicationCase.equipmentId && reapplicationOf === reapplicationCase.originalId) return day === reapplicationCase.availableDay ? 1 : 0
   const item = getEquipment(equipmentId)
@@ -72,8 +82,8 @@ export function isBooking(value: unknown): value is Booking {
   return typeof equipmentId === 'string' && Boolean(getEquipment(equipmentId)) && typeof day === 'number'
     && Number.isInteger(day) && day >= 1 && day <= 30
     && (!('returnDay' in value) || value.returnDay === undefined || (typeof value.returnDay === 'number' && Number.isInteger(value.returnDay) && value.returnDay >= day && value.returnDay <= 30))
-    && typeof start === 'string' && startTimes.includes(start)
-    && typeof end === 'string' && endTimes.includes(end)
+    && typeof start === 'string' && bookingTimeSlots.includes(start)
+    && typeof end === 'string' && bookingTimeSlots.includes(end)
     && typeof quantity === 'number' && Number.isInteger(quantity)
     && quantity > 0
 }

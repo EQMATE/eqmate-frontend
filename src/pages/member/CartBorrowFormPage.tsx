@@ -1,15 +1,15 @@
 import '../../styles/member-request.css'
-import { useRef, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import GuarantorField from '../../features/borrowing/components/GuarantorField'
 import { requiresGuarantor, validGuarantor } from '../../features/borrowing/guest-policy'
-import { ArrowRight, CalendarDays, Check, ChevronLeft, Clock, Info } from 'lucide-react'
+import { ArrowRight, CalendarDays, Check, ChevronDown, ChevronLeft, Clock, Info } from 'lucide-react'
 import camera from '../../assets/member/account/club-camera.svg'
 import microphone from '../../assets/member/account/club-microphone.svg'
 import { useMemberBack } from '../../utils/useMemberBack'
 import { cn } from '../../utils/cn'
 import MemberFlowHeading from '../../components/common/MemberFlowHeading'
-import { endTimes, isReviewFields, startTimes } from '../../features/borrowing/booking'
+import { bookingTimeSlots, isReviewFields } from '../../features/borrowing/booking'
 import type { Booking, ReviewFields } from '../../features/borrowing/booking'
 import { readReservations, guestQuotaError, clubBookingDays, durationError, borrowingCaseQuery, getBookingBlock, readBorrowingCase } from '../../features/borrowing/booking-policy'
 import type { BorrowingCase } from '../../features/borrowing/booking-policy'
@@ -114,7 +114,10 @@ function CartRequestForm({ items, cartItems, fromCatalog, catalogSearch, fields,
     const limit = getEquipment(item.equipmentId)?.maxDuration
     return limit === '6 ชั่วโมง' ? [limit] : []
   }))]
-  const invalidTimes = bookings.some(item => (item.returnDay ?? item.day) === item.day && item.start >= item.end)
+  const sameDayBookings = editing.filter(item => (item.returnDay ?? item.day) === item.day)
+  const hasInvalidTime = (item: Booking) => (item.returnDay ?? item.day) === item.day && item.start >= item.end
+  const invalidTimes = bookings.some(hasInvalidTime)
+  const invalidEditingTimes = editing.some(hasInvalidTime)
   const dateLabel = (day: number) => `${['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'][(day - 1) % 7]} ${day}`
   const panel = 'grid gap-3 rounded-[26px] bg-white p-4'
   const soft = 'bg-[#f0f2f9]'
@@ -153,7 +156,7 @@ function CartRequestForm({ items, cartItems, fromCatalog, catalogSearch, fields,
           const first = entries[0]
           const last = first.returnDay ?? first.day
           const groupMixed = entries.some(item => !sameWindow(item, first))
-          const valid = entries.every(item => !blockFor(item)) && !(pickingReturn && (shared || club === name))
+          const valid = entries.every(item => !hasInvalidTime(item) && !blockFor(item)) && !(pickingReturn && (shared || club === name))
           const illustration = name === 'ชมรมถ่ายภาพ' ? camera : name === 'ชมรมดนตรี' ? microphone : getEquipment(first.equipmentId)?.image
           return <div key={name} className={cn('flex min-h-[79px] items-center gap-3 rounded-[20px] px-2.5 py-2', soft)}>
             {illustration && <img src={illustration} alt="" className="size-12 shrink-0 object-contain" />}
@@ -186,7 +189,7 @@ function CartRequestForm({ items, cartItems, fromCatalog, catalogSearch, fields,
             {Array.from(groups, ([name, entries]) => <button type="button" key={name} aria-label={name} aria-pressed={club === name}
               onClick={() => { setClub(name); setDraftPickup(undefined) }}
               className={cn('tap flex min-h-10 flex-1 items-center justify-center gap-1 rounded-full px-2 text-[13px] font-semibold whitespace-nowrap', club === name ? 'bg-white shadow-[0_2px_8px_#14183c1a]' : muted)}>
-              {entries.every(item => !blockFor(item)) && <Check size={13} aria-hidden />}{name}
+              {entries.every(item => !hasInvalidTime(item) && !blockFor(item)) && <Check size={13} aria-hidden />}{name}
             </button>)}
           </div>}
         </>}
@@ -233,21 +236,20 @@ function CartRequestForm({ items, cartItems, fromCatalog, catalogSearch, fields,
           })}
         </div>
         <div className="mt-0.5 grid grid-cols-2 gap-2">
-          {([
-            ['start', `รับ · ${dateLabel(pickupDay)}`, startTimes],
-            ['end', pickingReturn ? 'คืน · เลือกวันที่' : `คืน · ${dateLabel(returnDay)}`, endTimes],
-          ] as const).map(([key, label, options]) => <label key={key} className={cn('grid min-w-0 gap-1 rounded-[18px] px-3 py-2.5', soft)}>
-            <span className={cn('text-xs', muted)}>{label}</span>
-            <span className="relative block">
-              <select aria-label={key === 'start' ? 'เวลารับ' : 'เวลาคืน'} value={mixedWindows ? '' : window[key]}
-                className="w-full appearance-none bg-transparent py-1 pr-6 text-lg font-semibold"
-                onChange={event => updateWindow({ [key]: event.target.value })}>
-                {mixedWindows && <option value="" disabled>ตามอุปกรณ์</option>}
-                {[...new Set([...options, window[key]])].sort().map(time => <option key={time}>{time}</option>)}
-              </select><Clock size={16} className="pointer-events-none absolute top-1/2 right-1 -translate-y-1/2 text-black" aria-hidden />
-            </span>
-          </label>)}
+          <BookingTimeDropdown label="เวลารับ" caption={`รับ · ${dateLabel(pickupDay)}`} value={mixedWindows ? '' : window.start}
+            isUnavailable={start => sameDayBookings.some(item => start >= item.end)}
+            invalid={invalidEditingTimes} onSelect={start => updateWindow({ start })} />
+          <BookingTimeDropdown label="เวลาคืน" caption={pickingReturn ? 'คืน · เลือกวันที่' : `คืน · ${dateLabel(returnDay)}`}
+            value={mixedWindows ? '' : window.end}
+            isUnavailable={end => sameDayBookings.some(item => end <= item.start)}
+            invalid={invalidEditingTimes} onSelect={end => updateWindow({ end })} />
         </div>
+        {sameDayBookings.length > 0 && <p role={invalidEditingTimes ? 'alert' : undefined}
+          className={cn('flex items-start gap-2 rounded-xl px-3 py-2 text-xs',
+            invalidEditingTimes ? 'bg-tone-danger-bg text-tone-danger' : 'bg-accent-soft text-accent-strong')}>
+          <Info size={15} className="shrink-0" aria-hidden />
+          รับและคืนวันเดียวกัน ต้องเลือกเวลาคืนหลังเวลารับ
+        </p>}
       </section>
 
       <section aria-label="สรุปแต่ละคำขอ" className="rounded-[26px] bg-white px-4 py-1.5 shadow-[0_8px_24px_#1e286414]">
@@ -288,7 +290,6 @@ function CartRequestForm({ items, cartItems, fromCatalog, catalogSearch, fields,
           </label>
           <button type="button" className="tap font-semibold underline" onClick={() => terms.current?.showModal()}>อ่าน</button>
         </div>
-        {invalidTimes && <p role="alert" className="text-sm text-[#a8231e]">เวลาคืนต้องอยู่หลังเวลารับ</p>}
         {!!blocked.length && <ul className="grid gap-1 text-sm text-[#a8231e]" role="status">{blocked.map(({ booking, block }) => (
           <li key={booking.equipmentId}>{getEquipment(booking.equipmentId)?.name} · {block.label}</li>
         ))}</ul>}
@@ -313,4 +314,52 @@ function CartRequestForm({ items, cartItems, fromCatalog, catalogSearch, fields,
       </dialog>
     </form>
   )
+}
+
+function BookingTimeDropdown({ label, caption, value, isUnavailable, invalid, onSelect }: {
+  label: string
+  caption: string
+  value: string
+  isUnavailable: (time: string) => boolean
+  invalid: boolean
+  onSelect: (time: string) => void
+}) {
+  const [open, setOpen] = useState(false)
+  const trigger = useRef<HTMLButtonElement>(null)
+  const menuId = useId()
+
+  function close() {
+    trigger.current?.focus()
+    setOpen(false)
+  }
+
+  return <div className="relative min-w-0" onBlur={event => {
+    if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false)
+  }} onKeyDown={event => {
+    if (open && event.key === 'Escape') {
+      event.preventDefault()
+      close()
+    }
+  }}>
+    <button ref={trigger} type="button" aria-label={`${label} ${value || 'ตามอุปกรณ์'}`} aria-expanded={open}
+      aria-controls={open ? menuId : undefined} onClick={() => setOpen(current => !current)}
+      className={cn('tap grid w-full gap-1 rounded-[18px] bg-sunken px-3 py-2.5 text-left ring-1 ring-inset',
+        invalid ? 'ring-tone-danger' : open ? 'ring-accent' : 'ring-transparent')}>
+      <span className="text-xs text-ink-muted">{caption}</span>
+      <span className="flex items-center gap-1.5">
+        <strong className="min-w-0 flex-1 truncate text-lg font-semibold tabular-nums">{value || 'ตามอุปกรณ์'}</strong>
+        <Clock size={16} className="shrink-0 text-accent" aria-hidden />
+        <ChevronDown size={14} className={cn('shrink-0 text-ink-muted', open && 'rotate-180')} aria-hidden />
+      </span>
+    </button>
+    {open && <div id={menuId} role="group" aria-label={`เลือก${label}`}
+      className="absolute inset-x-0 top-full z-20 mt-2 max-h-60 overflow-y-auto overscroll-y-contain rounded-[20px] border border-[#e3e7f1] bg-white p-1.5 shadow-[0_12px_30px_#1e28642e]">
+      {bookingTimeSlots.map(time => <button key={time} type="button" disabled={isUnavailable(time)} aria-pressed={time === value}
+        className={cn('tap flex min-h-11 w-full items-center justify-between rounded-xl px-3 text-sm font-semibold tabular-nums focus-visible:-outline-offset-2 disabled:cursor-not-allowed disabled:bg-transparent disabled:text-ink-muted/60',
+          time === value ? 'bg-accent-soft text-accent-strong' : 'hover:bg-sunken')}
+        onClick={() => { onSelect(time); close() }}>
+        {time}{time === value && <Check size={16} aria-hidden />}
+      </button>)}
+    </div>}
+  </div>
 }

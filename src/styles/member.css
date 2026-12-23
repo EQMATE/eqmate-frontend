@@ -925,7 +925,7 @@
   font-family: var(--font-thai);
 }
 .member-shell.member-r3[data-section="history"] {
-  background: linear-gradient(165deg, #dceef4, #d2dafb 1900px) scroll;
+  background: var(--gradient-member) scroll;
 }
 .member-shell.member-r3:has(.member-notifications) { background-attachment: scroll; }
 .member-r3 > header, .member-r3 > .member-main {

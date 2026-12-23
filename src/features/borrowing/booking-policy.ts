@@ -4,7 +4,7 @@ import { getActivities } from './tracking'
 import { getEquipment } from '../equipment/catalog'
 import { getScoreCase, isScoreRestricted, isScoreScenario } from '../reliability-score/score-data'
 import type { ScoreScenario } from '../reliability-score/score-data'
-import { bookingCapacity } from './booking'
+import { bookingCapacity, minutesOfDay } from './booking'
 import type { Booking } from './booking'
 
 const borrowingCases = ['stock-change', 'stock-refresh', 'cart-stock', 'pending-request'] as const
@@ -100,9 +100,9 @@ export function durationError(booking: Booking, returnDay: number) {
   const clubDays = clubBookingDays(booking)
   if (clubDays !== undefined && days >= clubDays) return clubDays === 1 ? 'ชมรมกำหนดให้คืนภายในวันเดียวกัน' : `ชมรมให้ยืมสูงสุด ${clubDays} วัน`
   const maxDuration = getEquipment(booking.equipmentId)?.maxDuration
-  const hours = 24 * days + Number(booking.end.slice(0, 2)) - Number(booking.start.slice(0, 2))
-  if (maxDuration === '6 ชั่วโมง' && hours > 6) return 'ยืมได้สูงสุด 6 ชั่วโมง กรุณาปรับช่วงเวลา'
-  if (maxDuration === '7 วัน' && hours > 168) return 'ยืมได้สูงสุด 7 วัน กรุณาปรับช่วงเวลา'
+  const minutes = 1440 * days + minutesOfDay(booking.end) - minutesOfDay(booking.start)
+  if (maxDuration === '6 ชั่วโมง' && minutes > 360) return 'ยืมได้สูงสุด 6 ชั่วโมง กรุณาปรับช่วงเวลา'
+  if (maxDuration === '7 วัน' && minutes > 10080) return 'ยืมได้สูงสุด 7 วัน กรุณาปรับช่วงเวลา'
 }
 
 export function getBookingBlock(

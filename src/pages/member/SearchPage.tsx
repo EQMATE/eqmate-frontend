@@ -22,6 +22,11 @@ function sameBooking(first: Booking, second: Booking) {
 }
 
 const cartFeedbackDuration = 5000
+
+function createCartFeedback(booking: Booking) {
+  return { booking, expiresAt: Date.now() + cartFeedbackDuration }
+}
+
 const pageSize = 6
 const dropdowns = [
   { key: 'club', label: 'ชมรม', heading: 'เลือกชมรม', all: 'ทุกชมรม', options: equipmentOwnerClubs },
@@ -102,7 +107,7 @@ export default function SearchPage() {
     setAddError('')
     setUndoError(false)
     navigate(location.pathname + location.search, {
-      replace: true, preventScrollReset: true, state: { ...location.state, cartAddition: { booking, expiresAt: Date.now() + cartFeedbackDuration } },
+      replace: true, preventScrollReset: true, state: { ...location.state, cartAddition: createCartFeedback(booking) },
     })
   }
 

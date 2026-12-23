@@ -277,7 +277,6 @@ export default function CartPage() {
         {error && <p role="alert" className="rounded-2xl bg-white p-3 text-sm text-tone-danger">{error}</p>}
       </div>
       {!!items.length && tab === 'ready' && <footer className="pointer-events-none fixed inset-x-0 bottom-0 z-30 mx-auto grid max-w-[560px] gap-2 px-4 pb-[calc(24px+env(safe-area-inset-bottom))]">
-        <p className="text-center text-[13px] text-ink-muted">ส่งเฉพาะของที่พร้อม ของที่ต้องจัดการยังอยู่ในตะกร้า</p>
         <button type="button" disabled={!chosen.length || Boolean(quotaError)} onClick={openBorrowingForm}
           className="tap pointer-events-auto flex min-h-12 items-center justify-between gap-2 rounded-full bg-accent pr-1.5 pl-[22px] text-left text-white shadow-dock disabled:bg-tone-neutral-bg disabled:text-tone-neutral">
           <span className="grid"><span className="text-xs opacity-75">{total} ชิ้น · {requestCount} คำขอ</span><strong className="font-semibold">ไปกรอกคำขอ</strong></span>

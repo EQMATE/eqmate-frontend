@@ -6,7 +6,7 @@ import BookingCalendarGrid from '../../features/borrowing/components/BookingCale
 import BookingSchedule from '../../features/borrowing/components/BookingSchedule'
 import RequestCard, { RequestLocation } from '../../features/borrowing/components/RequestCard'
 import { durationError, guestQuotaError, readReservations, reservationCapacity } from '../../features/borrowing/booking-policy'
-import { editBookingLimit, endTimes, startTimes, type Booking } from '../../features/borrowing/booking'
+import { bookingTimeSlots, editBookingLimit, type Booking } from '../../features/borrowing/booking'
 import { readRequestChanges, RequestStateChangedError, saveRequestChange } from '../../features/borrowing/request-changes'
 import { canChangeRequest, approvedQuantity, formatRequestPeriod, getActivities, getRequestLocation } from '../../features/borrowing/tracking'
 import type { TrackedRequest } from '../../features/borrowing/tracking'
@@ -202,9 +202,9 @@ function RequestEditor({ activityTitle, originalPurpose, relatedId, request, red
           <section className="member-booking-panel">
             <h2>เลือกช่วงเวลาใช้งาน</h2>
             <div className="member-booking-fields">
-              <label>เวลาเริ่มต้น<select value={start} onChange={(event) => setStart(event.target.value)}>{startTimes.map((time) => <option key={time}>{time}</option>)}</select></label>
+              <label>เวลาเริ่มต้น<select value={start} onChange={(event) => setStart(event.target.value)}>{bookingTimeSlots.map((time) => <option key={time}>{time}</option>)}</select></label>
               <AvailabilityPicker label="เวลาสิ้นสุด" title="เลือกเวลาคืนอุปกรณ์" hint={`รับอุปกรณ์เวลา ${start} น.`}
-                options={['08:00', '09:00', ...endTimes]} value={end} onSelect={time => {
+                options={['08:00', ...bookingTimeSlots]} value={end} onSelect={time => {
                   if (returnDay === day && time <= start) showDialog('time')
                   else setEnd(time)
                 }} />
@@ -276,8 +276,8 @@ function RequestEditor({ activityTitle, originalPurpose, relatedId, request, red
             <label>วันที่คืนอุปกรณ์<select disabled={reduce || reviewing} value={returnDay} onChange={(event) => setReturnDay(Number(event.target.value))}>
               {dates.map((value) => <option key={value} value={value}>{value} พ.ย. 2569</option>)}
             </select></label>
-            <label>เวลาเริ่มต้น<select disabled={reduce || reviewing} value={start} onChange={(event) => setStart(event.target.value)}>{startTimes.map((time) => <option key={time}>{time}</option>)}</select></label>
-            <label>เวลาสิ้นสุด<select disabled={reduce || reviewing} value={end} onChange={(event) => setEnd(event.target.value)}>{endTimes.map((time) => <option key={time}>{time}</option>)}</select></label>
+            <label>เวลาเริ่มต้น<select disabled={reduce || reviewing} value={start} onChange={(event) => setStart(event.target.value)}>{bookingTimeSlots.map((time) => <option key={time}>{time}</option>)}</select></label>
+            <label>เวลาสิ้นสุด<select disabled={reduce || reviewing} value={end} onChange={(event) => setEnd(event.target.value)}>{bookingTimeSlots.map((time) => <option key={time}>{time}</option>)}</select></label>
           </div>
           {!reduce && returnDay < day && <p role="status">วันที่คืนต้องไม่อยู่ก่อนวันที่รับอุปกรณ์</p>}
           {!reduce && <RequestLocation location={getRequestLocation(request)} />}

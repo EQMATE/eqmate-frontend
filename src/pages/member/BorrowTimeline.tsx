@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { ArrowRight, CalendarDays, Check, ChevronDown, ChevronRight, CircleX, Clock, Hourglass, MapPin, Search, TriangleAlert } from 'lucide-react'
+import { ArrowRight, CalendarDays, Check, ChevronLeft, ChevronRight, CircleX, Clock, Hourglass, List, MapPin, Pencil, Search, TriangleAlert, X } from 'lucide-react'
 import MemberOriginLink from '../../components/member/MemberOriginLink'
 import { getDueLoans } from '../../features/borrowing/home-summary'
-import { approvedQuantity, getActivities, getRequestLocation } from '../../features/borrowing/tracking'
+import { approvedQuantity, canChangeRequest, getActivities, getRequestLocation } from '../../features/borrowing/tracking'
 import { getEquipment } from '../../features/equipment/catalog'
 import { cancellationHistoryFilter, getReturnHistory, returnSummary } from '../../features/returns/return-history'
 import { cn } from '../../utils/cn'
@@ -34,7 +34,7 @@ type TimelineRow = {
   stages: readonly string[]
   status: string
   tone: keyof typeof badges
-  items: { name: string; quantity: number; rejected?: boolean }[]
+  items: { name: string; quantity: number }[]
   pickup?: Schedule
   end: Schedule
   date: string
@@ -42,6 +42,9 @@ type TimelineRow = {
   location?: string
   action?: { label: string; to: string }
   note?: string
+  reason?: string
+  cancelTo?: string
+  editTo?: string
 }
 const dateLocale = 'th-TH'
 const timeZone = 'UTC'
@@ -70,11 +73,10 @@ function timelineRows(scenario: string | null): Record<Tab, TimelineRow[]> {
       const end = { date: bookingDay(request.returnDay ?? first.returnDay ?? first.day), time: first.end }
       const items = request.items.map(item => ({
         name: getEquipment(item.equipmentId)?.name ?? item.equipmentId, quantity: item.quantity,
-        rejected: request.approved?.[item.equipmentId] === 0,
       }))
       const base = {
         id: request.id, title: activity.title, items, pickup, end, detail, location: getRequestLocation(request),
-        subtitle: [request.club, request.rejectionReason, `อุปกรณ์ ${items.length} รายการ`].filter(Boolean).join(' · '),
+        subtitle: `${request.club} · ${items.map(item => `${item.name} ×${item.quantity}`).join(', ')}`,
       }
       const loan = loans.find(entry => entry.id === request.id)
       if (loan) {
@@ -89,12 +91,19 @@ function timelineRows(scenario: string | null): Record<Tab, TimelineRow[]> {
       const rejected = request.status === 'ถูกปฏิเสธ'
       const partial = request.status === 'อนุมัติบางส่วน'
       if (!pending && !rejected && !partial && request.status !== 'รอรับอุปกรณ์') continue
+      const canChange = canChangeRequest(request)
       rows.requests.push({ ...base, date: pickup.date,
         stages: [pending ? 'รออนุมัติ' : rejected ? 'ปฏิเสธ' : 'อนุมัติแล้ว'],
         status: partial ? `อนุมัติ ${approvedQuantity(request)} จาก ${request.items.reduce((sum, item) => sum + item.quantity, 0)} ชิ้น`
           : pending ? request.status : rejected ? 'ปฏิเสธ' : 'พร้อมรับ',
         tone: partial ? 'warning' : pending ? 'pending' : rejected ? 'rejected' : 'ready',
-        action: partial || rejected ? { label: partial ? 'ดูชิ้นที่ได้' : 'เลือกวันใหม่', to: detail } : undefined,
+        action: rejected
+          ? { label: 'เลือกวันใหม่', to: detail }
+          : partial ? { label: 'ดูอุปกรณ์ที่ได้รับ', to: detail } : undefined,
+        reason: rejected ? request.rejectionReason : partial ? request.approvalNote : undefined,
+        cancelTo: pending && canChange
+          ? `/member/borrowings/${request.id}/cancel?sheet=1${query.replace('?', '&')}` : undefined,
+        editTo: pending && canChange ? `/member/borrowings/${request.id}/edit${query}` : undefined,
         note: request.pickupUntil ? `รับของภายใน ${request.pickupUntil} น.` : undefined,
       })
     }
@@ -124,12 +133,19 @@ function timelineRows(scenario: string | null): Record<Tab, TimelineRow[]> {
   return rows
 }
 
-const smallButton = 'tap inline-flex h-11 items-center justify-center gap-1.5 rounded-full bg-white px-3 text-sm font-semibold text-accent ring-1 ring-inset ring-[#d4d9ee]'
+const calendarKinds = [
+  ['requests', 'วันรับของ', 'bg-accent'],
+  ['current', 'วันต้องคืน', 'bg-[#f08a24]'],
+  ['history', 'คืนแล้ว', 'bg-[#b4bacb]'],
+] as const
+
+const smallButton = 'tap inline-flex h-11 items-center justify-center gap-1.5 rounded-full text-sm font-semibold'
+const lightButton = 'bg-white text-accent ring-1 ring-inset ring-[#d4d9ee]'
 
 export default function BorrowTimeline() {
   const [params, setParams] = useSearchParams()
   const [showSearch, setShowSearch] = useState(params.has('q'))
-  const [showCalendar, setShowCalendar] = useState(false)
+  const showCalendar = params.get('calendar') === '1'
   const currentTab = params.get('tab')
   const tab: Tab = currentTab === 'current' || currentTab === 'history' ? currentTab : 'requests'
   const rows = timelineRows(params.get('case'))
@@ -138,14 +154,22 @@ export default function BorrowTimeline() {
   const day = /^\d{4}-\d{2}-\d{2}$/.test(dateParam) && Number.isFinite(Date.parse(dateParam)) ? dateParam : ''
   const query = params.get('q') ?? ''
   const term = query.trim().toLowerCase()
-  const calendarDate = new Date(day || rows[tab][0]?.date || bookingDay(1))
+  const calendarDayParam = params.get('calendarDay') ?? ''
+  const calendarDay = /^\d{4}-\d{2}-\d{2}$/.test(calendarDayParam) && Number.isFinite(Date.parse(calendarDayParam))
+    ? calendarDayParam : day || rows[tab][0]?.date || bookingDay(1)
+  const calendarDate = new Date(calendarDay)
   const month = calendarDate.getUTCMonth()
   const year = calendarDate.getUTCFullYear()
   const monthStart = new Date(Date.UTC(year, month, 1))
   const monthLength = new Date(Date.UTC(year, month + 1, 0)).getUTCDate()
+  const matchesSearch = (row: TimelineRow) => [row.id, row.title, row.subtitle, ...row.items.map(item => item.name)]
+    .some(value => value.toLowerCase().includes(term))
+  const calendarRows = calendarKinds.flatMap(([kind]) => rows[kind]
+    .filter(row => (kind !== 'current' || !row.stages.includes('รอ Staff')) && matchesSearch(row))
+    .map(row => ({ row, kind })))
+  const calendarVisible = calendarRows.filter(({ row }) => row.date === calendarDay)
   const visible = rows[tab].filter(row => (status === 'ทั้งหมด' || row.stages.includes(status))
-    && (!day || row.date === day)
-    && [row.id, row.title, row.subtitle, ...row.items.map(item => item.name)].some(value => value.toLowerCase().includes(term)))
+    && (!day || row.date === day) && matchesSearch(row))
 
   function update(values: Record<string, string>) {
     setParams(previous => {
@@ -158,67 +182,114 @@ export default function BorrowTimeline() {
     }, { replace: true, preventScrollReset: true })
   }
 
-  return <section className="mx-auto grid w-full max-w-[560px] gap-3 px-4 pt-2 font-thai text-ink">
+  return <section className="mx-auto grid w-full max-w-[560px] gap-3.5 px-4 pt-2 font-thai text-ink">
     <header className="flex items-center gap-2 px-1">
-      <h1 className="flex-1 text-[25px] leading-8 font-bold">การยืมของฉัน</h1>
-      <button type="button" className={cn(smallButton, (day || showCalendar) && 'bg-accent text-white')} aria-expanded={showCalendar}
-        onClick={() => setShowCalendar(open => !open)}><CalendarDays size={16} aria-hidden />{day ? dateLabel(day, { day: 'numeric', month: 'short' }) : 'วันที่'}</button>
-      <button type="button" className={cn(smallButton, 'w-11 px-0')} aria-label="ค้นหา" aria-expanded={showSearch} onClick={() => setShowSearch(open => !open)}><Search size={16} aria-hidden /></button>
+      <h1 className="min-w-0 flex-1 text-[22px] leading-[1.33] font-semibold text-[#111827]">{showCalendar ? 'ปฏิทินการยืม' : 'การยืมของฉัน'}</h1>
+      <button type="button" className={cn(smallButton, 'shrink-0 pl-3 pr-3.5', lightButton)} aria-expanded={showCalendar}
+        onClick={() => update({ calendar: showCalendar ? '' : '1' })}>
+        {showCalendar ? <><List size={16} aria-hidden />รายการ</>
+          : <><CalendarDays size={16} aria-hidden />{day ? dateLabel(day, { day: 'numeric', month: 'short' }) : 'ปฏิทิน'}</>}
+      </button>
+      <button type="button" className={cn(smallButton, lightButton, 'w-11')} aria-label="ค้นหา" aria-expanded={showSearch} onClick={() => setShowSearch(open => !open)}><Search size={16} aria-hidden /></button>
     </header>
     {showSearch && <div className="member-search">
       <input type="search" aria-label="ค้นหาการยืม" placeholder="ชื่ออุปกรณ์ กิจกรรม หรือเลข TX" value={query} onChange={event => update({ q: event.target.value })} />
       {query && <button type="button" aria-label="ล้างคำค้น" onClick={() => update({ q: '' })}><CircleX size={17} /></button>}
     </div>}
-    {showCalendar && <div className="grid gap-2 rounded-[24px] bg-white p-4 text-sm">
-      <div className="flex items-center justify-between gap-2">
-        <strong>{dateLabel(monthStart.toISOString().slice(0, 10), { month: 'long', year: 'numeric' })}</strong>
-        {day && <button type="button" className="min-h-8 text-accent" onClick={() => update({ day: '' })}>ล้างวันที่</button>}
+    {showCalendar ? <>
+      <section aria-label="ปฏิทินการยืม" className="rounded-[28px] bg-white px-3 pt-3.5 pb-3 shadow-[0_14px_30px_#1e286414]">
+        <div className="flex items-center gap-1.5 px-0.5 pb-2">
+          <button type="button" aria-label="เดือนก่อน" className="tap grid size-10 place-items-center rounded-full bg-[#f2f4fa] text-accent-strong"
+            onClick={() => update({ calendarDay: new Date(Date.UTC(year, month - 1, 1)).toISOString().slice(0, 10) })}><ChevronLeft size={18} aria-hidden /></button>
+          <h2 className="flex-1 text-center text-[17px] font-semibold">{dateLabel(monthStart.toISOString().slice(0, 10), { month: 'long', year: 'numeric' })}</h2>
+          <button type="button" aria-label="เดือนถัดไป" className="tap grid size-10 place-items-center rounded-full bg-[#f2f4fa] text-accent-strong"
+            onClick={() => update({ calendarDay: new Date(Date.UTC(year, month + 1, 1)).toISOString().slice(0, 10) })}><ChevronRight size={18} aria-hidden /></button>
+        </div>
+        <div className="grid grid-cols-7 gap-[3px] text-center">
+          {['จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส', 'อา'].map(label => <span key={label} className="pb-1 text-xs text-[#8a93a8]">{label}</span>)}
+          {Array.from({ length: (monthStart.getUTCDay() + 6) % 7 }, (_, index) => <span key={index} />)}
+          {Array.from({ length: monthLength }, (_, index) => {
+            const date = new Date(Date.UTC(year, month, index + 1)).toISOString().slice(0, 10)
+            const events = calendarRows.filter(({ row }) => row.date === date)
+            const selected = date === calendarDay
+            return <button key={date} type="button" aria-pressed={selected}
+              aria-label={`${dateLabel(date, { dateStyle: 'long' })} · ${events.length} รายการ`}
+              className={cn('tap flex h-11 flex-col items-center justify-center gap-[3px] rounded-[14px] text-[15px]',
+                selected ? 'bg-accent font-bold text-white shadow-[0_6px_14px_#4f46e548]' : events.length ? 'bg-[#f5f6fb] font-semibold' : 'text-[#8a93a8]')}
+              onClick={() => update({ calendarDay: date })}>
+              {index + 1}
+              {events.length > 0 && <span aria-hidden className="flex gap-[3px]">
+                {calendarKinds.filter(([kind]) => events.some(event => event.kind === kind)).map(([kind, , color]) =>
+                  <span key={kind} className={cn('size-1.5 rounded-full', selected ? 'bg-white' : color)} />)}
+              </span>}
+            </button>
+          })}
+        </div>
+        <div className="mt-2 flex flex-wrap gap-x-3.5 gap-y-1 border-t border-[#eef0f6] px-1.5 pt-2.5 text-xs text-ink-muted">
+          {calendarKinds.map(([kind, label, color]) => <span key={kind} className="inline-flex items-center gap-1.5">
+            <span aria-hidden className={cn('size-2 rounded-full', color)} />{label}
+          </span>)}
+        </div>
+      </section>
+      <div className="flex items-baseline justify-between gap-2 px-1 pt-1">
+        <h2 className="text-lg font-semibold">{dateLabel(calendarDay, { weekday: 'long', day: 'numeric', month: 'short' })}</h2>
+        {calendarVisible.length > 0 && <span className="text-[13px] text-ink-muted">{calendarVisible.length} รายการ</span>}
       </div>
-      <div className="grid grid-cols-7 gap-1 text-center">
-        {['จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส', 'อา'].map(label => <span key={label} className="text-xs text-ink-muted">{label}</span>)}
-        {Array.from({ length: (monthStart.getUTCDay() + 6) % 7 }, (_, index) => <span key={`blank-${index}`} />)}
-        {Array.from({ length: monthLength }, (_, index) => {
-          const date = new Date(Date.UTC(year, month, index + 1)).toISOString().slice(0, 10)
-          const hasRows = rows[tab].some(row => row.date === date)
-          return <button key={date} type="button" aria-label={dateLabel(date, { dateStyle: 'long' })} aria-pressed={date === day}
-            className={cn('tap grid h-10 place-content-center rounded-xl', date === day ? 'bg-accent text-white' : hasRows ? 'bg-accent-soft font-semibold text-accent-strong' : 'text-ink-muted')}
-            onClick={() => { update({ day: date === day ? '' : date }); setShowCalendar(false) }}>{index + 1}</button>
-        })}
+      <div className="grid gap-3">
+        {calendarVisible.map(({ row, kind }) => <TimelineCard key={`${kind}:${row.id}`} row={row} tab={kind}
+          calendar showDate={false} last historySearch={params.toString()} />)}
+        {!calendarVisible.length && <p role="status" className="rounded-[24px] bg-white/60 px-4 py-[22px] text-center text-sm text-ink-muted">
+          {term ? 'ไม่พบรายการที่ค้นหา' : 'ไม่มีรายการในวันที่เลือก'}<br />
+          <span className="text-xs">กดวันที่มีจุดสีเพื่อดูรายการ</span>
+        </p>}
       </div>
-    </div>}
-    <div role="group" aria-label="ประเภทการยืม" className="mt-0.5 grid h-14 grid-cols-3 rounded-full bg-white/60 p-1">
-      {tabs.map(([key, label]) => <button key={key} type="button" aria-pressed={tab === key}
-        className={cn('tap flex items-center justify-center gap-1.5 rounded-full text-sm font-bold', tab === key && 'bg-accent text-white shadow-[0_6px_14px_#4f46e538]')}
-        onClick={() => update({ tab: key === 'requests' ? '' : key, status: '', day: '' })}>
-        {label} <span className={cn('rounded-full px-1.5 py-0.5 text-[11px]', tab === key ? 'bg-white/20' : 'bg-white text-ink-muted')}>{rows[key].length}</span>
-      </button>)}
-    </div>
-    <div role="group" aria-label="สถานะการยืม" className="mt-0.5 flex gap-1.5 overflow-x-auto">
-      {groups[tab].map((label, index) => <button key={label} type="button" aria-pressed={label === status}
-        className={cn('tap flex h-10 shrink-0 items-center gap-1 rounded-full px-2.5 text-[13px] font-semibold ring-1 ring-inset', label === status ? 'bg-accent-soft text-accent-strong ring-accent' : 'bg-white/70 ring-[#d4d9ee]')}
-        onClick={() => update({ status: index ? label : '' })}>{label}<span className={cn('text-xs', label === status ? 'text-accent' : 'text-[#737e96]')}>{index ? rows[tab].filter(row => row.stages.includes(label)).length : rows[tab].length}</span>
-      </button>)}
-    </div>
-    <div className="grid gap-3">
-      {visible.map((row, index) => <TimelineCard key={row.id} row={row} tab={tab} showDate={visible[index - 1]?.date !== row.date} last={index === visible.length - 1} historySearch={params.toString()} />)}
-      {!visible.length && <p role="status" className="rounded-[24px] bg-white p-6 text-center text-sm text-ink-muted">ไม่พบรายการ{term ? 'ที่ค้นหา' : 'ในสถานะนี้'}</p>}
-    </div>
-    {tab === 'history' && <MemberOriginLink className="justify-self-start p-1 text-sm text-accent underline" to={{ search: new URLSearchParams({ ...Object.fromEntries(params), filter: cancellationHistoryFilter }).toString() }} state={{ historySearch: params.toString() }}>{cancellationHistoryFilter}</MemberOriginLink>}
+    </> : <>
+      <div role="group" aria-label="ประเภทการยืม" className="grid h-14 grid-cols-3 gap-1 rounded-full bg-white/60 p-1">
+        {tabs.map(([key, label]) => <button key={key} type="button" aria-pressed={tab === key}
+          className={cn('tap flex items-center justify-center gap-1.5 rounded-full text-[15px] font-semibold', tab === key && 'bg-accent text-white shadow-[0_6px_14px_#4f46e538]')}
+          onClick={() => update({ tab: key === 'requests' ? '' : key, status: '', day: '' })}>
+          {label} <span className={cn('rounded-full px-1.5 py-0.5 text-[11px]', tab === key ? 'bg-white/20' : 'bg-white text-ink-muted')}>{rows[key].length}</span>
+        </button>)}
+      </div>
+      <div role="group" aria-label="สถานะการยืม" className="flex gap-1.5 overflow-x-auto">
+        {groups[tab].map((label, index) => <button key={label} type="button" aria-pressed={label === status}
+          className={cn('tap flex h-10 shrink-0 items-center gap-1 rounded-full px-[11px] text-[13px] font-semibold ring-1 ring-inset', label === status ? 'bg-accent-soft text-accent-strong ring-[1.5px] ring-accent' : 'bg-white/70 ring-[#d4d9ee]')}
+          onClick={() => update({ status: index ? label : '' })}>{label}<span className={cn('text-xs', label === status ? 'text-accent' : 'text-[#737e96]')}>{index ? rows[tab].filter(row => row.stages.includes(label)).length : rows[tab].length}</span>
+        </button>)}
+      </div>
+      {day && <button type="button" className="justify-self-start px-1 text-sm text-accent" onClick={() => update({ day: '' })}>ล้างวันที่</button>}
+      <div className="grid gap-3">
+        {visible.map((row, index) => <TimelineCard key={row.id} row={row} tab={tab} showDate={visible[index - 1]?.date !== row.date} last={index === visible.length - 1} historySearch={params.toString()} />)}
+        {!visible.length && <p role="status" className="rounded-[24px] bg-white p-6 text-center text-sm text-ink-muted">ไม่พบรายการ{term ? 'ที่ค้นหา' : 'ในสถานะนี้'}</p>}
+      </div>
+      {tab === 'history' && <MemberOriginLink className="justify-self-start p-1 text-sm text-accent underline" to={{ search: new URLSearchParams({ ...Object.fromEntries(params), filter: cancellationHistoryFilter }).toString() }} state={{ historySearch: params.toString() }}>{cancellationHistoryFilter}</MemberOriginLink>}
+    </>}
   </section>
 }
 
-function TimelineCard({ row, tab, showDate, last, historySearch }: { row: TimelineRow; tab: Tab; showDate: boolean; last: boolean; historySearch: string }) {
-  const [expanded, setExpanded] = useState(false)
+function TimelineCard({ row, tab, showDate, last, historySearch, calendar = false }: { row: TimelineRow; tab: Tab; showDate: boolean; last: boolean; historySearch: string; calendar?: boolean }) {
   const { Icon, className } = badges[row.tone]
   const today = dateLabel(row.date, { dateStyle: 'short' }) === new Intl.DateTimeFormat(dateLocale, { dateStyle: 'short', timeZone: 'Asia/Bangkok' }).format()
   const state = { historySearch: historySearch ? `?${historySearch}` : '' }
-  const schedule = [
-    { label: tab === 'requests' ? 'รับของ' : 'รับเมื่อ', entry: row.pickup },
-    { label: tab === 'requests' ? 'คืนของ' : tab === 'current' ? 'ต้องคืน' : 'คืนเมื่อ', entry: row.end },
-  ]
+  const rejected = tab === 'requests' && row.tone === 'rejected'
+  const pickup = tab === 'requests' && (row.tone === 'ready' || row.tone === 'warning')
+  const PanelIcon = rejected ? CircleX : pickup ? MapPin : tab === 'requests' ? CalendarDays : Clock
+  const mapsUrl = row.location ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(row.location)}` : undefined
+  const formatDay = (date: string) => dateLabel(date, { weekday: 'short', day: 'numeric', month: 'short' })
+  const start = row.pickup ? formatDay(row.pickup.date) : ''
+  const end = formatDay(row.end.date)
+  const days = row.pickup ? Math.round((Date.parse(row.end.date) - Date.parse(row.pickup.date)) / 86400000) + 1 : 1
+  const label = rejected ? 'เหตุผลจาก Staff' : pickup ? `รับที่ · ${today ? 'วันนี้' : start} ${row.pickup?.time} น.`
+    : tab === 'requests' ? 'วันที่ขอยืม' : tab === 'current' ? 'ต้องคืนภายใน' : 'คืนเมื่อ'
+  const description = rejected ? row.reason || row.status : pickup ? row.location || 'ดูจุดรับอุปกรณ์ในรายละเอียด'
+    : tab === 'requests' ? days > 1 ? `${start} – ${end}` : end : `${end} ${row.end.time} น.`
+  const secondary = rejected ? 'ลองเลือกวันอื่น หรือเปลี่ยนเป็นรุ่นที่ยังว่าง' : pickup ? row.reason
+    : tab === 'requests' ? `รับ ${row.pickup?.time} น. · คืน ${row.end.time} น.` : row.location
+  const primary = 'tap flex h-[52px] items-center justify-between rounded-full bg-accent py-1 pl-5 pr-1.5 text-[15px] font-semibold text-white shadow-[0_8px_18px_#4f46e548]'
+  const arrow = <span className="grid size-10 shrink-0 place-items-center rounded-full bg-white text-accent"><ArrowRight size={16} aria-hidden /></span>
 
-  return <div className="grid grid-cols-[60px_minmax(0,1fr)] gap-2.5">
-    <div aria-hidden="true" className="flex flex-col items-center">
+  return <div className={cn(!calendar && 'grid grid-cols-[60px_minmax(0,1fr)] gap-2.5')}>
+    {!calendar && <div aria-hidden="true" className="flex flex-col items-center">
       {showDate && <div className={cn('flex w-full flex-col items-center rounded-[18px] py-2 text-xs leading-[18px]', today ? 'bg-accent-soft text-accent-strong ring-1 ring-inset ring-[#a5b4fc]' : 'bg-white')}>
         <span className="font-semibold">{dateLabel(row.date, { weekday: 'long' }).replace('วัน', '').replace('พฤหัสบดี', 'พฤหัส')}</span>
         <strong className="text-[27px] leading-8">{Number(row.date.slice(-2))}</strong>
@@ -226,43 +297,38 @@ function TimelineCard({ row, tab, showDate, last, historySearch }: { row: Timeli
       </div>}
       {showDate && today && <span className="mt-1.5 rounded-full bg-accent px-2 py-0.5 text-xs text-white">วันนี้</span>}
       {!last && <span className="mt-1.5 -mb-3.5 w-0.5 flex-1 rounded bg-accent/22" />}
-    </div>
+    </div>}
     <article className={cn('grid min-w-0 gap-3 rounded-[24px] bg-white p-3.5 shadow-[0_8px_20px_#1e28640f]', today && 'ring-1 ring-[#a5b4fc]')}>
       <div className="flex items-center justify-between gap-2">
         <span className={cn('inline-flex min-h-6 items-center gap-1 rounded-full px-2 text-xs font-semibold', className)}><Icon size={12} aria-hidden />{row.status}</span>
-        <span className="shrink-0 text-xs text-ink-muted">{row.id}</span>
+        <MemberOriginLink to={row.detail} state={state} aria-label={`ดูรายละเอียด ${row.id}`} className="tap flex shrink-0 items-center gap-2 text-xs text-ink-muted">
+          {row.id}<ChevronRight size={16} aria-hidden className="text-[#8a93a8]" />
+        </MemberOriginLink>
       </div>
-      <div className="flex items-center gap-2">
+      <div className="min-w-0">
+        <h2 className="text-[17px] leading-[23px] font-semibold"><MemberOriginLink to={row.detail} state={state}>{row.title}</MemberOriginLink></h2>
+        <p className="mt-0.5 truncate text-[13px] leading-5 text-ink-muted">{row.subtitle}</p>
+      </div>
+      <div className={cn('flex items-center gap-2.5 rounded-2xl px-3 py-2.5', rejected ? 'bg-[#fff1f0]' : 'bg-[#f2f4fa]')}>
+        <span className={cn('grid size-9 shrink-0 place-items-center self-start rounded-xl bg-white', rejected ? 'text-[#a8231e]' : 'text-accent')}><PanelIcon size={16} aria-hidden /></span>
         <div className="min-w-0 flex-1">
-          <h2 className="text-base leading-[22px] font-bold"><MemberOriginLink to={row.detail} state={state}>{row.title}</MemberOriginLink></h2>
-          <p className="line-clamp-2 text-[13px] leading-5 text-ink-muted">{row.subtitle}</p>
+          <p className="text-xs leading-[18px] text-ink-muted">{label}</p>
+          <p className="text-[15px] leading-[21px] font-bold">{description}</p>
+          {secondary && <p className="mt-0.5 text-xs leading-[18px] text-ink-muted">{secondary}</p>}
         </div>
-        <button type="button" aria-label={`${expanded ? 'ซ่อน' : 'ดู'}รายการอุปกรณ์ ${row.title}`} aria-expanded={expanded}
-          className={cn('tap grid size-10 shrink-0 place-items-center rounded-full', expanded ? 'bg-accent text-white' : 'bg-accent-soft text-accent')}
-          onClick={() => setExpanded(value => !value)}><ChevronDown size={17} aria-hidden className={expanded ? 'rotate-180' : undefined} /></button>
+        {tab === 'requests' && row.tone === 'pending' && <span className="shrink-0 text-[15px] font-bold text-accent">{days} วัน</span>}
       </div>
-      {expanded && <ul className="divide-y divide-[#dfe3f1] rounded-2xl bg-[#f2f4fa] px-3 text-sm">
-        {row.items.map((item, index) => <li key={index} className={cn('flex justify-between gap-2 py-2', item.rejected && 'text-[#a8231e]')}>
-          <span>{item.name}{item.rejected && ' (ไม่อนุมัติ)'}</span><span>×{item.quantity}</span>
-        </li>)}
-      </ul>}
-      {row.location && <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(row.location)}`} target="_blank" rel="noreferrer"
-        className="tap flex items-center gap-2.5 rounded-2xl p-2.5 ring-1 ring-inset ring-[#dce1f1]">
-        <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent"><MapPin size={15} aria-hidden /></span>
-        <span className="min-w-0 flex-1"><small className="block text-[11px] text-ink-muted">{tab === 'requests' ? 'จุดรับของ' : 'จุดคืนของ'}</small><strong className="block text-sm leading-[18px]">{row.location}</strong></span>
-        <span className="flex shrink-0 items-center gap-0.5 text-[13px] font-semibold text-accent">แผนที่ <ChevronRight size={15} aria-hidden /></span>
-      </a>}
-      <div className="grid grid-cols-[1fr_minmax(24px,60px)_1fr] items-center rounded-2xl bg-[#f2f4fa] px-3 py-2.5">
-        {schedule.map(({ label, entry }, index) => <div key={label} className={index ? 'col-start-3 row-start-1 text-right' : 'col-start-1 row-start-1'}>
-          <span className="block text-[11px] text-ink-muted">{label}</span><strong className="block text-[15px]">{entry ? `${entry.time} น.` : '—'}</strong>
-          {entry && <span className="block text-[11px] text-ink-muted">{dateLabel(entry.date, { weekday: 'short', day: 'numeric', month: 'short' })}</span>}
-        </div>)}
-        <span aria-hidden className="col-start-2 row-start-1 flex items-center gap-1 text-accent before:flex-1 before:border-t-2 before:border-dashed before:border-[#c4cbed] after:flex-1 after:border-t-2 after:border-dashed after:border-[#c4cbed]"><ArrowRight size={13} /></span>
-      </div>
-      {row.note && <p className="text-xs text-ink-muted">{row.note}</p>}
-      {row.action && <MemberOriginLink to={row.action.to} state={state} className="tap flex h-[52px] items-center justify-between rounded-full py-1 pl-5 pr-1.5 text-sm font-semibold text-accent-strong ring-1 ring-inset ring-[#a5b4fc]">
-        {row.action.label}<span className="grid size-10 place-items-center rounded-full bg-accent text-white"><ArrowRight size={16} aria-hidden /></span>
-      </MemberOriginLink>}
+      {row.note && <p className="-mt-1 px-1 text-xs text-ink-muted">{row.note}</p>}
+      {row.cancelTo && row.editTo ? <div className="grid grid-cols-2 gap-2">
+        <MemberOriginLink to={row.cancelTo} state={state} className="tap flex min-h-[50px] items-center justify-center gap-1.5 rounded-full px-1 text-center text-sm font-semibold ring-[1.5px] ring-inset ring-[#d4d9ee]">
+          <X size={15} aria-hidden />ยกเลิกคำขอ
+        </MemberOriginLink>
+        <MemberOriginLink to={row.editTo} state={state} className="tap flex min-h-[50px] items-center justify-center gap-1.5 rounded-full bg-accent px-1 text-center text-sm font-semibold text-white shadow-[0_8px_18px_#4f46e548]">
+          <Pencil size={14} aria-hidden />เลือกวันใหม่
+        </MemberOriginLink>
+      </div> : row.action ? <MemberOriginLink to={row.action.to} state={state} className={primary}>
+        {row.action.label}{arrow}
+      </MemberOriginLink> : pickup && mapsUrl ? <a href={mapsUrl} target="_blank" rel="noreferrer" className={primary}>ดูแผนที่{arrow}</a> : null}
     </article>
   </div>
 }
