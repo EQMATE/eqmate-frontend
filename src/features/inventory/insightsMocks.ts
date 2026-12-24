@@ -1,64 +1,93 @@
-// MOCK DATA, DESIGN-ONLY PLACEHOLDER (implementation-plan §2.8, U-C3/U-C5): the AI คาดการณ์ screen
-// (`1:6476`) is not wired to anything; the user will integrate a real AI later. Figma's "today" is
-// 16 มี.ค.; every date is relabelled to the mock today 10 มี.ค. (shifted by 6 days).
+// MOCK DATA, DESIGN-ONLY PLACEHOLDER (implementation-plan §2.15, AI-1..AI-3): the AI คาดการณ์ tab
+// (`116:1036`) is fixed content; the user will connect a real AI later. Nothing here is computed from or
+// written to the stores. Figma's "today" is 16 มี.ค.; every date is relabelled to the mock today
+// 10 มี.ค. 2569 (shifted by −6 days; สมชาย's pickup reads วันนี้ 08:00 to match TX002, user 2026-12-24).
+// Mapped to existing mocks where the record agrees: กล้วย / สมชาย / ต้นข้าว (mockBorrowers), ต้นข้าว's
+// uncollected LED ×2 (TX004), ต้นข้าว's ขาตั้งกล้อง ×2 due 14 มี.ค. (TX008, Figma "มะม่วง TX0146"),
+// the available wireless mics WMIC-003 / WMIC-004 (AU-003, Figma "MIC-003 / MIC-004") and the damaged
+// Canon unit EOS-009 (DC-003, Figma "CAM-002", which is a Sony unit in this app). "ฝรั่ง TX0150" has no
+// matching loan and keeps the Figma text.
 
-export const AI_UPDATED_LABEL = 'อัปเดตล่าสุด 10 มี.ค. 06:00'
-export const AI_DISCLAIMER = 'ระบบ AI คาดการณ์นั้นเป็นเพียงการช่วยวางแผนเท่านั้น Staff เป็นผู้ตัดสินใจเสมอ'
-export const FORECAST_CHIPS = ['กล้อง DSLR', 'เก้าอี้พับ', 'ไมค์ไร้สาย']
+export type Tone = 'danger' | 'warning' | 'brand'
 
-/** Past 7 days, then 14 forecast days (heights in px of the 120 px plot, Figma `1:6517`…`1:6537`). */
-export const ACTUAL_BARS = [30, 45, 30, 60, 75, 45, 30]
-export const FORECAST_BARS = [45, 45, 60, 75, 90, 105, 105, 75, 60, 45, 45, 60, 75, 60]
-/** Forecast bars above the stock on hand (red). */
-export const OVER_STOCK_FROM = 4
-export const OVER_STOCK_TO = 6
-export const AXIS = { start: '3 มี.ค.', today: 'วันนี้ 10', risk: '15–18 มี.ค.', end: '24 มี.ค.' }
-export const FORECAST_WARNING = '15–18 มี.ค. คาดว่าต้องการสูงสุด 7 ชิ้น (มี 5) ตรงกับช่วงงานกีฬาคณะ ปีก่อนยืม 6–7 ชิ้น'
+export const AI_SUMMARY = {
+  label: 'AI สรุปให้วันนี้',
+  count: 3,
+  title: 'เรื่องที่ควรทำก่อน',
+  updated: 'อัปเดต 10 มี.ค. 10:00 น.',
+  strip: [
+    { value: 2, label: 'ของไม่พอ' },
+    { value: 2, label: 'อาจคืนช้า' },
+    { value: 1, label: 'ควรตรวจ' },
+  ],
+}
+export const AI_DISCLAIMER = 'AI ช่วยวิเคราะห์และแนะนำ Staff เป็นผู้ตัดสินใจ'
 
-export const RISK_CARDS = [
+export const TOP_ACTION = {
+  title: 'ตามกล้อง Canon คืนจากกล้วย',
+  detail: 'ถ้าได้คืนวันนี้ จะพอให้สมชายที่นัดรับวันนี้ 08:00',
+  evidence: [
+    { value: '3', label: 'สมชายขอ', tone: 'default' },
+    { value: '2', label: 'ว่าง', tone: 'success' },
+    { value: '1', label: 'กล้วยค้าง 3 วัน', tone: 'danger' },
+  ],
+  primary: 'ส่งแจ้งเตือน',
+  secondary: 'ดูคำขอสมชาย',
+} as const
+
+export const OTHER_ACTIONS = [
+  { icon: 'boxSm', title: 'คืนไฟ LED 2 ดวงเข้าคลัง', detail: 'ต้นข้าวไม่มารับ เลยนัด 49 ชม. และตอนนี้ไฟ LED หมด' },
+  { icon: 'wrenchLight', title: 'ตรวจไมโครโฟนไร้สาย', detail: 'ใช้ไป 42 จาก 50 ครั้ง WMIC-003 และ WMIC-004 ว่างให้ตรวจได้' },
+] as const
+
+export const SHORTAGES = [
   {
-    title: 'กล้อง DSLR Canon EOS',
-    window: '15–18 มี.ค. ต้องการ 7 มี 5',
+    name: 'กล้อง DSLR Canon EOS',
+    window: '15–18 มี.ค. | งานกีฬาคณะ',
     level: 'เสี่ยงสูง',
     tone: 'danger',
-    reason: 'เหตุผล: งานกีฬาคณะ มีคำขอเข้าเร็วกว่าปกติ 2 วัน',
-    actions: ['ขอยืมชมรมอื่น', 'เปิดคิวจองล่วงหน้า'],
+    needed: 7,
+    usable: 4,
+    advice: 'แนะนำ : ซ่อม EOS-009 และเสนอ Sony A7III แทน',
   },
   {
-    title: 'เก้าอี้พับ',
-    window: '22–23 มี.ค. ต้องการ 34 มี 28',
+    name: 'เก้าอี้พับ',
+    window: '21–22 มี.ค. | งานปัจฉิมนิเทศ',
     level: 'ปานกลาง',
     tone: 'warning',
-    reason: 'เหตุผล: งานปัจฉิมนิเทศ ปีก่อนใช้ 32 ตัว',
-    actions: ['ซื้อเพิ่ม 6 ตัว (~2,100 ฿)'],
+    needed: 34,
+    usable: 28,
+    advice: 'แนะนำ: ติดต่อขอยืมจากชมรมอื่นล่วงหน้า 6 ตัว',
   },
 ] as const
 
-export const MAINTENANCE = { title: 'ไมค์ไร้สาย AU-002', subtitle: 'มีแนวโน้มชำรุดใน ~30 วัน ใช้งาน 42 ครั้ง', level: 'ตรวจเช็ก' }
-
-export const HABIT_STATS = [
-  { value: '3.2 วัน', label: 'จองล่วงหน้าเฉลี่ย' },
-  { value: '2.4 วัน', label: 'ระยะยืมเฉลี่ย' },
-  { value: '8%', label: 'คืนช้า' },
-]
-export const HEATMAP_HOURS = ['08:00', '10:00', '12:00', '14:00', '16:00']
-export const HEATMAP_DAYS = ['จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส', 'อา']
-/** 0 faint … 3 strong, 4 = the peak (pink); one row per day, one column per hour above. */
-export const HEATMAP_LEVELS = [
-  [1, 2, 1, 1, 2],
-  [1, 1, 2, 1, 2],
-  [2, 2, 1, 2, 3],
-  [1, 2, 1, 2, 3],
-  [2, 3, 2, 3, 4],
-  [0, 1, 1, 1, 1],
-  [0, 0, 1, 1, 1],
-]
-export const HEATMAP_TIP = 'ศุกร์ 16:00-18:00 รับของมากที่สุด → แนะนำเพิ่ม Staff ประจำช่วงนี้  คืนช้าส่วนใหญ่เกิดวันจันทร์หลังงานสุดสัปดาห์'
-export const TOP_CROSS_CLUB = 'ชมรมดนตรี'
-
-/** Late-return rows use codes that exist in the mock data (TX001, TX003, REQ-0145). */
+export const LATE_THRESHOLD = 'โอกาสคืนช้าตั้งแต่ 30% ขึ้นไป'
 export const LATE_RETURNS = [
-  { initial: 'ส', name: 'ส้มโอ · #TX001', detail: 'เก้าอี้พับ ×2 · กำหนด 14 มี.ค.', chance: '64%', tone: 'danger' },
-  { initial: 'ม', name: 'มังคุด · #TX003', detail: 'เก้าอี้พับ ×8 · กำหนด 13 มี.ค.', chance: '38%', tone: 'warning' },
-  { initial: 'ล', name: 'ลำไย · #REQ-0145', detail: 'Canon ×1 · กำหนด 20 มี.ค.', chance: '9%', tone: 'success' },
+  {
+    title: 'ฝรั่ง TX0150',
+    detail: '13 ชิ้น กำหนดคืน 13 มี.ค.',
+    note: 'เคยคืนช้า 1 จาก 2 ครั้ง ยังไม่ยืนยันวันคืน',
+    chance: 64,
+    tone: 'danger',
+  },
+  {
+    title: 'ต้นข้าว TX008',
+    detail: 'ขาตั้งกล้อง 2 ตัว · กำหนดคืน 14 มี.ค.',
+    note: 'ระบบจะเตือนอัตโนมัติ 13 มี.ค. 09:00',
+    chance: 38,
+    tone: 'warning',
+  },
+] as const
+
+export const REPLACEMENT_NOTE = 'วิเคราะห์จากของที่ชำรุด หาย หมด และคำขอที่ให้ไม่ได้'
+export const LOSS_STATS = [
+  { value: 6, label: 'ชำรุด' },
+  { value: 1, label: 'สูญหาย' },
+  { value: 4, label: 'ใช้หมด' },
+  { value: 2, label: 'ตัดจำหน่าย' },
+]
+export const REPLACEMENTS = [
+  { tag: 'ควรทดแทนหรือเพิ่ม', tone: 'brand', title: 'ชุดไมค์สัมภาษณ์', detail: 'มี 2 ชุด ถูกยืมครบ เคยปฏิเสธ 1 คำขอเพราะไม่ว่าง' },
+  { tag: 'ควรส่งซ่อม', tone: 'warning', title: 'กล้อง Canon EOS-009', detail: 'เสียแค่ฝาปิดเลนส์' },
+  { tag: 'รอผู้ยืมชดใช้', tone: 'danger', title: 'ไมโครโฟน 1 · ขาตั้งกล้อง 1', detail: 'มีผู้รับผิดชอบแล้ว ยังไม่ต้องหาทดแทน' },
 ] as const

@@ -106,6 +106,14 @@
   --color-track-soft: #eeedf8;
   --color-brand-pink: #d98bd0;
 
+  /* AI Insights redesign (`116:1036`) */
+  --color-ai-label: #b068d5;
+  --color-ai-headline: #5b52d7;
+  --color-ai-ring-danger: #c93636;
+  --color-ai-chip: #e3e1fa;
+  --color-surface-ai-glass: #ffffffa8;
+  --color-surface-ai-glass-soft: #ffffff99;
+
   /* Request list (`1:582`, `1:740`, `1:868`) */
   /* Quick chips: Figma "Filtered tab" `1:602` (updated 2026-12-24). */
   --color-quick-chip-selected-bg: #ddb5ff;
@@ -224,6 +232,8 @@
   --shadow-dialog: 0 12px 30px #2b294a40;
   --shadow-map-button: 0 5px 12px #5a55a82e;
   --shadow-queue-row: 5px 5px 7.5px #bfcae440;
+  --shadow-ai-card: 0 10px 14px #6c63e021;
+  --shadow-ai-button: 0 6px 7px #6c63e059;
   --drop-shadow-ticket: 0 12px 13px #6c63e02e;
   --drop-shadow-map-pin: 0 8px 9px #5a55a847;
   --drop-shadow-map-label: 0 3px 4px #5a55a824;
@@ -314,6 +324,10 @@
   --gradient-status-warning: linear-gradient(to bottom, #f4cc1a, #f0a05a);
   --gradient-status-danger: linear-gradient(to bottom, #ff5959, #f43f5e);
   --gradient-member: linear-gradient(168deg, #dceef4 0%, #d6e3f9 38%, #d2dbfb 72%, #d3d9fc 100%);
+  /* AI Insights (`116:1036`): icon orbs and the two blurred AI/Sparkles glows behind the summary card. */
+  --gradient-ai-orb: linear-gradient(135deg, #6c63e0 14.286%, #d98bd0 85.714%);
+  --gradient-ai-glow-pink: linear-gradient(135deg, #ffffff, #ff3fd4);
+  --gradient-ai-glow-violet: linear-gradient(45deg, #ffffff, #bf87ff80);
 }
 
 @layer base {

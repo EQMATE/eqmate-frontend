@@ -1,264 +1,330 @@
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import Icon from '../../../components/ui/Icon'
 import type { IconName } from '../../../assets/staff-icons'
 import { cn } from '../../../utils/cn'
 import {
-  ACTUAL_BARS,
   AI_DISCLAIMER,
-  AI_UPDATED_LABEL,
-  AXIS,
-  FORECAST_BARS,
-  FORECAST_CHIPS,
-  FORECAST_WARNING,
-  HABIT_STATS,
-  HEATMAP_DAYS,
-  HEATMAP_HOURS,
-  HEATMAP_LEVELS,
-  HEATMAP_TIP,
+  AI_SUMMARY,
   LATE_RETURNS,
-  MAINTENANCE,
-  OVER_STOCK_FROM,
-  OVER_STOCK_TO,
-  RISK_CARDS,
-  TOP_CROSS_CLUB,
+  LATE_THRESHOLD,
+  LOSS_STATS,
+  OTHER_ACTIONS,
+  REPLACEMENT_NOTE,
+  REPLACEMENTS,
+  SHORTAGES,
+  TOP_ACTION,
+  type Tone,
 } from '../insightsMocks'
 
-const card = 'rounded-lg bg-surface-card-soft shadow-neu-card'
-const heading = 'text-caption font-bold text-text-secondary'
-const pill = 'inline-flex shrink-0 items-center rounded-pill px-2 py-[3px] text-micro leading-[normal] whitespace-nowrap'
-const levelPill = { danger: 'bg-status-danger-tint text-status-danger-text', warning: 'bg-status-warning-tint text-status-warning-deep' }
-
-/** Slots of the 21-bar plot: 10 px bars every 15.1 px of the 312 px chart (`1:6515`). */
-const BAR_STEP = 15.1
+/** Glass card of `116:1036`: translucent white, white hairline, blur and a soft violet shadow. */
+const glass = 'border border-white/95 shadow-ai-card backdrop-blur-[12px]'
+const chip = 'inline-flex shrink-0 items-center rounded-pill px-[9px] py-[3px] text-micro leading-[1.5] font-semibold whitespace-nowrap'
+const chipTone: Record<Tone, string> = {
+  danger: 'bg-status-danger-tint text-status-danger-text',
+  warning: 'bg-status-warning-tint text-status-warning-deep',
+  brand: 'bg-ai-chip text-brand-primary',
+}
+/**
+ * AI-2: the buttons keep their Figma look but are disabled (no action, no toast, no success state).
+ * The colours are set explicitly, so they are not greyed out.
+ */
+const buttonBase = 'flex min-w-0 items-center justify-center rounded-[22px] px-4 text-caption leading-[1.5] font-bold whitespace-nowrap'
+const buttonPrimary = cn(buttonBase, 'bg-brand-primary text-text-on-brand shadow-ai-button')
+const buttonSoft = cn(buttonBase, 'border bg-white/80 text-brand-primary')
 
 /**
- * AI คาดการณ์ (`1:6476`): DESIGN-ONLY placeholder. Everything is fixed mock data (insightsMocks.ts)
- * and nothing is interactive; the user will integrate a real AI later.
+ * AI คาดการณ์ (`116:1036`, implementation-plan §2.15): DESIGN-ONLY placeholder. All content is fixed mock
+ * data (insightsMocks.ts). Nothing navigates (AI-1): the › rows, รายละเอียด ›, the summary strip and the
+ * button-shaped links are plain elements or disabled buttons.
  */
 export default function InsightsView() {
   return (
     <>
-      <section aria-label="หมายเหตุ AI" className="flex flex-col gap-1.5 rounded-lg bg-surface-ai p-3 shadow-neu-card">
-        <p className="flex items-center gap-1.5 text-meta leading-[normal] text-text-card-title">
-          <Icon name="sparkle" className="size-4 text-brand-pink" />
-          {AI_UPDATED_LABEL}
-        </p>
-        <p className="text-micro leading-[normal] font-normal text-text-muted">{AI_DISCLAIMER}</p>
-      </section>
+      <SummaryCard />
+      <p className="-mt-0.5 text-center text-micro leading-[1.5] font-medium text-text-muted">{AI_DISCLAIMER}</p>
 
-      <h2 className={heading}>คาดการณ์ความต้องการ (Stock Movement)</h2>
-      <ForecastCard />
-
-      <h2 className={heading}>อุปกรณ์ที่อาจไม่พอ</h2>
-      {RISK_CARDS.map((risk) => (
-        <article key={risk.title} className={cn(card, 'flex flex-col gap-2 p-3')}>
-          <div className="flex items-center justify-between">
-            <div className="flex flex-col gap-0.5 leading-[normal] text-text-card-title">
-              <h3 className="text-card-title">{risk.title}</h3>
-              <p className="text-micro font-medium">{risk.window}</p>
-            </div>
-            <span className={cn(pill, 'font-semibold', levelPill[risk.tone])}>{risk.level}</span>
+      <SectionHeading title="ควรทำก่อน" first />
+      <TopActionCard />
+      {OTHER_ACTIONS.map((action) => (
+        <article
+          key={action.title}
+          className={cn(glass, 'flex items-center gap-3 rounded-lg bg-surface-ai-glass-soft px-3.5 py-3')}
+        >
+          <IconOrb icon={action.icon} size="sm" />
+          <div className="flex min-w-0 flex-1 flex-col gap-px leading-[1.5]">
+            <h3 className="text-caption leading-[1.5] font-bold text-text-card-title">{action.title}</h3>
+            <p className="text-micro leading-[1.5] font-medium text-text-queue-meta">{action.detail}</p>
           </div>
-          <p className="text-micro leading-[normal] font-normal text-text-muted">{risk.reason}</p>
-          <div className="flex gap-1.5">
-            {risk.actions.map((action, index) => (
-              <ActionPill key={action} icon={risk.tone === 'warning' ? 'cart' : index === 0 ? 'swap' : 'clock'}>
-                {action}
-              </ActionPill>
-            ))}
-          </div>
+          <Chevron />
         </article>
       ))}
-      <article className={cn(card, 'flex items-center justify-between p-3')}>
-        <div className="flex items-center gap-2">
-          <Icon name="wrenchLight" className="size-4 text-status-warning-deep" />
-          <div className="flex flex-col gap-px leading-[normal]">
-            <h3 className="text-caption font-bold text-text-card-title">{MAINTENANCE.title}</h3>
-            <p className="text-micro font-normal text-text-muted">{MAINTENANCE.subtitle}</p>
+
+      <SectionHeading title="อุปกรณ์ที่อาจไม่พอ" subtitle="คาดการณ์ 14 วันข้างหน้า" />
+      {SHORTAGES.map((item) => (
+        <ShortageCard key={item.name} {...item} />
+      ))}
+
+      <SectionHeading title="ควรเตือนคืนล่วงหน้า" subtitle={LATE_THRESHOLD} />
+      <section aria-label="ควรเตือนคืนล่วงหน้า" className={cn(glass, 'flex flex-col gap-3.5 rounded-lg bg-surface-ai-glass-soft p-4')}>
+        {LATE_RETURNS.map((row, index) => (
+          <div key={row.title} className="contents">
+            {index > 0 && <hr className="h-px border-0 bg-border-chip" />}
+            <article className="flex flex-col gap-2.5">
+              <div className="flex items-center gap-3">
+                <ChanceRing value={row.chance} tone={row.tone} />
+                <div className="flex min-w-0 flex-1 flex-col gap-px leading-[1.5]">
+                  <h3 className="text-card-title leading-[1.5] text-text-card-title">{row.title}</h3>
+                  <p className="text-meta leading-[1.5] font-medium text-text-card-title">{row.detail}</p>
+                  <p className="text-micro leading-[1.5] font-medium text-text-queue-meta">{row.note}</p>
+                </div>
+              </div>
+              <button type="button" disabled className={cn(buttonSoft, 'h-11 w-full border-brand-primary/28')}>
+                ส่งแจ้งเตือน
+              </button>
+            </article>
           </div>
-        </div>
-        <span className={cn(pill, 'font-semibold', levelPill.warning)}>{MAINTENANCE.level}</span>
-      </article>
-
-      <h2 className={heading}>พฤติกรรมผู้ยืม</h2>
-      <HabitCard />
-
-      <div className="flex items-center justify-between">
-        <h2 className={heading}>รายการที่อาจคืนช้า</h2>
-        <span className="text-meta font-bold text-brand-primary">ดูทั้งหมด &gt;</span>
-      </div>
-      <ul className={cn(card, 'flex flex-col gap-2 p-3')}>
-        {LATE_RETURNS.map((row) => (
-          <li
-            key={row.name}
-            className="flex items-center gap-2.5 not-first:border-t not-first:border-border-chip not-first:pt-2"
-          >
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-[16px] bg-(image:--gradient-avatar-brand) text-card-title text-text-on-brand">
-              {row.initial}
-            </span>
-            <div className="flex min-w-0 flex-1 flex-col gap-px leading-[normal]">
-              <p className="truncate text-caption font-bold text-text-card-title">{row.name}</p>
-              <p className="truncate text-micro font-normal text-text-muted">{row.detail}</p>
-            </div>
-            <div className="flex shrink-0 flex-col items-end leading-[normal]">
-              <p
-                className={cn(
-                  'text-banner-title',
-                  row.tone === 'danger' && 'text-status-danger-text',
-                  row.tone === 'warning' && 'text-status-warning-deep',
-                  row.tone === 'success' && 'text-status-success-deep',
-                )}
-              >
-                {row.chance}
-              </p>
-              <p className="text-[8px] font-medium text-text-muted">โอกาสคืนช้า</p>
-            </div>
-          </li>
         ))}
-      </ul>
+      </section>
+
+      <SectionHeading title="ของที่ควรทดแทนเทอมหน้า" subtitle={REPLACEMENT_NOTE} />
+      <ReplacementCard />
     </>
   )
 }
 
-function ActionPill({ icon, children }: { icon: IconName; children: ReactNode }) {
-  // Plain element: the actions are not wired (U-C5).
+function SectionHeading({ title, subtitle, first }: { title: string; subtitle?: string; first?: boolean }) {
   return (
-    <span className="flex items-center gap-1 rounded-[8px] bg-brand-tint px-[9px] py-1.5 text-micro leading-[normal] text-brand-primary">
-      <Icon name={icon} className="size-3" />
-      {children}
+    <div className={cn('flex flex-col leading-[1.5]', !first && 'pt-2')}>
+      <h2 className="text-card-title leading-[1.5] text-text-primary">{title}</h2>
+      {subtitle && <p className="text-micro leading-[1.5] font-medium text-text-queue-meta">{subtitle}</p>}
+    </div>
+  )
+}
+
+/** The decorative AI/Sparkles 4-point star (`110:566`), drawn in CSS; points of its concave Bézier sides. */
+const STAR =
+  'polygon(50% 0, 54.7% 21.6%, 63.7% 36.2%, 78.4% 45.3%, 100% 50%, 78.4% 54.7%, 63.7% 63.8%, 54.7% 78.4%, 50% 100%, 45.3% 78.4%, 36.3% 63.8%, 21.6% 54.7%, 0 50%, 21.6% 45.3%, 36.3% 36.2%, 45.3% 21.6%)'
+
+function Glow({ className, style }: { className: string; style: CSSProperties }) {
+  // The blur sits on the wrapper so it softens the clipped star instead of being clipped by it.
+  return (
+    <div aria-hidden="true" className="pointer-events-none absolute -z-1 opacity-95 blur-[4.5px]" style={style}>
+      <div className={cn('size-full', className)} style={{ clipPath: STAR }} />
+    </div>
+  )
+}
+
+function SummaryCard() {
+  return (
+    <div className="relative">
+      {/* Positions are the Figma offsets of `116:1037` / `116:1080` from the card; they sit behind the glass. */}
+      <Glow className="bg-(image:--gradient-ai-glow-pink)" style={{ right: -14, top: -26, width: 248, height: 229 }} />
+      <Glow className="bg-(image:--gradient-ai-glow-violet)" style={{ left: -25, top: -71, width: 206, height: 202 }} />
+      <section
+        aria-label={AI_SUMMARY.label}
+        className={cn(glass, 'relative flex flex-col overflow-hidden rounded-lg bg-surface-ai-glass')}
+      >
+        <Icon name="sparkle" className="absolute top-[13px] right-3.5 size-[33px] text-brand-pink" />
+        <p className="px-4 pt-4 text-caption leading-[1.5] font-normal text-ai-label">{AI_SUMMARY.label}</p>
+        <div className="mt-3 flex h-[62px] items-center gap-2.5 px-4 text-ai-headline">
+          <p className="text-[56px] leading-[1.1] font-semibold">{AI_SUMMARY.count}</p>
+          <div className="flex min-w-0 flex-1 flex-col leading-[1.5]">
+            <h2 className="text-banner-title leading-[1.5]">{AI_SUMMARY.title}</h2>
+            <p className="text-meta leading-[1.5] font-medium">{AI_SUMMARY.updated}</p>
+          </div>
+        </div>
+        {/* AI-1: the strip is plain text, not a link. */}
+        <ul className="mt-3 grid h-[81px] grid-cols-3 items-center bg-(image:--gradient-ticket-new) text-center">
+          {AI_SUMMARY.strip.map((stat) => (
+            <li key={stat.label} className="flex flex-col items-center">
+              <p className="text-[30px] leading-[1.1] font-bold text-text-on-brand">{stat.value}</p>
+              <p className="text-meta leading-[1.5] font-normal text-text-on-brand/70">{stat.label}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </div>
+  )
+}
+
+function IconOrb({ icon, size }: { icon: IconName; size: 'md' | 'sm' }) {
+  return (
+    <span
+      className={cn(
+        'flex shrink-0 items-center justify-center bg-(image:--gradient-ai-orb) text-text-on-brand',
+        size === 'md' ? 'size-11 rounded-[22px]' : 'size-10 rounded-[20px]',
+      )}
+    >
+      <Icon name={icon} className={size === 'md' ? 'size-[22px]' : 'size-5'} />
     </span>
   )
 }
 
-function ForecastCard() {
-  const days = [...ACTUAL_BARS.map((height) => ({ height, kind: 'actual' as const })), ...FORECAST_BARS.map((height, index) => ({
-    height,
-    kind: index >= OVER_STOCK_FROM && index <= OVER_STOCK_TO ? ('over' as const) : ('forecast' as const),
-  }))]
-  const barClass = {
-    actual: 'bg-brand-primary-light/55',
-    forecast: 'border-[1.2px] border-dashed border-brand-primary bg-brand-primary/18',
-    over: 'border-[1.2px] border-dashed border-status-danger-text bg-status-danger-text/35',
-  }
-
+/** The › of a row: decorative only, the row does not navigate (AI-1). */
+function Chevron() {
   return (
-    <section className={cn(card, 'flex flex-col gap-2.5 p-3.5')}>
-      <div className="flex gap-1.5">
-        {FORECAST_CHIPS.map((label, index) => (
-          <span
-            key={label}
-            className={cn(
-              'rounded-pill px-3 py-1.5 text-meta leading-[normal]',
-              index === 0
-                ? 'bg-(image:--gradient-ticket-new) text-text-on-brand'
-                : 'border border-border-chip bg-white text-brand-primary',
-            )}
-          >
-            {label}
-          </span>
-        ))}
-      </div>
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex min-w-0 flex-col gap-px leading-[normal]">
-          <h3 className="text-meta font-bold text-text-card-title">ความต้องการต่อวัน · กล้อง DSLR Canon EOS</h3>
-          <p className="text-micro-xs font-normal text-text-muted">7 วันที่ผ่านมา + คาดการณ์ 14 วัน</p>
-        </div>
-        <span className={cn(pill, 'bg-brand-tint font-semibold text-brand-primary')}>มี 5 ชิ้น</span>
-      </div>
-
-      <div role="img" aria-label="กราฟความต้องการต่อวัน" className="relative h-[150px] w-full" data-testid="forecast-chart">
-        <div
-          className="absolute top-0 h-[120px] rounded-[6px] bg-brand-pink/8"
-          style={{ left: '33.06%', right: 0 }}
-        />
-        {days.map((day, index) => (
-          <div
-            key={index}
-            className={cn('absolute w-2.5 rounded-t-[3px]', barClass[day.kind])}
-            style={{ left: `${(index * BAR_STEP * 100) / 312}%`, top: 120 - day.height, height: day.height }}
-          />
-        ))}
-        <div className="absolute top-[45px] right-0 left-0 border-t-[1.5px] border-dashed border-text-primary/60" />
-        <p className="absolute top-[31px] left-0.5 text-micro-xs leading-[normal] font-bold text-text-primary">จำนวนที่มี (5)</p>
-        <p className="absolute top-[130px] left-0 text-micro-xs leading-[normal] font-medium text-text-muted">{AXIS.start}</p>
-        <p className="absolute top-[130px] left-[27%] text-micro-xs leading-[normal] font-medium text-text-muted">{AXIS.today}</p>
-        <p className="absolute top-[130px] left-[50.6%] text-micro-xs leading-[normal] font-bold text-status-danger-text">{AXIS.risk}</p>
-        <p className="absolute top-[130px] right-0 text-micro-xs leading-[normal] font-medium text-text-muted">{AXIS.end}</p>
-      </div>
-
-      <ul className="flex items-center gap-3 text-micro-xs leading-[normal] font-medium text-text-muted">
-        <li className="flex items-center gap-1">
-          <span aria-hidden="true" className="size-2.5 rounded-[2px] bg-brand-primary-light/55" />
-          ยืมจริง
-        </li>
-        <li className="flex items-center gap-1">
-          <span aria-hidden="true" className="size-2.5 rounded-[2px] border border-dashed border-brand-primary bg-brand-primary/25" />
-          คาดการณ์
-        </li>
-        <li className="flex items-center gap-1">
-          <span aria-hidden="true" className="size-2.5 rounded-[2px] border border-dashed border-status-danger-text bg-status-danger-text/25" />
-          เกินจำนวนที่มี
-        </li>
-      </ul>
-      <p className="flex items-start gap-1.5 rounded-sm bg-status-danger-tint px-2.5 py-2 text-micro leading-[normal] font-medium text-status-danger-text">
-        <Icon name="warningAlt" className="size-3.5 shrink-0" />
-        <span className="min-w-0 flex-1">{FORECAST_WARNING}</span>
-      </p>
-    </section>
+    <span aria-hidden="true" className="shrink-0 text-banner-title leading-none text-brand-primary">
+      ›
+    </span>
   )
 }
 
-const heatClass = ['bg-brand-primary/6', 'bg-brand-primary/30', 'bg-brand-primary/48', 'bg-brand-primary/66', 'bg-brand-pink']
+const evidenceTone = {
+  default: 'text-text-card-title',
+  success: 'text-status-success-deep',
+  danger: 'text-status-danger-text',
+}
 
-function HabitCard() {
+function TopActionCard() {
   return (
-    <section className={cn(card, 'flex flex-col gap-2.5 p-3.5')}>
+    <article className={cn(glass, 'flex flex-col gap-3 rounded-lg bg-surface-ai-glass p-4')}>
+      <div className="flex items-start gap-3">
+        <IconOrb icon="clock" size="md" />
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5 leading-[1.5]">
+          <h3 className="text-card-title leading-[1.5] text-text-card-title">{TOP_ACTION.title}</h3>
+          <p className="text-meta leading-[1.5] font-medium text-text-queue-meta">{TOP_ACTION.detail}</p>
+        </div>
+      </div>
       <ul className="flex gap-1.5">
-        {HABIT_STATS.map((stat) => (
-          <li
-            key={stat.label}
-            className="flex min-w-0 flex-1 flex-col items-center gap-px rounded-sm bg-surface-ai px-1 py-2 leading-[normal]"
-          >
-            <p className="text-banner-title text-brand-primary whitespace-nowrap">{stat.value}</p>
-            <p className="text-micro-xs font-medium text-text-muted">{stat.label}</p>
+        {TOP_ACTION.evidence.map((stat) => (
+          <li key={stat.label} className="flex min-w-0 flex-1 flex-col items-center rounded-stat bg-surface-toggle py-2">
+            <p className={cn('text-banner-title leading-[1.25]', evidenceTone[stat.tone])}>{stat.value}</p>
+            <p className="text-micro leading-[1.5] font-medium whitespace-nowrap text-text-queue-meta">{stat.label}</p>
           </li>
         ))}
       </ul>
-      <div className="flex items-center justify-between leading-[normal]">
-        <h3 className="text-meta font-bold text-text-card-title">ช่วงเวลารับของยอดนิยม</h3>
-        <p className="text-micro-xs font-normal text-text-muted">เข้ม = รับมาก</p>
+      <div className="flex gap-2">
+        <button type="button" disabled className={cn(buttonPrimary, 'h-[31px] flex-1')}>
+          {TOP_ACTION.primary}
+        </button>
+        <button type="button" disabled className={cn(buttonSoft, 'h-[31px] flex-1 border-brand-primary')}>
+          {TOP_ACTION.secondary}
+        </button>
       </div>
-      <div role="img" aria-label="ช่วงเวลารับของยอดนิยม" className="grid grid-cols-[28px_repeat(5,1fr)] gap-x-1 gap-y-[3px]">
-        <span />
-        {HEATMAP_HOURS.map((hour) => (
-          <span key={hour} className="pl-2.5 text-[8px] leading-[normal] font-semibold text-text-muted">
-            {hour}
-          </span>
+    </article>
+  )
+}
+
+const missingTone = {
+  danger: { text: 'text-status-danger-text', slot: 'border-status-danger-text/90 bg-status-danger-text/16' },
+  warning: { text: 'text-status-warning-deep', slot: 'border-status-warning-deep/90 bg-status-warning-deep/16' },
+}
+
+type ShortageProps = (typeof SHORTAGES)[number]
+
+function ShortageCard({ name, window, level, tone, needed, usable, advice }: ShortageProps) {
+  const missing = needed - usable
+  // 7 wide slots (gap 5, radius 5) or many thin ones (gap 3, radius 3), as in `116:1165` / `116:1189`.
+  const thin = needed > 10
+  return (
+    <article className={cn(glass, 'flex flex-col gap-2.5 rounded-lg bg-surface-ai-glass-soft p-4')}>
+      <div className="flex items-start gap-2">
+        <div className="flex min-w-0 flex-1 flex-col leading-[1.5]">
+          <h3 className="text-card-title leading-[1.5] text-text-card-title">{name}</h3>
+          <p className="text-meta leading-[1.5] font-medium text-text-queue-meta">{window}</p>
+        </div>
+        <span className={cn(chip, chipTone[tone])}>{level}</span>
+      </div>
+      <div className="flex items-end gap-2 whitespace-nowrap">
+        <p className={cn('flex flex-1 items-baseline gap-1.5', missingTone[tone].text)}>
+          <span className="text-caption leading-[1.5] font-bold">ขาด</span>
+          <span className="text-[30px] leading-[1.1] font-semibold">{missing}</span>
+          <span className="text-caption leading-[1.5] font-bold">ตัว</span>
+        </p>
+        <p className="text-meta leading-[1.5] text-text-card-title">
+          ต้องการ {needed} · ใช้ได้ {usable}
+        </p>
+      </div>
+      <div
+        role="img"
+        aria-label={`ใช้ได้ ${usable} จาก ${needed} ขาด ${missing}`}
+        className={cn('flex w-full', thin ? 'gap-[3px]' : 'gap-[5px]')}
+        data-testid="capacity-bar"
+      >
+        {Array.from({ length: needed }, (_, index) => (
+          <span
+            key={index}
+            className={cn(
+              'h-[26px] min-w-0 flex-1',
+              thin ? 'rounded-[3px]' : 'rounded-[5px]',
+              index < usable ? 'bg-brand-primary/85' : cn('border border-dashed', missingTone[tone].slot),
+            )}
+          />
         ))}
-        {HEATMAP_LEVELS.map((levels, row) => (
-          <HeatRow key={HEATMAP_DAYS[row]} day={HEATMAP_DAYS[row]} levels={levels} />
+      </div>
+      <p className="text-meta leading-[1.5] font-medium text-text-card-title">{advice}</p>
+      {/* AI-1: not a link. */}
+      <p className="flex h-7 items-center justify-end text-meta leading-[1.5] text-brand-primary">รายละเอียด ›</p>
+    </article>
+  )
+}
+
+const ringTone = {
+  danger: { arc: 'text-status-danger-text', label: 'text-ai-ring-danger' },
+  warning: { arc: 'text-status-warning-deep', label: 'text-status-warning-deep' },
+}
+
+/** 54 px progress ring with a 5.4 px band from 12 o'clock (`116:1233`, `116:1245`). */
+function ChanceRing({ value, tone }: { value: number; tone: 'danger' | 'warning' }) {
+  const radius = 24.3
+  const length = 2 * Math.PI * radius
+  return (
+    <div role="img" aria-label={`โอกาสคืนช้า ${value}%`} className={cn('relative size-[54px] shrink-0', ringTone[tone].arc)}>
+      <svg viewBox="0 0 54 54" className="size-full -rotate-90" aria-hidden="true">
+        <circle cx="27" cy="27" r={radius} fill="none" stroke="currentColor" strokeOpacity={0.16} strokeWidth={5.4} />
+        <circle
+          cx="27"
+          cy="27"
+          r={radius}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={5.4}
+          strokeDasharray={`${(length * value) / 100} ${length}`}
+        />
+      </svg>
+      <span
+        aria-hidden="true"
+        className={cn('absolute inset-0 flex items-center justify-center text-caption leading-[1.5] font-bold', ringTone[tone].label)}
+      >
+        {value}%
+      </span>
+    </div>
+  )
+}
+
+function ReplacementCard() {
+  return (
+    <section
+      aria-label="ของที่ควรทดแทนเทอมหน้า"
+      className={cn(glass, 'flex flex-col gap-3.5 rounded-card bg-surface-ai-glass-soft p-4')}
+    >
+      <ul className="flex whitespace-nowrap">
+        {LOSS_STATS.map((stat) => (
+          <li key={stat.label} className="flex min-w-0 flex-1 flex-col items-center">
+            <p className="text-headline leading-[1.2] text-brand-primary">{stat.value}</p>
+            <p className="text-micro leading-[1.5] font-medium text-text-queue-meta">{stat.label}</p>
+          </li>
         ))}
-      </div>
-      <p className="flex items-start gap-1.5 rounded-sm bg-brand-tint px-2.5 py-2 text-micro leading-[normal] font-medium whitespace-pre-wrap text-brand-primary">
-        <Icon name="sparkle" className="size-3.5 shrink-0" />
-        <span className="min-w-0 flex-1">{HEATMAP_TIP}</span>
-      </p>
-      <hr className="border-border-chip" />
-      <div className="flex items-center justify-between">
-        <h3 className="text-meta font-bold text-text-card-title">ชมรมที่ยืมข้ามชมรมบ่อยสุด</h3>
-        <span className={cn(pill, 'bg-brand-tint font-semibold text-brand-primary')}>{TOP_CROSS_CLUB}</span>
-      </div>
+      </ul>
+      {REPLACEMENTS.map((row) => (
+        <ReplacementRow key={row.title} tag={<span className={cn(chip, chipTone[row.tone])}>{row.tag}</span>} title={row.title} detail={row.detail} />
+      ))}
+      <button type="button" disabled className={cn(buttonPrimary, 'h-11 w-full')}>
+        ดูทั้งหมด
+      </button>
     </section>
   )
 }
 
-function HeatRow({ day, levels }: { day: string; levels: number[] }) {
+function ReplacementRow({ tag, title, detail }: { tag: ReactNode; title: string; detail: string }) {
   return (
-    <>
-      <span className="self-center text-micro-xs leading-[normal] font-bold text-text-muted">{day}</span>
-      {levels.map((level, column) => (
-        <span key={column} className={cn('h-5 rounded-[5px]', heatClass[level])} />
-      ))}
-    </>
+    <article className="flex items-center gap-2 rounded-xl bg-surface-toggle px-3 py-2.5">
+      <div className="flex min-w-0 flex-1 flex-col items-start gap-[3px] leading-[1.5]">
+        {tag}
+        <h3 className="text-caption leading-[1.5] font-bold text-text-card-title">{title}</h3>
+        <p className="text-micro leading-[1.5] font-medium text-text-queue-meta">{detail}</p>
+      </div>
+      <Chevron />
+    </article>
   )
 }
