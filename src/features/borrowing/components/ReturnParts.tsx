@@ -42,7 +42,7 @@ export function ReturnScreen({ id, subtitle, children }: ReturnScreenProps) {
   return (
     <>
       <BackHeader title="รายการคืน" fallback={RETURNS_LIST} subtitle={subtitle} />
-      <main className="mx-auto flex w-full max-w-[390px] flex-col gap-4 px-[25px] pt-4 pb-6">
+      <main className="page-box flex flex-col gap-4 pt-4 pb-6">
         {query.isPending ? (
           <LoadingState count={3} itemClassName="h-[127px] w-full" className="gap-4" />
         ) : query.isError ? (

@@ -51,7 +51,7 @@ export default function EquipmentTicket({ item }: { item: EquipmentDetail }) {
         )}
         <p className="relative text-micro font-bold tracking-[2px] text-text-on-brand">EQUIPMENT PASS</p>
         <div className="relative flex flex-col items-start gap-1">
-          <h2 className="line-clamp-2 text-page-title leading-[37px] break-words text-text-on-brand">{item.name}</h2>
+          <h2 className="line-clamp-2 text-page-title leading-[37px] break-words text-text-on-brand max-[359px]:text-headline max-[359px]:leading-7">{item.name}</h2>
           <p className="text-caption leading-[15px] font-medium text-text-on-brand-soft">
             {item.code} · {isPool ? 'POOL · นับจำนวน' : 'TRACKABLE · ID รายชิ้น'}
           </p>
@@ -88,7 +88,7 @@ export default function EquipmentTicket({ item }: { item: EquipmentDetail }) {
             <PoolCount key={label} value={value} label={label} className={`${countSize} ${color}`} divider={index > 0} />
           ))}
         </div>
-        <p className="text-center text-micro tracking-[3px] whitespace-pre text-text-muted">{footer}</p>
+        <p className="text-center text-micro tracking-[3px] whitespace-pre text-text-muted max-[359px]:tracking-[1px]">{footer}</p>
       </div>
     </section>
   )

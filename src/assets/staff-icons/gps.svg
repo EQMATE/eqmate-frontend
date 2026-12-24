@@ -1,0 +1,14 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="icon-gps" clip-path="url(#clip0_0_59)">
+<path id="Vector" d="M9.91667 7C9.91667 8.61083 8.61083 9.91667 7 9.91667C5.38917 9.91667 4.08333 8.61083 4.08333 7C4.08333 5.38917 5.38917 4.08333 7 4.08333C8.61083 4.08333 9.91667 5.38917 9.91667 7Z" stroke-width="1.33333" stroke="#6C63E0"/>
+<g id="Vector_2">
+<path d="M7 0.583333V3.5ZM7 10.5V13.4167ZM0.583333 7H3.5ZM10.5 7H13.4167Z" fill="black"/>
+<path d="M7 0.583333V3.5M7 10.5V13.4167M0.583333 7H3.5M10.5 7H13.4167" stroke-width="1.33333" stroke-linecap="round" stroke="#6C63E0"/>
+</g>
+</g>
+<defs>
+<clipPath id="clip0_0_59">
+<rect width="14" height="14" fill="white"/>
+</clipPath>
+</defs>
+</svg>

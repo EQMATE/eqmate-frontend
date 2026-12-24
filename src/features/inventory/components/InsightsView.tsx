@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react'
-import PageTitle from '../../../components/common/PageTitle'
 import Icon from '../../../components/ui/Icon'
 import type { IconName } from '../../../assets/staff-icons'
 import { cn } from '../../../utils/cn'
@@ -23,7 +22,6 @@ import {
   RISK_CARDS,
   TOP_CROSS_CLUB,
 } from '../insightsMocks'
-import StatsTabs from './StatsTabs'
 
 const card = 'rounded-lg bg-surface-card-soft shadow-neu-card'
 const heading = 'text-caption font-bold text-text-secondary'
@@ -40,89 +38,84 @@ const BAR_STEP = 15.1
 export default function InsightsView() {
   return (
     <>
-      <PageTitle title="สถิติคลังอุปกรณ์" subtitle="ชมรมถ่ายภาพ" />
-      <main className="mx-auto flex w-full max-w-[390px] flex-col gap-3.5 px-[25px] pt-4 pb-6">
-        <StatsTabs active="ai" />
+      <section aria-label="หมายเหตุ AI" className="flex flex-col gap-1.5 rounded-lg bg-surface-ai p-3 shadow-neu-card">
+        <p className="flex items-center gap-1.5 text-meta leading-[normal] text-text-card-title">
+          <Icon name="sparkle" className="size-4 text-brand-pink" />
+          {AI_UPDATED_LABEL}
+        </p>
+        <p className="text-micro leading-[normal] font-normal text-text-muted">{AI_DISCLAIMER}</p>
+      </section>
 
-        <section aria-label="หมายเหตุ AI" className="flex flex-col gap-1.5 rounded-lg bg-surface-ai p-3 shadow-neu-card">
-          <p className="flex items-center gap-1.5 text-meta leading-[normal] text-text-card-title">
-            <Icon name="sparkle" className="size-4 text-brand-pink" />
-            {AI_UPDATED_LABEL}
-          </p>
-          <p className="text-micro leading-[normal] font-normal text-text-muted">{AI_DISCLAIMER}</p>
-        </section>
+      <h2 className={heading}>คาดการณ์ความต้องการ (Stock Movement)</h2>
+      <ForecastCard />
 
-        <h2 className={heading}>คาดการณ์ความต้องการ (Stock Movement)</h2>
-        <ForecastCard />
-
-        <h2 className={heading}>อุปกรณ์ที่อาจไม่พอ</h2>
-        {RISK_CARDS.map((risk) => (
-          <article key={risk.title} className={cn(card, 'flex flex-col gap-2 p-3')}>
-            <div className="flex items-center justify-between">
-              <div className="flex flex-col gap-0.5 leading-[normal] text-text-card-title">
-                <h3 className="text-card-title">{risk.title}</h3>
-                <p className="text-micro font-medium">{risk.window}</p>
-              </div>
-              <span className={cn(pill, 'font-semibold', levelPill[risk.tone])}>{risk.level}</span>
+      <h2 className={heading}>อุปกรณ์ที่อาจไม่พอ</h2>
+      {RISK_CARDS.map((risk) => (
+        <article key={risk.title} className={cn(card, 'flex flex-col gap-2 p-3')}>
+          <div className="flex items-center justify-between">
+            <div className="flex flex-col gap-0.5 leading-[normal] text-text-card-title">
+              <h3 className="text-card-title">{risk.title}</h3>
+              <p className="text-micro font-medium">{risk.window}</p>
             </div>
-            <p className="text-micro leading-[normal] font-normal text-text-muted">{risk.reason}</p>
-            <div className="flex gap-1.5">
-              {risk.actions.map((action, index) => (
-                <ActionPill key={action} icon={risk.tone === 'warning' ? 'cart' : index === 0 ? 'swap' : 'clock'}>
-                  {action}
-                </ActionPill>
-              ))}
-            </div>
-          </article>
-        ))}
-        <article className={cn(card, 'flex items-center justify-between p-3')}>
-          <div className="flex items-center gap-2">
-            <Icon name="wrenchLight" className="size-4 text-status-warning-deep" />
-            <div className="flex flex-col gap-px leading-[normal]">
-              <h3 className="text-caption font-bold text-text-card-title">{MAINTENANCE.title}</h3>
-              <p className="text-micro font-normal text-text-muted">{MAINTENANCE.subtitle}</p>
-            </div>
+            <span className={cn(pill, 'font-semibold', levelPill[risk.tone])}>{risk.level}</span>
           </div>
-          <span className={cn(pill, 'font-semibold', levelPill.warning)}>{MAINTENANCE.level}</span>
+          <p className="text-micro leading-[normal] font-normal text-text-muted">{risk.reason}</p>
+          <div className="flex gap-1.5">
+            {risk.actions.map((action, index) => (
+              <ActionPill key={action} icon={risk.tone === 'warning' ? 'cart' : index === 0 ? 'swap' : 'clock'}>
+                {action}
+              </ActionPill>
+            ))}
+          </div>
         </article>
-
-        <h2 className={heading}>พฤติกรรมผู้ยืม</h2>
-        <HabitCard />
-
-        <div className="flex items-center justify-between">
-          <h2 className={heading}>รายการที่อาจคืนช้า</h2>
-          <span className="text-meta font-bold text-brand-primary">ดูทั้งหมด &gt;</span>
+      ))}
+      <article className={cn(card, 'flex items-center justify-between p-3')}>
+        <div className="flex items-center gap-2">
+          <Icon name="wrenchLight" className="size-4 text-status-warning-deep" />
+          <div className="flex flex-col gap-px leading-[normal]">
+            <h3 className="text-caption font-bold text-text-card-title">{MAINTENANCE.title}</h3>
+            <p className="text-micro font-normal text-text-muted">{MAINTENANCE.subtitle}</p>
+          </div>
         </div>
-        <ul className={cn(card, 'flex flex-col gap-2 p-3')}>
-          {LATE_RETURNS.map((row) => (
-            <li
-              key={row.name}
-              className="flex items-center gap-2.5 not-first:border-t not-first:border-border-chip not-first:pt-2"
-            >
-              <span className="flex size-8 shrink-0 items-center justify-center rounded-[16px] bg-(image:--gradient-avatar-brand) text-card-title text-text-on-brand">
-                {row.initial}
-              </span>
-              <div className="flex min-w-0 flex-1 flex-col gap-px leading-[normal]">
-                <p className="truncate text-caption font-bold text-text-card-title">{row.name}</p>
-                <p className="truncate text-micro font-normal text-text-muted">{row.detail}</p>
-              </div>
-              <div className="flex shrink-0 flex-col items-end leading-[normal]">
-                <p
-                  className={cn(
-                    'text-banner-title',
-                    row.tone === 'danger' && 'text-status-danger-text',
-                    row.tone === 'warning' && 'text-status-warning-deep',
-                    row.tone === 'success' && 'text-status-success-deep',
-                  )}
-                >
-                  {row.chance}
-                </p>
-                <p className="text-[8px] font-medium text-text-muted">โอกาสคืนช้า</p>
-              </div>
-            </li>
-          ))}
-        </ul>
-      </main>
+        <span className={cn(pill, 'font-semibold', levelPill.warning)}>{MAINTENANCE.level}</span>
+      </article>
+
+      <h2 className={heading}>พฤติกรรมผู้ยืม</h2>
+      <HabitCard />
+
+      <div className="flex items-center justify-between">
+        <h2 className={heading}>รายการที่อาจคืนช้า</h2>
+        <span className="text-meta font-bold text-brand-primary">ดูทั้งหมด &gt;</span>
+      </div>
+      <ul className={cn(card, 'flex flex-col gap-2 p-3')}>
+        {LATE_RETURNS.map((row) => (
+          <li
+            key={row.name}
+            className="flex items-center gap-2.5 not-first:border-t not-first:border-border-chip not-first:pt-2"
+          >
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-[16px] bg-(image:--gradient-avatar-brand) text-card-title text-text-on-brand">
+              {row.initial}
+            </span>
+            <div className="flex min-w-0 flex-1 flex-col gap-px leading-[normal]">
+              <p className="truncate text-caption font-bold text-text-card-title">{row.name}</p>
+              <p className="truncate text-micro font-normal text-text-muted">{row.detail}</p>
+            </div>
+            <div className="flex shrink-0 flex-col items-end leading-[normal]">
+              <p
+                className={cn(
+                  'text-banner-title',
+                  row.tone === 'danger' && 'text-status-danger-text',
+                  row.tone === 'warning' && 'text-status-warning-deep',
+                  row.tone === 'success' && 'text-status-success-deep',
+                )}
+              >
+                {row.chance}
+              </p>
+              <p className="text-[8px] font-medium text-text-muted">โอกาสคืนช้า</p>
+            </div>
+          </li>
+        ))}
+      </ul>
     </>
   )
 }

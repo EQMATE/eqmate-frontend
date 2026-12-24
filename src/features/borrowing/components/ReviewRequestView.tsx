@@ -52,7 +52,7 @@ export default function ReviewRequestView({ id }: { id: string }) {
         fallback={REQUEST_LIST}
         subtitle={request && `#${request.code} · ยื่นเมื่อ ${request.submittedLabel}`}
       />
-      <main className="mx-auto flex w-full max-w-[390px] flex-col gap-3.5 px-[25px] pt-4 pb-6">
+      <main className="page-box flex flex-col gap-3.5 pt-4 pb-6">
         {query.isPending ? (
           <LoadingState count={3} itemClassName="h-[160px] w-full" className="gap-3.5" />
         ) : query.isError ? (

@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { EmptyState, ErrorState, LoadingState } from '../../../components/common/States'
+import PageTitle from '../../../components/common/PageTitle'
 import Icon from '../../../components/ui/Icon'
 import SegmentedTabs from '../../../components/ui/SegmentedTabs'
 import { useOnlineStatus } from '../../../hooks/useOnlineStatus'
@@ -58,24 +59,26 @@ export default function RequestListView() {
   const filtered = hasActiveFilters(filters)
 
   return (
-    <div className="mx-auto w-full max-w-[390px]">
-      <header className="flex items-center justify-between px-[25px] pt-[calc(env(safe-area-inset-top)+38px)]">
-        <h1 className="text-page-title text-text-primary">คำขอยืม</h1>
-        <button
-          type="button"
-          onClick={() => setSheetOpen(true)}
-          aria-label="ค้นหาและตัวกรอง"
-          aria-haspopup="dialog"
-          className={cn(
-            'flex size-11 items-center justify-center rounded-full border-2 border-white bg-surface-glass backdrop-blur-glass',
-            focusRing,
-          )}
-        >
-          <Icon name="search" className="size-5 text-text-primary opacity-60" />
-        </button>
-      </header>
+    <div>
+      <PageTitle
+        title="คำขอยืม"
+        action={
+          <button
+              type="button"
+              onClick={() => setSheetOpen(true)}
+              aria-label="ค้นหาและตัวกรอง"
+              aria-haspopup="dialog"
+              className={cn(
+                'flex size-11 items-center justify-center rounded-full border-2 border-white bg-surface-glass backdrop-blur-glass',
+                focusRing,
+              )}
+            >
+              <Icon name="search" className="size-5 text-text-primary opacity-60" />
+            </button>
+        }
+      />
 
-      <main className="flex w-full flex-col px-6 pt-[29px] pb-6">
+      <main className="page-box flex flex-col pt-4 pb-6">
         <SegmentedTabs
           label="สถานะคำขอ"
           value={tab}
@@ -83,7 +86,7 @@ export default function RequestListView() {
         />
 
         {chips.length > 0 && (
-          <div role="group" aria-label="ตัวกรองด่วน" className="mt-3 flex flex-wrap gap-x-4 gap-y-2 px-2.5">
+          <div role="group" aria-label="ตัวกรองด่วน" className="mt-3 flex flex-wrap gap-2">
             {chips.map((chip) => {
               const selected = activeChip === chip.value
               return (
@@ -93,7 +96,7 @@ export default function RequestListView() {
                   aria-pressed={selected}
                   onClick={() => setFilters(applyQuickChip(tab, filters, chip.value, MOCK_TODAY))}
                   className={cn(
-                    'hit-area h-[23px] rounded-sm px-3 text-body whitespace-nowrap',
+                    'hit-area h-[23px] rounded-sm px-2.5 text-body whitespace-nowrap',
                     selected
                       ? 'border-2 border-quick-chip-selected bg-quick-chip-selected-bg text-quick-chip-selected'
                       : chip.tone === 'danger'
@@ -113,9 +116,9 @@ export default function RequestListView() {
           {announcement}
         </p>
 
-        <div className={cn('flex flex-col gap-[21px] px-[7px]', chips.length > 0 ? 'mt-[37px]' : 'mt-[75px]')}>
+        <div className="mt-4 flex flex-col gap-4">
           {query.isPending ? (
-            <LoadingState count={3} itemClassName="h-[160px] w-full" className="gap-[21px]" />
+            <LoadingState count={3} itemClassName="h-[160px] w-full" className="gap-4" />
           ) : query.isError ? (
             <ErrorState onRetry={() => query.refetch()} />
           ) : visible.length === 0 ? (

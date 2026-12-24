@@ -1,5 +1,6 @@
 import { useSearchParams } from 'react-router-dom'
 import { EmptyState, ErrorState, LoadingState } from '../../../components/common/States'
+import PageTitle from '../../../components/common/PageTitle'
 import Icon from '../../../components/ui/Icon'
 import SearchBar from '../../../components/ui/SearchBar'
 import SegmentedTabs from '../../../components/ui/SegmentedTabs'
@@ -35,12 +36,14 @@ export default function HandoverListView() {
   const noShowCount = query.data ? filterHandovers(query.data, 'no-show', '').length : 0
 
   return (
-    <div className="mx-auto w-full max-w-[390px]">
-      <header className="px-[34px] pt-[calc(env(safe-area-inset-top)+40px)]">
-        <h1 className="text-page-title leading-[37px] text-text-primary">รอส่งมอบ</h1>
-        <p className="mt-1.5 text-[15px] font-semibold text-text-muted">อนุมัติแล้ว รอให้ผู้ยืมมารับของ</p>
-      </header>
-      <main className="flex w-full flex-col gap-[17px] px-[27px] pt-[17px] pb-6">
+    <div>
+      <PageTitle title="รอส่งมอบ" subtitle="อนุมัติแล้ว รอให้ผู้ยืมมารับของ" />
+      <main className="page-box flex flex-col gap-4 pt-4 pb-6">
+        <SegmentedTabs
+          label="สถานะการส่งมอบ"
+          value={tab}
+          tabs={TABS.map(({ value, label }) => ({ value, label, to: handoverListPath(value) }))}
+        />
         {tab === 'no-show' && noShowCount > 0 && (
           <p className="flex min-h-[25px] w-full items-center gap-[7px] rounded-[7px] bg-noshow-banner px-2 text-micro font-medium text-noshow-banner-text">
             <Icon name="circleAlert" className="size-2.5" />
@@ -48,15 +51,10 @@ export default function HandoverListView() {
             <span className="shrink-0">{noShowCount} รายการ</span>
           </p>
         )}
-        <SegmentedTabs
-          label="สถานะการส่งมอบ"
-          value={tab}
-          tabs={TABS.map(({ value, label }) => ({ value, label, to: handoverListPath(value) }))}
-        />
         <SearchBar value={search} onChange={setSearch} label="ค้นหารายการส่งมอบ" />
 
         {tab !== 'no-show' && query.data && (
-          <div className="flex items-center gap-[11px] pl-[7px]">
+          <div className="flex items-center gap-[11px]">
             <span className="flex size-[43px] shrink-0 items-center justify-center rounded-full bg-date-badge">
               <Icon name="calendarTime" className="h-[24px] w-[23px] text-brand-indigo" />
             </span>
@@ -69,7 +67,7 @@ export default function HandoverListView() {
           </div>
         )}
 
-        <div className={tab === 'no-show' ? 'mt-5 flex flex-col gap-[17px]' : 'mt-1.5 flex flex-col gap-4'}>
+        <div className="flex flex-col gap-4">
           {query.isPending ? (
             <LoadingState count={3} itemClassName="h-[115px] w-full" className="gap-4" />
           ) : query.isError ? (

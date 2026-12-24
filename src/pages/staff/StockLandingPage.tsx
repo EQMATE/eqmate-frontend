@@ -91,7 +91,7 @@ export default function StockLandingPage() {
         />
       )}
 
-      <section aria-label="รายการอุปกรณ์" className="flex flex-col items-center px-6 pt-[17px] pb-6">
+      <section aria-label="รายการอุปกรณ์" className="page-box flex flex-col items-center pt-[17px] pb-6">
         <EquipmentList filters={filters} onClear={clearFilters} />
       </section>
 
@@ -128,7 +128,7 @@ function StockOverview({ search, status, onStatusChange }: StockOverviewProps) {
         user={staff && { name: staff.name, role: staff.roleLabel, club: staff.clubName }}
         hasUnreadNotifications={staff?.hasUnreadNotifications}
       />
-      <div className="flex flex-col items-center gap-[17px] px-6">
+      <div className="page-box flex flex-col items-center gap-[17px]">
         <h1 className="sr-only">คลังอุปกรณ์</h1>
         <ModeToggle mode="stock" />
 
@@ -140,7 +140,7 @@ function StockOverview({ search, status, onStatusChange }: StockOverviewProps) {
           <>
             <section
               aria-label="สรุปคลัง"
-              className="-mx-6 -my-5 flex w-[calc(100%+48px)] snap-x snap-mandatory scroll-px-6 gap-2.5 overflow-x-auto px-6 py-5 scrollbar-none"
+              className="-mx-page -my-5 flex w-[calc(100%+2*var(--spacing-page))] snap-x snap-mandatory scroll-px-page gap-2.5 overflow-x-auto px-page py-5 scrollbar-none"
             >
               <StatCard
                 value={summary.data.total}
@@ -217,8 +217,8 @@ function FilteredHeader({ filters, search, onClear }: FilteredHeaderProps) {
     options.find((option) => option.value === value)?.label
 
   return (
-    <header className="flex flex-col items-center px-6 pt-[calc(env(safe-area-inset-top)+43px)] pb-[14px]">
-      <h1 className="w-full text-page-title leading-[34px] text-text-primary">รายการอุปกรณ์</h1>
+    <header className="page-box flex flex-col items-center pt-[calc(env(safe-area-inset-top)+42px)] pb-[14px]">
+      <h1 className="w-full text-page-title leading-[37px] text-text-primary">รายการอุปกรณ์</h1>
       <div className="mt-[17px] flex w-full justify-center">{search}</div>
       <div className="mt-[17px] flex w-full max-w-[321px] items-center gap-1.5">
         <ul aria-label="ตัวกรองที่ใช้อยู่" className="flex min-w-0 flex-1 flex-wrap gap-1.5">

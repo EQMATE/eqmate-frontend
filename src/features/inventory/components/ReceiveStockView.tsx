@@ -37,7 +37,7 @@ export default function ReceiveStockView({ actor = 'Staff' }: { actor?: string }
   return (
     <>
       <BackHeader title="รับของเพิ่มเข้าคลัง" fallback={STOCK_HOME} subtitle="เพิ่มจำนวนให้อุปกรณ์ที่มีอยู่แล้ว" />
-      <main className="mx-auto flex w-full max-w-[390px] flex-col px-[25px] pt-4 pb-6">
+      <main className="page-box flex flex-col pt-4 pb-6">
         {equipment.isPending ? (
           <LoadingState count={2} itemClassName="h-[240px] w-full" />
         ) : equipment.isError ? (
@@ -138,7 +138,7 @@ function ReceiveForm({ pools, actor }: { pools: EquipmentDetail[]; actor: string
         subtitle="เพิ่มจำนวนให้อุปกรณ์ที่มีอยู่แล้ว"
         onBack={dirty ? () => setConfirmLeave(true) : leave}
       />
-      <main className="mx-auto flex w-full max-w-[390px] flex-col px-[25px] pt-4 pb-6">
+      <main className="page-box flex flex-col pt-4 pb-6">
         <form noValidate onSubmit={submit} className="flex flex-col gap-3.5">
           {dirty && <UnsavedNotice />}
           <div className={cardClass('frosted', 'flex flex-col p-3.5')}>

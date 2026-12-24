@@ -2,6 +2,7 @@ import { Link, Outlet, useMatch, useSearchParams } from 'react-router-dom'
 import background from '../assets/staff-bg.webp'
 import BottomNav from '../components/common/BottomNav'
 import OfflineBanner from '../components/common/OfflineBanner'
+import ScrollToTop from '../components/common/ScrollToTop'
 import Toast from '../components/ui/Toast'
 import { hasSheetFilters, parseStockFilters } from '../features/inventory/filters'
 import { cn } from '../utils/cn'
@@ -24,7 +25,8 @@ export default function StaffLayout() {
   // Neither do the receive screen (`1:4543`) and the create wizard (`1:4640`…`1:5016`).
   const onReceive = useMatch('/staff/stock/receive') !== null
   const onCreate = useMatch('/staff/stock/new') !== null
-  const onForm = onEditPool || onEditUnit || onReceive || onCreate
+  const onReturnPoint = useMatch('/staff/returns/point') !== null
+  const onForm = onEditPool || onEditUnit || onReceive || onCreate || onReturnPoint
   const hideNav = onReceipt || onForm || (onStock && hasSheetFilters(parseStockFilters(params)))
 
   return (
@@ -42,6 +44,7 @@ export default function StaffLayout() {
             : 'pb-[calc(var(--spacing-nav-h)+env(safe-area-inset-bottom))]',
         )}
       >
+        <ScrollToTop />
         <OfflineBanner />
         <Link className="block px-6 py-3 text-brand-blue" to="/member/login">สลับบทบาท / ชมรม</Link>
         <Outlet />

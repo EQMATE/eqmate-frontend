@@ -163,9 +163,12 @@
   --text-stat-label-lg: 15px;
   --text-stat-label-lg--line-height: normal;
   --text-stat-label-lg--font-weight: 600;
-  --text-nav-label: 14px;
+  --text-nav-label: 12px;
   --text-nav-label--line-height: 15px;
   --text-nav-label--letter-spacing: -0.25px;
+  --text-nav-label-active: 10px;
+  --text-nav-label-active--line-height: 15px;
+  --text-nav-label-active--letter-spacing: -0.25px;
   --text-body-strong: 14px;
   --text-body-strong--line-height: normal;
   --text-body-strong--font-weight: 700;
@@ -225,7 +228,9 @@
   --blur-avatar: 12.5px;
 
   /* ---------- Spacing / sizes ---------- */
-  --spacing-nav-h: 96px;
+  --spacing-nav-h: 84px;
+  /* Staff page gutter: 25 px at the 390 px design width, 20 px at 320 px. */
+  --spacing-page: clamp(20px, 6.41vw, 25px);
   --spacing-content-w: 321px;
   --spacing-toggle-w: 340px;
   --spacing-column: 430px;
@@ -336,6 +341,14 @@
 }
 
 /* Expands the touch target to >= 44 px without changing the visual size (spec §5.5). */
+/* Staff page box: one content edge for every header and body, 390 px at most (the design width). */
+@utility page-box {
+  width: 100%;
+  max-width: 390px;
+  margin-inline: auto;
+  padding-inline: var(--spacing-page);
+}
+
 @utility hit-area {
   position: relative;
   &::before {

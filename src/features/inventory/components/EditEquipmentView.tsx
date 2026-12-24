@@ -38,7 +38,7 @@ export default function EditEquipmentView({ id, trackingType, actor }: EditEquip
         fallback={`${STOCK_HOME}/${kind}/${id}`}
         subtitle={item ? `${item.name} · ${item.code} · ${trackingType === 'pool' ? 'Pool' : 'Trackable'}` : undefined}
       />
-      <main className="mx-auto flex w-full max-w-[390px] flex-col px-[25px] pt-4 pb-6">
+      <main className="page-box flex flex-col pt-4 pb-6">
         {detail.isPending ? (
           <LoadingState count={2} itemClassName="h-[240px] w-full" />
         ) : detail.isError ? (
