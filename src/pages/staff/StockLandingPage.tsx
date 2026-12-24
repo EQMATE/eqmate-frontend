@@ -57,7 +57,9 @@ export default function StockLandingPage() {
 
   const updateFilters = (next: StockFilters) => {
     if (!filtered && hasSheetFilters(next)) {
-      setParams(toStockSearchParams(next), { state: { fromStockHome: true } satisfies StockLocationState })
+      setParams(toStockSearchParams(next), {
+        state: { fromStockHome: true } satisfies StockLocationState,
+      })
     } else if (filtered && !hasSheetFilters(next) && fromStockHome) {
       clearFilters()
     } else {
@@ -91,7 +93,10 @@ export default function StockLandingPage() {
         />
       )}
 
-      <section aria-label="รายการอุปกรณ์" className="page-box flex flex-col items-center pt-[17px] pb-6">
+      <section
+        aria-label="รายการอุปกรณ์"
+        className="page-box flex flex-col items-center pt-[17px] pb-6"
+      >
         <EquipmentList filters={filters} onClear={clearFilters} />
       </section>
 
@@ -224,7 +229,11 @@ function FilteredHeader({ filters, search, onClear }: FilteredHeaderProps) {
         <ul aria-label="ตัวกรองที่ใช้อยู่" className="flex min-w-0 flex-1 flex-wrap gap-1.5">
           {filters.status && (
             <li>
-              <Chip selected tone={statusTone(filters.status)} label={label(ALL_STATUS_OPTIONS, filters.status) ?? ''} />
+              <Chip
+                selected
+                tone={statusTone(filters.status)}
+                label={label(ALL_STATUS_OPTIONS, filters.status) ?? ''}
+              />
             </li>
           )}
           {filters.type !== 'all' && (

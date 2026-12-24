@@ -38,14 +38,28 @@ interface ClubRequestPageFrameProps {
   footer?: ReactNode
 }
 
-export function ClubRequestPageFrame({ title, subtitle, step, children, footer }: ClubRequestPageFrameProps) {
+export function ClubRequestPageFrame({
+  title,
+  subtitle,
+  step,
+  children,
+  footer,
+}: ClubRequestPageFrameProps) {
   const { back } = useClubRequestFlow()
   const { pathname } = useLocation()
-  const showBack = ['/submit', '/policy', '/review', '/status'].some((path) => pathname.endsWith(path))
+  const showBack = ['/submit', '/policy', '/review', '/status'].some((path) =>
+    pathname.endsWith(path),
+  )
   return (
     <div className="mx-auto w-full max-w-md">
       <div>
-        <ClubRequestHeader title={title} subtitle={subtitle} step={step} showBack={showBack} onBack={() => back('/group-admin/dashboard')} />
+        <ClubRequestHeader
+          title={title}
+          subtitle={subtitle}
+          step={step}
+          showBack={showBack}
+          onBack={() => back('/group-admin/dashboard')}
+        />
         {children}
         {footer && <div className="mt-6 mb-4">{footer}</div>}
       </div>

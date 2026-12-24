@@ -52,7 +52,9 @@ export function HandoverCard({ handover }: { handover: Handover }) {
       className={cn(
         'relative flex w-full flex-col px-4 pt-3.5',
         // A no-show card grows by one row for its two actions (not in Figma `1:1245`).
-        noShow ? 'min-h-[115px] rounded-lg bg-surface-card pb-3' : cn('h-[115px]', cardClass('frosted')),
+        noShow
+          ? 'min-h-[115px] rounded-lg bg-surface-card pb-3'
+          : cn('h-[115px]', cardClass('frosted')),
       )}
     >
       <Link
@@ -63,11 +65,16 @@ export function HandoverCard({ handover }: { handover: Handover }) {
       <Link
         to={`/staff/borrowers/${borrower.id}`}
         aria-label={`ดูข้อมูลผู้ยืม ${borrower.name}`}
-        className={cn('hit-area flex h-[38px] max-w-full items-center gap-2.5 self-start rounded-sm', focusRing)}
+        className={cn(
+          'hit-area flex h-[38px] max-w-full items-center gap-2.5 self-start rounded-sm',
+          focusRing,
+        )}
       >
         <Avatar name={borrower.name} tone="brand" />
         <span className="flex min-w-0 flex-col gap-0.5">
-          <span className="truncate text-[15px] leading-[19px] font-semibold text-text-card-title">{borrower.name}</span>
+          <span className="truncate text-[15px] leading-[19px] font-semibold text-text-card-title">
+            {borrower.name}
+          </span>
           <span className="truncate text-meta font-normal text-text-muted">
             {borrower.studentId} · {borrower.clubName}
           </span>
@@ -99,10 +106,14 @@ export function HandoverCard({ handover }: { handover: Handover }) {
  */
 function historyMarker(handover: Handover): { label: string; className: string } | null {
   if (handover.status === 'cancelled') {
-    return { label: handover.cancelReason === 'no-show' ? 'ไม่มารับ' : 'ยกเลิก', className: 'text-status-danger' }
+    return {
+      label: handover.cancelReason === 'no-show' ? 'ไม่มารับ' : 'ยกเลิก',
+      className: 'text-status-danger',
+    }
   }
   if (handover.status !== 'returned') return null
-  if (handover.returned?.outcome === 'completed') return { label: 'เสร็จสิ้น', className: 'text-brand-primary' }
+  if (handover.returned?.outcome === 'completed')
+    return { label: 'เสร็จสิ้น', className: 'text-brand-primary' }
   return isLateReturn(handover)
     ? { label: 'เกินกำหนด', className: 'text-status-warning' }
     : { label: 'คืนแล้ว', className: 'text-status-success-alt' }
@@ -111,32 +122,42 @@ function historyMarker(handover: Handover): { label: string; className: string }
 /** "ประวัติ" tab: one white card with a row per handed-over, returned or cancelled handover (`1:1095`). */
 export function HandoverHistoryList({ handovers }: { handovers: Handover[] }) {
   return (
-    <ul aria-label="ประวัติการส่งมอบ" className="w-full divide-y-2 divide-border-chip rounded-sm bg-white px-[18px] max-[359px]:px-3">
+    <ul
+      aria-label="ประวัติการส่งมอบ"
+      className="w-full divide-y-2 divide-border-chip rounded-sm bg-white px-[18px] max-[359px]:px-3"
+    >
       {handovers.map((handover) => {
         const marker = historyMarker(handover)
         return (
-        <li key={handover.id}>
-          <Link
-            to={`${HANDOVER_LIST}/${handover.id}`}
-            className={cn('flex h-[61px] items-center justify-between gap-2 rounded-sm', focusRing)}
-          >
-            {handover.status === 'cancelled' ? (
-              <Icon name="xBold" className="size-5 text-status-danger" />
-            ) : (
-              <Icon name="circleCheck" className="size-5 text-status-success" />
-            )}
-            {/* Stacked under the code so the row gets no wider on small phones. */}
-            <span className="flex flex-col whitespace-nowrap">
-              <span className="text-title-user font-bold text-brand-indigo">{handover.code}</span>
-              {marker && <span className={cn('text-micro font-bold', marker.className)}>{marker.label}</span>}
-            </span>
-            <DateColumn label="วันที่ยืม" value={handover.borrowDateLabel} />
-            <DateColumn label="วันที่คืน" value={handover.returnDateLabel} />
-            <span className="text-caption whitespace-nowrap text-brand-primary">
-              <span className="max-[359px]:sr-only">รายละเอียด </span>→
-            </span>
-          </Link>
-        </li>
+          <li key={handover.id}>
+            <Link
+              to={`${HANDOVER_LIST}/${handover.id}`}
+              className={cn(
+                'flex h-[61px] items-center justify-between gap-2 rounded-sm',
+                focusRing,
+              )}
+            >
+              {handover.status === 'cancelled' ? (
+                <Icon name="xBold" className="size-5 text-status-danger" />
+              ) : (
+                <Icon name="circleCheck" className="size-5 text-status-success" />
+              )}
+              {/* Stacked under the code so the row gets no wider on small phones. */}
+              <span className="flex flex-col whitespace-nowrap">
+                <span className="text-title-user font-bold text-brand-indigo">{handover.code}</span>
+                {marker && (
+                  <span className={cn('text-micro font-bold', marker.className)}>
+                    {marker.label}
+                  </span>
+                )}
+              </span>
+              <DateColumn label="วันที่ยืม" value={handover.borrowDateLabel} />
+              <DateColumn label="วันที่คืน" value={handover.returnDateLabel} />
+              <span className="text-caption whitespace-nowrap text-brand-primary">
+                <span className="max-[359px]:sr-only">รายละเอียด </span>→
+              </span>
+            </Link>
+          </li>
         )
       })}
     </ul>

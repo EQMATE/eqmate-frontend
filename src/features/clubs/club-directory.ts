@@ -10,30 +10,163 @@ type Club = {
 }
 
 export const clubs: Club[] = [
-  { id: 'CL-01', name: 'ชมรมวิชาการ', category: 'วิชาการ', status: 'ทั่วไป', equipment: 1, icon: 'academic' },
-  { id: 'CL-02', name: 'ชมรมคอมพิวเตอร์', category: 'เทคโนโลยี', status: 'สมาชิก', equipment: 1, icon: 'technology' },
-  { id: 'CL-03', name: 'ชมรมถ่ายภาพ', category: 'สื่อและการถ่ายภาพ', status: 'สมาชิก', equipment: 7, icon: 'camera' },
-  { id: 'CL-04', name: 'ชมรมดนตรี', category: 'ดนตรี', status: 'ทั่วไป', equipment: 2, icon: 'academic' },
-  { id: 'CL-05', name: 'ชมรมวรรณศิลป์', category: 'ศิลปะ', status: 'ทั่วไป', equipment: 0, icon: 'academic' },
-  { id: 'CL-06', name: 'ชมรมพุทธศิลป์', category: 'ศาสนาและวัฒนธรรม', status: 'ทั่วไป', equipment: 0, icon: 'academic' },
-  { id: 'CL-07', name: 'ชมรมอาสาพัฒนาและบำเพ็ญประโยชน์', category: 'จิตอาสา', status: 'ทั่วไป', equipment: 1, icon: 'academic' },
-  { id: inventorsClubId, name: 'ชมรมนักประดิษฐ์', category: 'เทคโนโลยีและนวัตกรรม', status: 'ทั่วไป', equipment: 2, icon: null },
-  { id: 'CL-09', name: 'ชมรมบาสเกตบอล', category: 'กีฬา', status: 'ทั่วไป', equipment: 0, icon: 'sports' },
-  { id: 'CL-10', name: 'ชมรมรักบี้ฟุตบอล', category: 'กีฬา', status: 'ทั่วไป', equipment: 0, icon: 'sports' },
-  { id: 'CL-11', name: 'ชมรมหมากกระดาน', category: 'กีฬา', status: 'ทั่วไป', equipment: 0, icon: 'sports' },
-  { id: 'CL-12', name: 'ชมรมวอลเลย์บอล', category: 'กีฬา', status: 'รอเปิดใช้', equipment: 0, icon: 'sports' },
-  { id: 'CL-13', name: 'ชมรมกีฬาทางน้ำ', category: 'กีฬา', status: 'ทั่วไป', equipment: 0, icon: 'sports' },
+  {
+    id: 'CL-01',
+    name: 'ชมรมวิชาการ',
+    category: 'วิชาการ',
+    status: 'ทั่วไป',
+    equipment: 1,
+    icon: 'academic',
+  },
+  {
+    id: 'CL-02',
+    name: 'ชมรมคอมพิวเตอร์',
+    category: 'เทคโนโลยี',
+    status: 'สมาชิก',
+    equipment: 1,
+    icon: 'technology',
+  },
+  {
+    id: 'CL-03',
+    name: 'ชมรมถ่ายภาพ',
+    category: 'สื่อและการถ่ายภาพ',
+    status: 'สมาชิก',
+    equipment: 7,
+    icon: 'camera',
+  },
+  {
+    id: 'CL-04',
+    name: 'ชมรมดนตรี',
+    category: 'ดนตรี',
+    status: 'ทั่วไป',
+    equipment: 2,
+    icon: 'academic',
+  },
+  {
+    id: 'CL-05',
+    name: 'ชมรมวรรณศิลป์',
+    category: 'ศิลปะ',
+    status: 'ทั่วไป',
+    equipment: 0,
+    icon: 'academic',
+  },
+  {
+    id: 'CL-06',
+    name: 'ชมรมพุทธศิลป์',
+    category: 'ศาสนาและวัฒนธรรม',
+    status: 'ทั่วไป',
+    equipment: 0,
+    icon: 'academic',
+  },
+  {
+    id: 'CL-07',
+    name: 'ชมรมอาสาพัฒนาและบำเพ็ญประโยชน์',
+    category: 'จิตอาสา',
+    status: 'ทั่วไป',
+    equipment: 1,
+    icon: 'academic',
+  },
+  {
+    id: inventorsClubId,
+    name: 'ชมรมนักประดิษฐ์',
+    category: 'เทคโนโลยีและนวัตกรรม',
+    status: 'ทั่วไป',
+    equipment: 2,
+    icon: null,
+  },
+  {
+    id: 'CL-09',
+    name: 'ชมรมบาสเกตบอล',
+    category: 'กีฬา',
+    status: 'ทั่วไป',
+    equipment: 0,
+    icon: 'sports',
+  },
+  {
+    id: 'CL-10',
+    name: 'ชมรมรักบี้ฟุตบอล',
+    category: 'กีฬา',
+    status: 'ทั่วไป',
+    equipment: 0,
+    icon: 'sports',
+  },
+  {
+    id: 'CL-11',
+    name: 'ชมรมหมากกระดาน',
+    category: 'กีฬา',
+    status: 'ทั่วไป',
+    equipment: 0,
+    icon: 'sports',
+  },
+  {
+    id: 'CL-12',
+    name: 'ชมรมวอลเลย์บอล',
+    category: 'กีฬา',
+    status: 'รอเปิดใช้',
+    equipment: 0,
+    icon: 'sports',
+  },
+  {
+    id: 'CL-13',
+    name: 'ชมรมกีฬาทางน้ำ',
+    category: 'กีฬา',
+    status: 'ทั่วไป',
+    equipment: 0,
+    icon: 'sports',
+  },
   { id: 'CL-14', name: 'ชมรมตะกร้อ', category: 'กีฬา', status: 'ทั่วไป', equipment: 0, icon: 'sports' },
   { id: 'CL-15', name: 'ชมรมฟุตบอล', category: 'กีฬา', status: 'ทั่วไป', equipment: 0, icon: 'sports' },
   { id: 'CL-16', name: 'ชมรมกรีฑา', category: 'กีฬา', status: 'ทั่วไป', equipment: 0, icon: 'sports' },
   { id: 'CL-17', name: 'ชมรมเปตอง', category: 'กีฬา', status: 'ทั่วไป', equipment: 0, icon: 'sports' },
   { id: 'CL-18', name: 'ชมรมเทนนิส', category: 'กีฬา', status: 'ทั่วไป', equipment: 0, icon: 'sports' },
-  { id: 'CL-19', name: 'ชมรมมวยสากลสมัครเล่น', category: 'กีฬา', status: 'ทั่วไป', equipment: 0, icon: 'sports' },
-  { id: 'CL-20', name: 'ชมรมซอฟท์บอล', category: 'กีฬา', status: 'ทั่วไป', equipment: 0, icon: 'sports' },
-  { id: 'CL-21', name: 'ชมรมเทเบิลเทนนิส', category: 'กีฬา', status: 'ทั่วไป', equipment: 0, icon: 'sports' },
-  { id: 'CL-22', name: 'ชมรมแบดมินตัน', category: 'กีฬา', status: 'ทั่วไป', equipment: 0, icon: 'sports' },
-  { id: 'CL-23', name: 'ชมรมเทควันโด', category: 'กีฬา', status: 'ทั่วไป', equipment: 0, icon: 'sports' },
-  { id: 'CL-24', name: 'ชมรมฟันดาบ', category: 'กีฬา', status: 'รอเปิดใช้', equipment: 0, icon: 'sports' },
+  {
+    id: 'CL-19',
+    name: 'ชมรมมวยสากลสมัครเล่น',
+    category: 'กีฬา',
+    status: 'ทั่วไป',
+    equipment: 0,
+    icon: 'sports',
+  },
+  {
+    id: 'CL-20',
+    name: 'ชมรมซอฟท์บอล',
+    category: 'กีฬา',
+    status: 'ทั่วไป',
+    equipment: 0,
+    icon: 'sports',
+  },
+  {
+    id: 'CL-21',
+    name: 'ชมรมเทเบิลเทนนิส',
+    category: 'กีฬา',
+    status: 'ทั่วไป',
+    equipment: 0,
+    icon: 'sports',
+  },
+  {
+    id: 'CL-22',
+    name: 'ชมรมแบดมินตัน',
+    category: 'กีฬา',
+    status: 'ทั่วไป',
+    equipment: 0,
+    icon: 'sports',
+  },
+  {
+    id: 'CL-23',
+    name: 'ชมรมเทควันโด',
+    category: 'กีฬา',
+    status: 'ทั่วไป',
+    equipment: 0,
+    icon: 'sports',
+  },
+  {
+    id: 'CL-24',
+    name: 'ชมรมฟันดาบ',
+    category: 'กีฬา',
+    status: 'รอเปิดใช้',
+    equipment: 0,
+    icon: 'sports',
+  },
 ]
 
 const membershipKey = 'eqmate-member-club-applications'
@@ -73,7 +206,7 @@ export function membershipStatus(club: Club) {
 }
 
 export function isClubMember(clubName: string) {
-  return clubs.some(club => club.name === clubName && membershipStatus(club) === 'สมาชิก')
+  return clubs.some((club) => club.name === clubName && membershipStatus(club) === 'สมาชิก')
 }
 
 export function decideMembership(clubId: string, decision: 'approved' | 'rejected') {
@@ -83,18 +216,29 @@ export function decideMembership(clubId: string, decision: 'approved' | 'rejecte
 }
 
 export function activationRequests() {
-  return Object.keys(sessionStorage).filter(key => key.startsWith('eqmate-club-activation:')).flatMap(key => {
-    try {
-      const entry = JSON.parse(sessionStorage.getItem(key) ?? 'null')
-      if (typeof entry?.name !== 'string' || key !== 'eqmate-club-activation:' + entry.name) return []
-      return [{ key, name: String(entry.name), description: String(entry.description), approved: entry.status === 'approved' }]
-    } catch {
-      return []
-    }
-  })
+  return Object.keys(sessionStorage)
+    .filter((key) => key.startsWith('eqmate-club-activation:'))
+    .flatMap((key) => {
+      try {
+        const entry = JSON.parse(sessionStorage.getItem(key) ?? 'null')
+        if (typeof entry?.name !== 'string' || key !== 'eqmate-club-activation:' + entry.name)
+          return []
+        return [
+          {
+            key,
+            name: String(entry.name),
+            description: String(entry.description),
+            approved: entry.status === 'approved',
+          },
+        ]
+      } catch {
+        return []
+      }
+    })
 }
 
 export function approveActivation(key: string) {
   const entry = JSON.parse(sessionStorage.getItem(key) ?? 'null')
-  if (entry?.status === 'pending') sessionStorage.setItem(key, JSON.stringify({ ...entry, status: 'approved' }))
+  if (entry?.status === 'pending')
+    sessionStorage.setItem(key, JSON.stringify({ ...entry, status: 'approved' }))
 }

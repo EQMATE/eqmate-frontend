@@ -13,12 +13,31 @@ function roleOptions(): RoleOption[] {
   const adminClub = clubOptions('GROUP_ADMIN')[0]
   return [
     { role: 'MEMBER', club: '', title: 'สมาชิก · ทุกชมรม', sub: `ยืมอุปกรณ์ได้ทั้ง ${memberClubs} ชมรม` },
-    ...(staffClub ? [{ role: 'STAFF' as const, club: staffClub, title: `Staff · ${staffClub}`, sub: 'ตรวจและอนุมัติคำขอยืม' }] : []),
-    ...(adminClub ? [{ role: 'GROUP_ADMIN' as const, club: adminClub, title: `แอดมิน · ${adminClub}`, sub: 'จัดการสมาชิกและอุปกรณ์' }] : []),
+    ...(staffClub
+      ? [
+          {
+            role: 'STAFF' as const,
+            club: staffClub,
+            title: `Staff · ${staffClub}`,
+            sub: 'ตรวจและอนุมัติคำขอยืม',
+          },
+        ]
+      : []),
+    ...(adminClub
+      ? [
+          {
+            role: 'GROUP_ADMIN' as const,
+            club: adminClub,
+            title: `แอดมิน · ${adminClub}`,
+            sub: 'จัดการสมาชิกและอุปกรณ์',
+          },
+        ]
+      : []),
   ]
 }
 
-const segment = 'tap flex h-12 min-w-0 items-center justify-center gap-1.5 rounded-full px-2.5 text-sm font-semibold whitespace-nowrap'
+const segment =
+  'tap flex h-12 min-w-0 items-center justify-center gap-1.5 rounded-full px-2.5 text-sm font-semibold whitespace-nowrap'
 
 /**
  * "สมาชิก ▾ | ขอเข้าร่วมชมรม" toggle of the member home (R3Main). The member half opens the role
@@ -61,7 +80,11 @@ export default function RoleSwitcher({ className = 'mx-4 mt-2.5' }: { className?
         trigger.current?.focus()
       }}
     >
-      <div role="group" aria-label="สลับบทบาท" className="grid grid-cols-2 gap-1 rounded-full bg-frost-soft p-1">
+      <div
+        role="group"
+        aria-label="สลับบทบาท"
+        className="grid grid-cols-2 gap-1 rounded-full bg-frost-soft p-1"
+      >
         <button
           ref={trigger}
           type="button"
@@ -74,7 +97,14 @@ export default function RoleSwitcher({ className = 'mx-4 mt-2.5' }: { className?
         >
           <Users aria-hidden className="size-[17px] shrink-0" strokeWidth={2.2} />
           <span className="truncate">สมาชิก</span>
-          <ChevronDown aria-hidden className={cn('size-[15px] shrink-0 transition-transform motion-reduce:transition-none', open && 'rotate-180')} strokeWidth={2.2} />
+          <ChevronDown
+            aria-hidden
+            className={cn(
+              'size-[15px] shrink-0 transition-transform motion-reduce:transition-none',
+              open && 'rotate-180',
+            )}
+            strokeWidth={2.2}
+          />
         </button>
         <Link to="/member/guest" className={cn(segment, 'text-ink')}>
           <UserPlus aria-hidden className="size-[17px] shrink-0" strokeWidth={2.2} />
@@ -98,13 +128,24 @@ export default function RoleSwitcher({ className = 'mx-4 mt-2.5' }: { className?
                 role="menuitemradio"
                 aria-checked={current}
                 onClick={() => pick(option)}
-                className={cn('tap flex min-h-[60px] w-full items-center gap-2.5 rounded-tile px-3.5 py-2 text-left', current && 'bg-sunken')}
+                className={cn(
+                  'tap flex min-h-[60px] w-full items-center gap-2.5 rounded-tile px-3.5 py-2 text-left',
+                  current && 'bg-sunken',
+                )}
               >
                 <span className="min-w-0 flex-1">
-                  <span className="block text-[15px] leading-[21px] font-semibold">{option.title}</span>
+                  <span className="block text-[15px] leading-[21px] font-semibold">
+                    {option.title}
+                  </span>
                   <span className="block text-xs leading-[17px] text-ink-muted">{option.sub}</span>
                 </span>
-                {current && <Check aria-hidden className="size-[18px] shrink-0 text-accent" strokeWidth={2.4} />}
+                {current && (
+                  <Check
+                    aria-hidden
+                    className="size-[18px] shrink-0 text-accent"
+                    strokeWidth={2.4}
+                  />
+                )}
               </button>
             )
           })}

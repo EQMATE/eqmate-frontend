@@ -24,7 +24,8 @@ export default function CreateClubIntroPage() {
           <div className="flex items-start gap-3">
             <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" aria-hidden="true" />
             <p className="text-sm leading-6 text-amber-900">
-              คุณยังไม่ได้รับสิทธิ์ผู้ดูแลชมรม (Group Admin) สิทธิ์การบริหารชมรมและอุปกรณ์จะเปิดใช้งานหลังจากเจ้าหน้าที่ (SA) อนุมัติคำขอแล้วเท่านั้น
+              คุณยังไม่ได้รับสิทธิ์ผู้ดูแลชมรม (Group Admin) สิทธิ์การบริหารชมรมและอุปกรณ์จะเปิดใช้งานหลังจากเจ้าหน้าที่
+              (SA) อนุมัติคำขอแล้วเท่านั้น
             </p>
           </div>
         </section>
@@ -48,7 +49,9 @@ export default function CreateClubIntroPage() {
               ['03', 'ตรวจสอบและส่งคำขอ', 'SA จะตรวจสอบข้อมูลและเอกสารประกอบ'],
             ].map(([number, title, description]) => (
               <li key={number} className="flex gap-3">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-indigo-50 text-sm font-bold text-[#4F46E5]">{number}</span>
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-indigo-50 text-sm font-bold text-[#4F46E5]">
+                  {number}
+                </span>
                 <div>
                   <p className="font-semibold text-slate-800">{title}</p>
                   <p className="mt-0.5 text-xs leading-5 text-slate-500">{description}</p>

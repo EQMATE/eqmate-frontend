@@ -27,7 +27,11 @@ function batchesOf(handover: Pick<Handover, 'returns'>): ReturnBatch[] {
 }
 
 /** Quantity of a lot line already recorded as returned / damaged / lost / used up, over every visit. */
-export function recordedFromLot(handover: Pick<Handover, 'returns'>, code: string, lotId: string): number {
+export function recordedFromLot(
+  handover: Pick<Handover, 'returns'>,
+  code: string,
+  lotId: string,
+): number {
   return sum(
     batchesOf(handover)
       .flatMap((batch) => batch.lots)
@@ -96,10 +100,18 @@ export function tallyOfLine(batches: ReturnBatch[], code: string): Tally {
 /** "ยืมไป / รับคืนแล้ว / คงเหลือ" of one line (`1:1472`, `1:1861`) and the per-condition breakdown. */
 export type LineProgress = { borrowed: number; recorded: number; outstanding: number; tally: Tally }
 
-export function lineProgress(handover: Pick<Handover, 'items' | 'returns'>, item: HandoverItem): LineProgress {
+export function lineProgress(
+  handover: Pick<Handover, 'items' | 'returns'>,
+  item: HandoverItem,
+): LineProgress {
   const tally = tallyOfLine(batchesOf(handover), item.code)
   const recorded = sum(Object.values(tally))
-  return { borrowed: item.approvedQuantity, recorded, outstanding: item.approvedQuantity - recorded, tally }
+  return {
+    borrowed: item.approvedQuantity,
+    recorded,
+    outstanding: item.approvedQuantity - recorded,
+    tally,
+  }
 }
 
 /** Late = returned after the borrower's expected return date (label only, E-Q4). */

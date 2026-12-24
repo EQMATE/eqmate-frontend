@@ -14,7 +14,9 @@ export default function ReturnQueueCard({ item }: { item: ReturnToday }) {
       )}
     >
       <Avatar name={item.borrowerName} />
-      <p className="mt-[3px] ml-4 min-w-0 flex-1 truncate text-body-strong text-text-primary">{item.borrowerName}</p>
+      <p className="mt-[3px] ml-4 min-w-0 flex-1 truncate text-body-strong text-text-primary">
+        {item.borrowerName}
+      </p>
       <span className="mt-[3px] flex w-[75px] shrink-0 flex-col items-center">
         <span className="text-body-strong text-brand-blue">{item.time} น.</span>
         <span className="mt-2.5 text-meta text-text-primary">จัดการ</span>

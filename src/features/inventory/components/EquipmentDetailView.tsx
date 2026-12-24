@@ -19,7 +19,13 @@ const FROM_DETAIL = { fromDetail: true }
  * Pool detail (`1:5243`) and trackable detail (the screen behind `1:5523`): back header,
  * equipment ticket, lots or asset IDs, actions and the delete dialog (`1:5669`).
  */
-export default function EquipmentDetailView({ id, trackingType }: { id: string; trackingType: TrackingType }) {
+export default function EquipmentDetailView({
+  id,
+  trackingType,
+}: {
+  id: string
+  trackingType: TrackingType
+}) {
   const navigate = useNavigate()
   const detail = useEquipmentDetail(id, trackingType)
 
@@ -99,7 +105,12 @@ function DetailContent({ item }: { item: EquipmentDetail }) {
           action={{ label: '+ เพิ่มชิ้น', to: `/staff/stock/new?item=${item.id}` }}
         >
           {item.units.map((unit) => (
-            <AssetStub key={unit.id} unit={unit} state={FROM_DETAIL} to={`${editPath}?unit=${encodeURIComponent(unit.id)}`} />
+            <AssetStub
+              key={unit.id}
+              unit={unit}
+              state={FROM_DETAIL}
+              to={`${editPath}?unit=${encodeURIComponent(unit.id)}`}
+            />
           ))}
         </StubSection>
       )}
@@ -148,7 +159,12 @@ function DetailContent({ item }: { item: EquipmentDetail }) {
   )
 }
 
-type StubSectionProps = { id: string; title: string; action: { label: string; to: string }; children: ReactNode }
+type StubSectionProps = {
+  id: string
+  title: string
+  action: { label: string; to: string }
+  children: ReactNode
+}
 
 /** "Lot ในคลัง (n)" / "Asset ID (n)" heading with its add link and the stub list (`1:5600`). */
 function StubSection({ id, title, action, children }: StubSectionProps) {

@@ -17,14 +17,24 @@ type HandoverScreenProps = {
 }
 
 /** Shared frame of the single-handover screens: back header + loading / error / not-found states. */
-export default function HandoverScreen({ id, title, subtitle, fallback = HANDOVER_LIST, children }: HandoverScreenProps) {
+export default function HandoverScreen({
+  id,
+  title,
+  subtitle,
+  fallback = HANDOVER_LIST,
+  children,
+}: HandoverScreenProps) {
   const navigate = useNavigate()
   const query = useHandover(id)
   const handover = query.data
 
   return (
     <>
-      <BackHeader title={title} fallback={fallback} subtitle={handover ? subtitle(handover) : undefined} />
+      <BackHeader
+        title={title}
+        fallback={fallback}
+        subtitle={handover ? subtitle(handover) : undefined}
+      />
       <main className="page-box flex flex-col gap-3.5 pt-4 pb-6">
         {query.isPending ? (
           <LoadingState count={3} itemClassName="h-[140px] w-full" className="gap-3.5" />
@@ -44,9 +54,22 @@ export default function HandoverScreen({ id, title, subtitle, fallback = HANDOVE
 }
 
 /** Shown when a screen does not apply to the record's current status. */
-export function StatusNotice({ message, action, to }: { message: string; action: string; to: string }) {
+export function StatusNotice({
+  message,
+  action,
+  to,
+}: {
+  message: string
+  action: string
+  to: string
+}) {
   return (
-    <div className={cardClass('glass', 'flex w-full flex-col items-center gap-3 px-5 py-6 text-center')}>
+    <div
+      className={cardClass(
+        'glass',
+        'flex w-full flex-col items-center gap-3 px-5 py-6 text-center',
+      )}
+    >
       <p role="status" className="text-body text-text-muted">
         {message}
       </p>

@@ -1,5 +1,3 @@
 export default function BorrowerProfilePage() {
-  return (
-    <div>BorrowerProfilePage</div>
-  )
+  return <div>BorrowerProfilePage</div>
 }

@@ -60,8 +60,12 @@ export default function ReturnPointPhotos({ photos, onChange, onRemove }: Return
         tabIndex={-1}
         className="sr-only"
         onChange={(event) => {
-          const files = Array.from(event.target.files ?? []).slice(0, MAX_RETURN_POINT_PHOTOS - photos.length)
-          if (files.length > 0) onChange([...photos, ...files.map((file) => URL.createObjectURL(file))])
+          const files = Array.from(event.target.files ?? []).slice(
+            0,
+            MAX_RETURN_POINT_PHOTOS - photos.length,
+          )
+          if (files.length > 0)
+            onChange([...photos, ...files.map((file) => URL.createObjectURL(file))])
           // Allow picking the same file again after removing it.
           event.target.value = ''
         }}

@@ -42,7 +42,9 @@ export function TrackableCheckCard({ item, verifiedIds, onToggle }: TrackableChe
               </span>
               <span className="flex min-w-0 flex-col gap-0.5">
                 <span className="text-caption text-text-card-title">{unit.id}</span>
-                <span className="truncate text-micro font-normal text-text-muted">{unit.condition}</span>
+                <span className="truncate text-micro font-normal text-text-muted">
+                  {unit.condition}
+                </span>
               </span>
             </span>
             <Badge tone={verified ? 'success' : 'neutral'}>{verified ? 'ยืนยันแล้ว' : 'รอตรวจ'}</Badge>
@@ -91,7 +93,10 @@ export function PoolLotCard({ item, quantities, onChange }: PoolLotCardProps) {
             <QuantityStepper
               value={quantities[lot.id] ?? 0}
               // "+" stops once the lots already add up to the approved quantity.
-              max={Math.min(remaining, (quantities[lot.id] ?? 0) + Math.max(0, item.approvedQuantity - total))}
+              max={Math.min(
+                remaining,
+                (quantities[lot.id] ?? 0) + Math.max(0, item.approvedQuantity - total),
+              )}
               onChange={(value) => onChange(lot.id, value)}
               label={`จำนวนจาก ${lot.name}`}
             />
@@ -102,12 +107,15 @@ export function PoolLotCard({ item, quantities, onChange }: PoolLotCardProps) {
         aria-live="polite"
         className={cn(
           'flex w-full items-center gap-1.5 rounded-[8px] px-2.5 py-2 text-meta font-medium',
-          matched ? 'bg-status-success-tint text-status-success-deep' : 'bg-status-warning-tint text-status-warning-deep',
+          matched
+            ? 'bg-status-success-tint text-status-success-deep'
+            : 'bg-status-warning-tint text-status-warning-deep',
         )}
       >
         <Icon name={matched ? 'check' : 'alertThin'} className="size-3.5" />
         <span className="min-w-0 flex-1">
-          จำนวนจาก lot รวม {total} {matched ? '=' : '≠'} จำนวนที่อนุมัติ{matched ? '' : ` (${item.approvedQuantity})`}
+          จำนวนจาก lot รวม {total} {matched ? '=' : '≠'} จำนวนที่อนุมัติ
+          {matched ? '' : ` (${item.approvedQuantity})`}
         </span>
       </p>
     </section>

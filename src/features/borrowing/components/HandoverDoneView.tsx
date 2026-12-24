@@ -39,7 +39,11 @@ function DoneContent({ handover }: { handover: Handover }) {
 
   const total = totalQuantity(handover.items)
   const signers = [
-    { name: handover.staffName, detail: `ผู้ส่งมอบ · Staff ${handover.ownerClubName}`, tone: 'brand' as const },
+    {
+      name: handover.staffName,
+      detail: `ผู้ส่งมอบ · Staff ${handover.ownerClubName}`,
+      tone: 'brand' as const,
+    },
     { name: borrower.name, detail: 'ผู้รับ · ยืนยันผ่าน CMU Account', tone: 'success' as const },
   ]
   const rows = [
@@ -51,7 +55,10 @@ function DoneContent({ handover }: { handover: Handover }) {
 
   return (
     <>
-      <section aria-label="สรุป" className={cardClass('frosted', 'flex w-full flex-col items-center gap-2 p-4 text-center')}>
+      <section
+        aria-label="สรุป"
+        className={cardClass('frosted', 'flex w-full flex-col items-center gap-2 p-4 text-center')}
+      >
         <p className="flex items-center gap-1.5">
           <Badge tone="neutral">Approved</Badge>
           <Icon name="arrowRight" className="size-3.5 text-text-muted" />
@@ -65,7 +72,10 @@ function DoneContent({ handover }: { handover: Handover }) {
       </section>
 
       <h2 className={sectionTitle}>หลักฐานผู้ส่งมอบและเวลา</h2>
-      <section aria-label="หลักฐาน" className={cardClass('frosted', 'flex w-full flex-col gap-2.5 p-3.5')}>
+      <section
+        aria-label="หลักฐาน"
+        className={cardClass('frosted', 'flex w-full flex-col gap-2.5 p-3.5')}
+      >
         {signers.map((signer) => (
           <div key={signer.detail} className="flex items-center justify-between gap-2">
             <div className="flex min-w-0 items-center gap-2.5">
@@ -102,7 +112,11 @@ function DoneContent({ handover }: { handover: Handover }) {
         <Timeline
           label="ประวัติการดำเนินการ"
           entries={[
-            { title: 'ยื่นคำขอ', detail: `${handover.submittedLabel} · ${borrower.name}`, tone: 'done' },
+            {
+              title: 'ยื่นคำขอ',
+              detail: `${handover.submittedLabel} · ${borrower.name}`,
+              tone: 'done',
+            },
             {
               title: `${approval} (${total}/${handover.requestedTotal})`,
               detail: `${handover.approvedLabel} · ${handover.approvedByName}`,

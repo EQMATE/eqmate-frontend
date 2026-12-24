@@ -26,7 +26,11 @@ export default function LandingPage() {
         <ModeToggle mode="borrow" />
 
         {dashboard.isPending ? (
-          <LoadingState count={3} itemClassName="h-[96px] w-full" className="w-full max-w-content-w" />
+          <LoadingState
+            count={3}
+            itemClassName="h-[96px] w-full"
+            className="w-full max-w-content-w"
+          />
         ) : dashboard.isError ? (
           <ErrorState onRetry={() => dashboard.refetch()} className="max-w-content-w" />
         ) : (
@@ -49,14 +53,28 @@ export default function LandingPage() {
                 aria-hidden="true"
                 className="absolute -inset-x-[50px] top-[37px] -bottom-6 -z-10 rounded-lg bg-surface-panel"
               />
-              <h2 className="w-full max-w-content-w text-caption leading-[15px] font-bold text-text-label">Overview ของวันนี้</h2>
+              <h2 className="w-full max-w-content-w text-caption leading-[15px] font-bold text-text-label">
+                Overview ของวันนี้
+              </h2>
               <section
                 aria-label="ภาพรวมวันนี้"
                 className="-mx-page -my-5 flex w-[calc(100%+2*var(--spacing-page))] snap-x snap-mandatory scroll-px-page gap-2 overflow-x-auto px-page py-5 scrollbar-none"
               >
-                <OverviewStatCard value={dashboard.data.overview.inProgress} label="อยู่ระหว่างดำเนินการ" tone="warning" />
-                <OverviewStatCard value={dashboard.data.overview.pickedUp} label="มารับแล้ว" tone="success" />
-                <OverviewStatCard value={dashboard.data.overview.returned} label="คืนแล้ว" tone="neutral" />
+                <OverviewStatCard
+                  value={dashboard.data.overview.inProgress}
+                  label="อยู่ระหว่างดำเนินการ"
+                  tone="warning"
+                />
+                <OverviewStatCard
+                  value={dashboard.data.overview.pickedUp}
+                  label="มารับแล้ว"
+                  tone="success"
+                />
+                <OverviewStatCard
+                  value={dashboard.data.overview.returned}
+                  label="คืนแล้ว"
+                  tone="neutral"
+                />
               </section>
 
               <SectionHeader title="Pickup วันนี้" to="/staff/handovers" />

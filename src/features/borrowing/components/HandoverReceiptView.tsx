@@ -19,12 +19,20 @@ export default function HandoverReceiptView({ id }: { id: string }) {
           <HandoverReceipt handover={handover} />
           {/* A no-show links to its page, which offers ส่งมอบ → and ยกเลิก (E2b-Q5). */}
           {handover.status === 'waiting' && !isNoShow(handover, MOCK_NOW) && (
-            <Button variant="success" className="w-full" to={`${HANDOVER_LIST}/${handover.id}/confirm`}>
+            <Button
+              variant="success"
+              className="w-full"
+              to={`${HANDOVER_LIST}/${handover.id}/confirm`}
+            >
               ส่งมอบ →
             </Button>
           )}
           {isNoShow(handover, MOCK_NOW) && (
-            <Button variant="outline" className="w-full" to={`${HANDOVER_LIST}/${handover.id}/no-show`}>
+            <Button
+              variant="outline"
+              className="w-full"
+              to={`${HANDOVER_LIST}/${handover.id}/no-show`}
+            >
               ดูรายการไม่มารับ
             </Button>
           )}

@@ -7,12 +7,7 @@ export type EquipmentCategory = 'camera' | 'audio' | 'light' | 'furniture' | 'ot
  * combined "ถูกยืม/จอง" stat card (not a sheet option).
  */
 export type AvailabilityStatus =
-  | 'available'
-  | 'reserved'
-  | 'borrowed'
-  | 'reserved-or-borrowed'
-  | 'damaged'
-  | 'out'
+  'available' | 'reserved' | 'borrowed' | 'reserved-or-borrowed' | 'damaged' | 'out'
 
 export type StockSort = 'least-available' | 'most-borrowed' | 'newest' | 'name'
 

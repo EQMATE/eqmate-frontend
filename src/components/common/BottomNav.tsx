@@ -48,7 +48,9 @@ export default function BottomNav() {
                   <span
                     className={cn(
                       'whitespace-nowrap',
-                      isActive ? 'text-nav-label-active font-semibold' : 'text-nav-label font-normal',
+                      isActive
+                        ? 'text-nav-label-active font-semibold'
+                        : 'text-nav-label font-normal',
                     )}
                   >
                     {item.label}

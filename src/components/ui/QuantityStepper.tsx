@@ -31,7 +31,19 @@ const stepClass =
 
 /** − value + control (`1:2434`): 26 px tinted circles, 15/700 value, 12 px gap. */
 export default function QuantityStepper(props: QuantityStepperProps) {
-  const { value, min = 0, max, onChange, label, editable, name, blank, onBlankChange, errorId, limitUnit } = props
+  const {
+    value,
+    min = 0,
+    max,
+    onChange,
+    label,
+    editable,
+    name,
+    blank,
+    onBlankChange,
+    errorId,
+    limitUnit,
+  } = props
   // Text while the field is being typed; null → show the value.
   const [typed, setTyped] = useState<string | null>(null)
   // A typed value below the minimum was raised to it (checked on blur so multi-digit typing works).
@@ -102,7 +114,10 @@ export default function QuantityStepper(props: QuantityStepperProps) {
           className="-mx-1 scale-[0.9375] bg-transparent text-center text-[16px] font-bold text-text-card-title focus-visible:outline-2 focus-visible:outline-brand-primary"
         />
       ) : (
-        <output aria-live="polite" className="min-w-[9px] text-center text-stepper text-text-card-title">
+        <output
+          aria-live="polite"
+          className="min-w-[9px] text-center text-stepper text-text-card-title"
+        >
           {value}
         </output>
       )}

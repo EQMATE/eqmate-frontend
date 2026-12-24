@@ -51,7 +51,10 @@ export function PolicyCard({ request }: { request: BorrowRequest }) {
       </p>
       <ul className="flex flex-col gap-2.5">
         {policy.rules.map((rule) => (
-          <li key={rule.label} className="flex items-center justify-between gap-3 text-meta leading-[14px]">
+          <li
+            key={rule.label}
+            className="flex items-center justify-between gap-3 text-meta leading-[14px]"
+          >
             <span className="flex min-w-0 items-center gap-1.5 font-medium text-text-card-title">
               <Icon name="checkBold" className="size-3.5 text-status-success-deep" />
               <span className="truncate">{rule.label}</span>
@@ -67,7 +70,9 @@ export function PolicyCard({ request }: { request: BorrowRequest }) {
             <Avatar name={policy.endorser.name} size="xs" tone="success" />
             <div className="flex min-w-0 flex-col gap-0.5">
               <p className="truncate text-caption text-text-card-title">{policy.endorser.name}</p>
-              <p className="truncate text-micro font-normal text-text-muted">{policy.endorser.roleLabel}</p>
+              <p className="truncate text-micro font-normal text-text-muted">
+                {policy.endorser.roleLabel}
+              </p>
             </div>
           </div>
           <Badge tone="success">{policy.endorser.statusLabel}</Badge>

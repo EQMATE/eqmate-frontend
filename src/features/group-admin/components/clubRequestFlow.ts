@@ -19,7 +19,15 @@ export const initialForm: ClubRequestForm = {
   clubNameEnglish: 'Entaneer Photo Club',
   description: 'ส่งเสริมการเรียนรู้และการสร้างสรรค์ภาพถ่าย ผ่านการฝึกปฏิบัติ เวิร์กช็อป และกิจกรรมร่วมกัน',
   category: 'ได้ตึก',
-  documents: [{ id: 'doc-1', name: 'คำสั่งแต่งตั้งกรรมการชมรม.pdf', mimeType: 'application/pdf', size: 1800000, verified: true }],
+  documents: [
+    {
+      id: 'doc-1',
+      name: 'คำสั่งแต่งตั้งกรรมการชมรม.pdf',
+      mimeType: 'application/pdf',
+      size: 1800000,
+      verified: true,
+    },
+  ],
   policy: initialPolicy,
   reviewerNote: '',
   status: 'pending',

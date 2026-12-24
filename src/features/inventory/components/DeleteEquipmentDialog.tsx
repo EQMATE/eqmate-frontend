@@ -57,7 +57,10 @@ function DeleteForm({ titleId, item, onCancel }: DeleteFormProps) {
         {item.name} · {item.code}
       </p>
 
-      <ul aria-label="เงื่อนไขการลบ" className="flex w-full flex-col gap-2 rounded-md bg-surface-field p-3">
+      <ul
+        aria-label="เงื่อนไขการลบ"
+        className="flex w-full flex-col gap-2 rounded-md bg-surface-field p-3"
+      >
         {checks.map((check) => (
           <li
             key={check.label}
@@ -113,7 +116,9 @@ function DeleteForm({ titleId, item, onCancel }: DeleteFormProps) {
             {deletion.error.message}
           </p>
         )}
-        {!online && <p className="text-meta text-status-danger-text">ออฟไลน์อยู่ — ต้องเชื่อมต่ออินเทอร์เน็ตเพื่อลบ</p>}
+        {!online && (
+          <p className="text-meta text-status-danger-text">ออฟไลน์อยู่ — ต้องเชื่อมต่ออินเทอร์เน็ตเพื่อลบ</p>
+        )}
 
         <div className="flex w-full gap-2.5">
           <Button variant="outline" className="flex-1" onClick={onCancel}>

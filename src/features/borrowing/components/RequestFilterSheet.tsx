@@ -26,7 +26,11 @@ type RequestFilterSheetProps = {
 }
 
 /** "ค้นหาและตัวกรอง" sheet (`1:2752`). Changes apply on แสดง; ยกเลิก / backdrop discard them. */
-export default function RequestFilterSheet({ open, onClose, ...formProps }: RequestFilterSheetProps) {
+export default function RequestFilterSheet({
+  open,
+  onClose,
+  ...formProps
+}: RequestFilterSheetProps) {
   const titleId = useId()
   return (
     <BottomSheet open={open} onClose={onClose} labelledBy={titleId}>
@@ -35,7 +39,10 @@ export default function RequestFilterSheet({ open, onClose, ...formProps }: Requ
   )
 }
 
-type FilterFormProps = Omit<RequestFilterSheetProps, 'open' | 'onClose'> & { titleId: string; onCancel: () => void }
+type FilterFormProps = Omit<RequestFilterSheetProps, 'open' | 'onClose'> & {
+  titleId: string
+  onCancel: () => void
+}
 
 /** Mounted only while the sheet is open, so the draft restarts from the applied filters each time. */
 function FilterForm({ titleId, tab, value, clubs, onCancel, onApply }: FilterFormProps) {
@@ -123,8 +130,20 @@ function FilterForm({ titleId, tab, value, clubs, onCancel, onApply }: FilterFor
 
       <FilterGroup label="ช่วงวันที่ยืม" role="none">
         <div className="flex w-full gap-2.5">
-          <DateBox label="ตั้งแต่วันที่" value={draft.from} example="10/3/2569" onChange={(from) => set({ from })} invalid={showError && Boolean(rangeError)} />
-          <DateBox label="ถึงวันที่" value={draft.to} example="17/3/2569" onChange={(to) => set({ to })} invalid={showError && Boolean(rangeError)} />
+          <DateBox
+            label="ตั้งแต่วันที่"
+            value={draft.from}
+            example="10/3/2569"
+            onChange={(from) => set({ from })}
+            invalid={showError && Boolean(rangeError)}
+          />
+          <DateBox
+            label="ถึงวันที่"
+            value={draft.to}
+            example="17/3/2569"
+            onChange={(to) => set({ to })}
+            invalid={showError && Boolean(rangeError)}
+          />
         </div>
       </FilterGroup>
       {showError && rangeError && (
@@ -150,7 +169,10 @@ function FilterForm({ titleId, tab, value, clubs, onCancel, onApply }: FilterFor
             </option>
           ))}
         </select>
-        <Icon name="chevronDown" className="pointer-events-none absolute top-[11px] right-3 size-4 text-text-muted" />
+        <Icon
+          name="chevronDown"
+          className="pointer-events-none absolute top-[11px] right-3 size-4 text-text-muted"
+        />
       </div>
 
       <FilterGroup label="เรียงตาม">
@@ -176,14 +198,26 @@ function FilterForm({ titleId, tab, value, clubs, onCancel, onApply }: FilterFor
   )
 }
 
-function FilterGroup({ label, children, role = 'group' }: { label: string; children: ReactNode; role?: 'group' | 'none' }) {
+function FilterGroup({
+  label,
+  children,
+  role = 'group',
+}: {
+  label: string
+  children: ReactNode
+  role?: 'group' | 'none'
+}) {
   const id = useId()
   return (
     <>
       <p id={id} className="w-full text-caption font-bold text-text-label">
         {label}
       </p>
-      <div role={role} aria-labelledby={role === 'group' ? id : undefined} className="flex w-full flex-wrap gap-2">
+      <div
+        role={role}
+        aria-labelledby={role === 'group' ? id : undefined}
+        className="flex w-full flex-wrap gap-2"
+      >
         {children}
       </div>
     </>
@@ -209,7 +243,10 @@ function DateBox({ label, value, example, invalid, onChange }: DateBoxProps) {
         invalid ? 'border-status-danger-text' : 'border-border-chip',
       )}
     >
-      <span aria-hidden="true" className="flex h-full items-center justify-between gap-2 px-3 text-caption font-medium">
+      <span
+        aria-hidden="true"
+        className="flex h-full items-center justify-between gap-2 px-3 text-caption font-medium"
+      >
         <span className={cn('truncate', value ? 'text-text-card-title' : 'text-text-placeholder')}>
           {value ? formatNumericDate(value) : `เช่น ${example}`}
         </span>

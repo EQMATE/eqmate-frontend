@@ -19,7 +19,10 @@ export type CalendarHandover = {
   pickupTime: string
   items: Array<{ code: string; name: string; approvedQuantity: number }>
   /** Recorded return visits of a loan. */
-  returns?: Array<{ units: unknown[]; lots: Array<{ quantities: Partial<Record<string, number>> }> }>
+  returns?: Array<{
+    units: unknown[]
+    lots: Array<{ quantities: Partial<Record<string, number>> }>
+  }>
 }
 
 export type CalendarEventKind = 'pickup' | 'return' | 'overdue' | 'busy'
@@ -107,7 +110,10 @@ function quantity(handover: CalendarHandover): number {
   return total - recorded.reduce((sum, value) => sum + value, 0)
 }
 
-export function buildCalendarEvents(handovers: CalendarHandover[], now: string = MOCK_NOW): CalendarEvent[] {
+export function buildCalendarEvents(
+  handovers: CalendarHandover[],
+  now: string = MOCK_NOW,
+): CalendarEvent[] {
   const events: CalendarEvent[] = [BUSY_EVENT]
   for (const handover of handovers) {
     const itemCodes = handover.items.map((item) => item.code)
@@ -157,10 +163,15 @@ export function buildCalendarEvents(handovers: CalendarHandover[], now: string =
       itemCodes,
       // Round E3: a handed-over loan (active or closed) opens its return detail; a waiting one has
       // nothing to return yet, so its card stays non-interactive.
-      ...(handover.status === 'completed' || handover.status === 'returned' ? { to: `/staff/returns/${handover.id}` } : {}),
+      ...(handover.status === 'completed' || handover.status === 'returned'
+        ? { to: `/staff/returns/${handover.id}` }
+        : {}),
     })
   }
-  return events.sort((a, b) => a.date.localeCompare(b.date) || a.startMinutes - b.startMinutes || a.id.localeCompare(b.id))
+  return events.sort(
+    (a, b) =>
+      a.date.localeCompare(b.date) || a.startMinutes - b.startMinutes || a.id.localeCompare(b.id),
+  )
 }
 
 /** Events of one inventory item (matched through the mapping table). */
@@ -196,7 +207,10 @@ export type PositionedEvent = {
 
 /** Keeps an event inside 08:00–18:00 by moving its start. */
 export function clampStart(event: Pick<CalendarEvent, 'startMinutes' | 'durationMinutes'>): number {
-  return Math.min(Math.max(event.startMinutes, DAY_START_MINUTES), DAY_END_MINUTES - event.durationMinutes)
+  return Math.min(
+    Math.max(event.startMinutes, DAY_START_MINUTES),
+    DAY_END_MINUTES - event.durationMinutes,
+  )
 }
 
 /** Places one day's events: clamped to the grid, overlapping events share the width equally. */
@@ -237,7 +251,8 @@ export function layoutDay(events: CalendarEvent[]): PositionedEvent[] {
 
 /** px of the red "now" line, or null outside the grid or when `date` is not mock today. */
 export function nowLineTop(date: string, nowMinutes: number): number | null {
-  if (date !== MOCK_TODAY || nowMinutes < DAY_START_MINUTES || nowMinutes > DAY_END_MINUTES) return null
+  if (date !== MOCK_TODAY || nowMinutes < DAY_START_MINUTES || nowMinutes > DAY_END_MINUTES)
+    return null
   return ((nowMinutes - DAY_START_MINUTES) / 60) * HOUR_PX
 }
 

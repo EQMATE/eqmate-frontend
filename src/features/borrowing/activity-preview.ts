@@ -1,4 +1,9 @@
-import { approvedQuantity, pickupSummary, type TrackedActivity, type TrackedRequest } from './tracking'
+import {
+  approvedQuantity,
+  pickupSummary,
+  type TrackedActivity,
+  type TrackedRequest,
+} from './tracking'
 
 export const activityTabs = [
   { key: 'approved', label: 'อนุมัติแล้ว' },
@@ -6,11 +11,17 @@ export const activityTabs = [
   { key: 'rejected', label: 'ถูกปฏิเสธ' },
 ] as const
 
-export type ActivityTab = typeof activityTabs[number]['key']
+export type ActivityTab = (typeof activityTabs)[number]['key']
 
 const approvedStatuses = new Set<TrackedRequest['status']>([
-  'อนุมัติบางส่วน', 'รอรับอุปกรณ์', 'กำลังยืม', 'เกินกำหนด', 'คืนบางส่วน',
-  'รอตรวจสอบการยกเลิก', 'รอพิจารณาการแก้ไข', 'รอตรวจสอบปัญหา',
+  'อนุมัติบางส่วน',
+  'รอรับอุปกรณ์',
+  'กำลังยืม',
+  'เกินกำหนด',
+  'คืนบางส่วน',
+  'รอตรวจสอบการยกเลิก',
+  'รอพิจารณาการแก้ไข',
+  'รอตรวจสอบปัญหา',
 ])
 
 export function matchesTab(request: TrackedRequest, tab: ActivityTab) {
@@ -46,8 +57,10 @@ export function getActivityPreview(activity: TrackedActivity, tab: ActivityTab) 
     const { received, reserved, released } = pickupSummary(request)
     badge = reserved ? 'รับบางส่วน' : 'กำลังยืม'
     summary = `อนุมัติแล้ว ${count}`
-    detail = reserved ? `${request.id} · รับ ${received} ชิ้น · ${reserved} รอตรวจ`
-      : released ? `${request.id} · รับ ${received} ชิ้น · คืนยอดสำรอง ${released} ชิ้น`
+    detail = reserved
+      ? `${request.id} · รับ ${received} ชิ้น · ${reserved} รอตรวจ`
+      : released
+        ? `${request.id} · รับ ${received} ชิ้น · คืนยอดสำรอง ${released} ชิ้น`
         : `${request.id} · รับอุปกรณ์แล้ว ${received} ชิ้น`
   } else if (request.status === 'อนุมัติบางส่วน') {
     const requested = request.items.reduce((total, item) => total + item.quantity, 0)

@@ -19,7 +19,8 @@ export type RequestTab = Exclude<RequestBucket, 'handover'>
  * A closed loan is `returned` (คืนแล้ว: everything back ปกติ or ชำรุด; `returned-late` when late, เกินกำหนด) or
  * `completed` (เสร็จสิ้น: any quantity สูญหาย or หมด; lateness is kept in `late`).
  */
-export type HistoryStatus = 'rejected' | 'cancelled' | 'no-show' | 'returned' | 'returned-late' | 'completed'
+export type HistoryStatus =
+  'rejected' | 'cancelled' | 'no-show' | 'returned' | 'returned-late' | 'completed'
 
 /** One record of the request list: a request without a handover, or a handover (with its request, if any). */
 export type RequestListItem = {
@@ -107,7 +108,8 @@ function fromRequest(request: BorrowRequest): RequestListItem {
     items: request.items.map((item) => ({ name: item.name, quantity: item.requestedQuantity })),
     totalQuantity: request.items.reduce((sum, item) => sum + item.requestedQuantity, 0),
     ...(history && {
-      historyStatus: request.status === 'rejected' ? 'rejected' : cancelStatus(request.cancelReason),
+      historyStatus:
+        request.status === 'rejected' ? 'rejected' : cancelStatus(request.cancelReason),
       historyDate: request.decidedAt ?? request.submittedAt,
     }),
     ...(request.status === 'rejected' && { reason: rejectReasonText(request) }),
@@ -123,7 +125,10 @@ function fromHandover(handover: Handover, request: BorrowRequest | undefined): R
   const late = closed && !!returnedDate && returnedDate > handover.returnDate
   const borrowedTotal = handover.items.reduce((sum, item) => sum + item.approvedQuantity, 0)
   // An active loan shows what is still out (a partial return keeps it in กำลังยืม with the remainder).
-  const open = handover.status === 'completed' && (handover.returns?.length ?? 0) > 0 ? outstandingOf(handover) : null
+  const open =
+    handover.status === 'completed' && (handover.returns?.length ?? 0) > 0
+      ? outstandingOf(handover)
+      : null
   const items = open
     ? handover.items
         .map((item) => ({ name: item.name, quantity: outstandingOfLine(open, item) }))
@@ -155,7 +160,9 @@ function fromHandover(handover: Handover, request: BorrowRequest | undefined): R
     ...(open && { borrowedTotal }),
     ...(historyStatus && {
       historyStatus,
-      historyDate: cancelled ? (handover.cancelledAt ?? handover.borrowDate) : (returnedDate ?? handover.returnDate),
+      historyDate: cancelled
+        ? (handover.cancelledAt ?? handover.borrowDate)
+        : (returnedDate ?? handover.returnDate),
     }),
     ...(closed && { late }),
     request,
@@ -174,7 +181,10 @@ export function rejectReasonText(request: BorrowRequest): string | undefined {
  * Every request and handover record, exactly once. A request that has a handover (same request code)
  * is represented by the handover, which carries the later state.
  */
-export function buildRequestListItems(requests: BorrowRequest[], handovers: Handover[]): RequestListItem[] {
+export function buildRequestListItems(
+  requests: BorrowRequest[],
+  handovers: Handover[],
+): RequestListItem[] {
   const byCode = new Map(requests.map((request) => [request.code, request]))
   const withHandover = new Set(handovers.map((handover) => handover.requestCode))
   return [
@@ -189,7 +199,10 @@ export function daysPastDue(item: Pick<RequestListItem, 'returnDate'>, today: st
 }
 
 /** "เหลือ N วัน" / "ครบกำหนดวันนี้" / "เลยกำหนด N วัน" from the due date and mock today (D-Q5). */
-export function dueLabel(item: Pick<RequestListItem, 'returnDate'>, today: string): { text: string; overdue: boolean } {
+export function dueLabel(
+  item: Pick<RequestListItem, 'returnDate'>,
+  today: string,
+): { text: string; overdue: boolean } {
   const days = daysPastDue(item, today)
   if (days > 0) return { text: `เลยกำหนด ${days} วัน`, overdue: true }
   if (days === 0) return { text: 'ครบกำหนดวันนี้', overdue: false }

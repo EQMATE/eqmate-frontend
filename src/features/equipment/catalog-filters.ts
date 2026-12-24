@@ -14,10 +14,25 @@ export type CatalogFilters = {
 }
 
 export const emptyFilters: CatalogFilters = {
-  scope: 'all', stock: 'all', club: '', category: '', date: '', normalOnly: false, includeBlocked: false,
+  scope: 'all',
+  stock: 'all',
+  club: '',
+  category: '',
+  date: '',
+  normalOnly: false,
+  includeBlocked: false,
 }
 
-export const equipmentCategories = ['กล้องและถ่ายภาพ', 'เครื่องเสียง', 'เครื่องมือช่าง', 'กีฬา', 'เฟอร์นิเจอร์', 'อิเล็กทรอนิกส์', 'หุ่นยนต์', 'โสตทัศนูปกรณ์']
+export const equipmentCategories = [
+  'กล้องและถ่ายภาพ',
+  'เครื่องเสียง',
+  'เครื่องมือช่าง',
+  'กีฬา',
+  'เฟอร์นิเจอร์',
+  'อิเล็กทรอนิกส์',
+  'หุ่นยนต์',
+  'โสตทัศนูปกรณ์',
+]
 const categoryFilters = new Map([
   ['อุปกรณ์เสริม', 'กล้องและถ่ายภาพ'],
   ['งานประดิษฐ์', 'เครื่องมือช่าง'],
@@ -27,7 +42,9 @@ export function catalogCategory(item: Equipment) {
   return categoryFilters.get(item.category) ?? item.category
 }
 
-export const equipmentOwnerClubs = Array.from(new Set(searchableEquipment.map(item => item.club ?? photographyClub)))
+export const equipmentOwnerClubs = Array.from(
+  new Set(searchableEquipment.map((item) => item.club ?? photographyClub)),
+)
 
 export function readCatalogFilters(params: URLSearchParams): CatalogFilters {
   const scope = params.get('scope')
@@ -61,24 +78,44 @@ export function writeCatalogFilters(params: URLSearchParams, filters: CatalogFil
   }
 }
 
-export function catalogAvailableStock(item: Equipment, date: string, reservations = readReservations()) {
-  return currentBookingCapacity({
-    equipmentId: item.id, day: date ? Number(date.slice(-2)) : 26, start: '09:00', end: '15:00', quantity: 1,
-  }, undefined, false, reservations)
+export function catalogAvailableStock(
+  item: Equipment,
+  date: string,
+  reservations = readReservations(),
+) {
+  return currentBookingCapacity(
+    {
+      equipmentId: item.id,
+      day: date ? Number(date.slice(-2)) : 26,
+      start: '09:00',
+      end: '15:00',
+      quantity: 1,
+    },
+    undefined,
+    false,
+    reservations,
+  )
 }
 
-export function matchesCatalogFilters(item: Equipment, filters: CatalogFilters, scoreRestricted: boolean, reservations = readReservations()) {
+export function matchesCatalogFilters(
+  item: Equipment,
+  filters: CatalogFilters,
+  scoreRestricted: boolean,
+  reservations = readReservations(),
+) {
   const club = item.club ?? photographyClub
   const category = catalogCategory(item)
   const membership = isClubMember(club)
   const blocked = !membership && item.permission === 'members-only'
   const availability = catalogAvailableStock(item, filters.date, reservations)
-  return (!filters.club || club === filters.club)
-    && (!filters.category || category === filters.category)
-    && (filters.stock !== 'ready' || availability > 0)
-    && (filters.stock !== 'unavailable' || availability === 0)
-    && (filters.scope !== 'eligible' || filters.includeBlocked || (!blocked && !scoreRestricted))
-    && (filters.scope !== 'member' || membership)
-    && (filters.scope !== 'external' || !membership && !blocked)
-    && (!filters.normalOnly || item.permission !== 'special')
+  return (
+    (!filters.club || club === filters.club) &&
+    (!filters.category || category === filters.category) &&
+    (filters.stock !== 'ready' || availability > 0) &&
+    (filters.stock !== 'unavailable' || availability === 0) &&
+    (filters.scope !== 'eligible' || filters.includeBlocked || (!blocked && !scoreRestricted)) &&
+    (filters.scope !== 'member' || membership) &&
+    (filters.scope !== 'external' || (!membership && !blocked)) &&
+    (!filters.normalOnly || item.permission !== 'special')
+  )
 }

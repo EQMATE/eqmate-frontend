@@ -22,7 +22,10 @@ export default function PhotoTile({ src, alt, size = 'md' }: PhotoTileProps) {
         <img src={src} alt={alt} className="size-full object-cover" />
       ) : (
         <span role="img" aria-label={alt} className="flex">
-          <Icon name="camera" className={cn('text-text-on-brand', size === 'md' ? 'size-6' : 'size-[22px]')} />
+          <Icon
+            name="camera"
+            className={cn('text-text-on-brand', size === 'md' ? 'size-6' : 'size-[22px]')}
+          />
         </span>
       )}
     </span>

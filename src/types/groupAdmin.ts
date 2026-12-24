@@ -1,19 +1,7 @@
 export type ClubType =
-  | 'วิชาการ'
-  | 'กีฬา'
-  | 'ศิลปะ'
-  | 'อาสาสมัคร'
-  | 'เทคโนโลยี'
-  | 'ได้ตึก'
-  | 'บำเพ็ญประโยชน์'
-  | 'อื่นๆ'
+  'วิชาการ' | 'กีฬา' | 'ศิลปะ' | 'อาสาสมัคร' | 'เทคโนโลยี' | 'ได้ตึก' | 'บำเพ็ญประโยชน์' | 'อื่นๆ'
 
-export type ClubRequestStatus =
-  | 'draft'
-  | 'submitted'
-  | 'reviewing'
-  | 'approved'
-  | 'rejected'
+export type ClubRequestStatus = 'draft' | 'submitted' | 'reviewing' | 'approved' | 'rejected'
 
 export type TransferStatus = 'pending' | 'success' | 'cancelled'
 

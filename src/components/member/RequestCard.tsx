@@ -8,7 +8,10 @@ import StatusBadge from './StatusBadge'
 export default function RequestCard({ request }: { request: RequestCardView }) {
   const { title, meta, day, period, status, note, to } = request
   return (
-    <Link to={to} className="tap flex items-center gap-3 rounded-card bg-white py-3 pr-3.5 pl-3 text-ink">
+    <Link
+      to={to}
+      className="tap flex items-center gap-3 rounded-card bg-white py-3 pr-3.5 pl-3 text-ink"
+    >
       <span className="flex h-20 w-[58px] shrink-0 flex-col items-center justify-center rounded-tile bg-sunken leading-none">
         <span className="mb-1 text-[11px] font-semibold text-ink-muted">วันยืม</span>
         <span className="text-2xl font-bold tracking-[-0.02em]">{day ?? '–'}</span>
@@ -25,7 +28,12 @@ export default function RequestCard({ request }: { request: RequestCardView }) {
           </span>
         )}
         {note && (
-          <span className={cn('mt-0.5 text-xs leading-[17px]', note.tone === 'danger' ? 'text-tone-danger' : 'text-ink-muted')}>
+          <span
+            className={cn(
+              'mt-0.5 text-xs leading-[17px]',
+              note.tone === 'danger' ? 'text-tone-danger' : 'text-ink-muted',
+            )}
+          >
             {note.text}
           </span>
         )}

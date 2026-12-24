@@ -1,7 +1,13 @@
 import Button from '../../../components/ui/Button'
 import Icon from '../../../components/ui/Icon'
 import { formatThaiDate } from '../../../utils/date'
-import { categoryLabel, formatBaht, parsePrice, type CreateDraft, type ResolvedDraft } from '../intake'
+import {
+  categoryLabel,
+  formatBaht,
+  parsePrice,
+  type CreateDraft,
+  type ResolvedDraft,
+} from '../intake'
 import { Perforation } from './EquipmentTicket'
 import { FieldError } from './FormFields'
 import { ItemImage } from './WizardParts'
@@ -17,11 +23,17 @@ type CreateStepPreviewProps = {
   onSave: () => void
 }
 
-function facts(draft: CreateDraft, resolved: ResolvedDraft, actor: string): Array<[string, string]> {
+function facts(
+  draft: CreateDraft,
+  resolved: ResolvedDraft,
+  actor: string,
+): Array<[string, string]> {
   const pool = resolved.type === 'pool'
   const unit = pool ? 'ตัว' : 'ชิ้น'
   const total = pool ? draft.quantity : draft.count
-  const damaged = pool ? draft.damaged : resolved.rows.filter((row) => row.condition === 'damaged').length
+  const damaged = pool
+    ? draft.damaged
+    : resolved.rows.filter((row) => row.condition === 'damaged').length
   const shared: Array<[string, string]> = [
     ['CONDITION', `ดี ${total - damaged}${damaged > 0 ? ` · ชำรุด ${damaged}` : ''}`],
     ['RULES', `${draft.maxPerRequest} ${unit} · ${draft.maxDays} วัน`],
@@ -31,7 +43,8 @@ function facts(draft: CreateDraft, resolved: ResolvedDraft, actor: string): Arra
   if (!pool) {
     const { ids } = resolved
     const prefixLength = resolved.assetPrefix.trim().length
-    const range = ids.length > 1 ? `${ids[0]} → ${ids.at(-1)?.slice(prefixLength)}` : (ids[0] ?? '-')
+    const range =
+      ids.length > 1 ? `${ids[0]} → ${ids.at(-1)?.slice(prefixLength)}` : (ids[0] ?? '-')
     return [['UNITS', `${total} ${unit}`], ['ASSET ID', range], ...shared]
   }
   const price = parsePrice(draft.price)
@@ -53,7 +66,9 @@ export default function CreateStepPreview(props: CreateStepPreviewProps) {
       <section aria-label="ตัวอย่างบัตรอุปกรณ์" className="flex w-full flex-col drop-shadow-ticket">
         <div className="flex flex-col gap-2.5 rounded-t-ticket bg-(image:--gradient-ticket-new) p-5">
           <div className="flex items-center justify-between">
-            <p className="text-micro font-bold tracking-[2px] text-text-on-brand-soft">NEW EQUIPMENT</p>
+            <p className="text-micro font-bold tracking-[2px] text-text-on-brand-soft">
+              NEW EQUIPMENT
+            </p>
             <span className="rounded-pill bg-white px-[9px] py-[3px] text-micro text-brand-primary uppercase">
               {resolved.type}
             </span>

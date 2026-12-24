@@ -1,5 +1,3 @@
 export default function ScorePolicyPage() {
-  return (
-    <div>ScorePolicyPage</div>
-  )
+  return <div>ScorePolicyPage</div>
 }

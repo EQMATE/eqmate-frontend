@@ -32,7 +32,8 @@ import RejectRequestSheet from './RejectRequestSheet'
 import { HistoryCard, LoanCard, PendingRequestCard } from './RequestCards'
 import RequestFilterSheet from './RequestFilterSheet'
 
-const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary'
+const focusRing =
+  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary'
 
 /**
  * Request list: รออนุมัติ `1:582`, กำลังยืม `1:740`, ประวัติ `1:868`, search & filter sheet `1:2618`.
@@ -50,7 +51,8 @@ export default function RequestListView() {
   const [announcement, setAnnouncement] = useState('')
   const query = useRequestList()
 
-  const setFilters = (next: RequestFilters) => setParams(toRequestSearchParams(tab, next), { replace: true })
+  const setFilters = (next: RequestFilters) =>
+    setParams(toRequestSearchParams(tab, next), { replace: true })
   const tabItems = query.data?.filter((item) => item.bucket === tab) ?? []
   const visible = query.data ? applyRequestFilters(query.data, tab, filters, MOCK_TODAY) : []
   const chips = QUICK_CHIPS[tab]
@@ -64,17 +66,17 @@ export default function RequestListView() {
         title="คำขอยืม"
         action={
           <button
-              type="button"
-              onClick={() => setSheetOpen(true)}
-              aria-label="ค้นหาและตัวกรอง"
-              aria-haspopup="dialog"
-              className={cn(
-                'flex size-11 items-center justify-center rounded-full border-2 border-white bg-surface-glass backdrop-blur-glass',
-                focusRing,
-              )}
-            >
-              <Icon name="search" className="size-5 text-text-primary opacity-60" />
-            </button>
+            type="button"
+            onClick={() => setSheetOpen(true)}
+            aria-label="ค้นหาและตัวกรอง"
+            aria-haspopup="dialog"
+            className={cn(
+              'flex size-11 items-center justify-center rounded-full border-2 border-white bg-surface-glass backdrop-blur-glass',
+              focusRing,
+            )}
+          >
+            <Icon name="search" className="size-5 text-text-primary opacity-60" />
+          </button>
         }
       />
 
@@ -82,7 +84,11 @@ export default function RequestListView() {
         <SegmentedTabs
           label="สถานะคำขอ"
           value={tab}
-          tabs={REQUEST_TABS.map(({ value, label }) => ({ value, label, to: requestListPath(value) }))}
+          tabs={REQUEST_TABS.map(({ value, label }) => ({
+            value,
+            label,
+            to: requestListPath(value),
+          }))}
         />
 
         {chips.length > 0 && (
@@ -163,7 +169,13 @@ export default function RequestListView() {
         }}
       />
       {approving?.request && (
-        <InlineApprove key={approving.id} item={approving} from={from} online={online} onClose={() => setApproving(null)} />
+        <InlineApprove
+          key={approving.id}
+          item={approving}
+          from={from}
+          online={online}
+          onClose={() => setApproving(null)}
+        />
       )}
       {rejecting?.request && (
         <InlineReject
@@ -247,7 +259,9 @@ function InlineApprove({ item, from, online, onClose }: InlineApproveProps) {
   const confirm = () => {
     if (sent.current || !online) return
     sent.current = true
-    const quantities = Object.fromEntries(request.items.map((line) => [line.id, line.requestedQuantity]))
+    const quantities = Object.fromEntries(
+      request.items.map((line) => [line.id, line.requestedQuantity]),
+    )
     approve.mutate(
       { quantities },
       {

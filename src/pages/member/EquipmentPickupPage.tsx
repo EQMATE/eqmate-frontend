@@ -11,42 +11,105 @@ import { approvedQuantity, getActivities } from '../../features/borrowing/tracki
 export default function EquipmentPickupPage({ receipt = false }: { receipt?: boolean }) {
   const { requestId } = useParams()
   const [params] = useSearchParams()
-  const activity = getActivities(true).find((entry) => entry.requests.some((request) => request.id === requestId))
+  const activity = getActivities(true).find((entry) =>
+    entry.requests.some((request) => request.id === requestId),
+  )
   const request = activity?.requests.find((entry) => entry.id === requestId)
   const backTo = `/member/borrowings/${requestId ?? ''}`
   const fromArrival = params.get('from') === 'arrival'
 
-  if (!receipt && activity && request && (request.pickup || request.evidence)
-    && (fromArrival || params.get('step') === 'done')) {
+  if (
+    !receipt &&
+    activity &&
+    request &&
+    (request.pickup || request.evidence) &&
+    (fromArrival || params.get('step') === 'done')
+  ) {
     return <PickupCompletion activityTitle={activity.title} request={request} backTo="/member" />
   }
 
   if (!receipt && request?.evidence) {
-    return <section className="member-booking-content">
-      <h1>ส่งหลักฐานแล้ว</h1><p>รอ Staff ยืนยันการส่งมอบก่อนเริ่มการยืม</p>
-      <Link to={backTo}>กลับไปที่คำขอ</Link>
-    </section>
+    return (
+      <section className="member-booking-content">
+        <h1>ส่งหลักฐานแล้ว</h1>
+        <p>รอ Staff ยืนยันการส่งมอบก่อนเริ่มการยืม</p>
+        <Link to={backTo}>กลับไปที่คำขอ</Link>
+      </section>
+    )
   }
   if (receipt && activity && request?.id === 'TX-PH-001' && request.status === 'คืนบางส่วน') {
     return <HistoricalPickup activity={activity} request={request} receipt />
   }
-  if (activity && request && (receipt ? request.pickup : request.pickupIssue || request.status === 'รอรับอุปกรณ์' || request.status === 'อนุมัติบางส่วน')) {
-    if (!receipt && !request.pickupIssue && request.items.length > 0 && params.get('step') === 'arrival') {
-      return <PickupArrival activityTitle={activity.title} request={request} backTo="/member" nextTo={`${backTo}/pickup?from=arrival`} />
+  if (
+    activity &&
+    request &&
+    (receipt
+      ? request.pickup
+      : request.pickupIssue || request.status === 'รอรับอุปกรณ์' || request.status === 'อนุมัติบางส่วน')
+  ) {
+    if (
+      !receipt &&
+      !request.pickupIssue &&
+      request.items.length > 0 &&
+      params.get('step') === 'arrival'
+    ) {
+      return (
+        <PickupArrival
+          activityTitle={activity.title}
+          request={request}
+          backTo="/member"
+          nextTo={`${backTo}/pickup?from=arrival`}
+        />
+      )
     }
-    if (!receipt && !request.pickupIssue && fromArrival && !params.has('window') && approvedQuantity(request) > 0) {
-      return <PickupInspection key={request.id} activityTitle={activity.title} request={request}
-        backTo={`${backTo}/pickup?step=arrival`} doneTo={`${backTo}/pickup?step=done`} />
+    if (
+      !receipt &&
+      !request.pickupIssue &&
+      fromArrival &&
+      !params.has('window') &&
+      approvedQuantity(request) > 0
+    ) {
+      return (
+        <PickupInspection
+          key={request.id}
+          activityTitle={activity.title}
+          request={request}
+          backTo={`${backTo}/pickup?step=arrival`}
+          doneTo={`${backTo}/pickup?step=done`}
+        />
+      )
     }
     if (!receipt && !request.pickupIssue && params.get('step') === 'details') {
       const windowHint = params.get('window')
-      return <PickupDetails activityTitle={activity.title} request={request}
-        windowHint={windowHint === 'early' || windowHint === 'late' ? windowHint : undefined} />
+      return (
+        <PickupDetails
+          activityTitle={activity.title}
+          request={request}
+          windowHint={windowHint === 'early' || windowHint === 'late' ? windowHint : undefined}
+        />
+      )
     }
-    return <PickupForm key={`${request.id}-${receipt}-${Boolean(request.pickupIssue)}`} activityTitle={activity.title} request={request} receipt={receipt} />
+    return (
+      <PickupForm
+        key={`${request.id}-${receipt}-${Boolean(request.pickupIssue)}`}
+        activityTitle={activity.title}
+        request={request}
+        receipt={receipt}
+      />
+    )
   }
-  return <>
-    <MemberFlowHeading title={receipt ? 'หลักฐานรับอุปกรณ์' : 'ยืนยันการรับอุปกรณ์'} backTo={backTo} backLabel="กลับไปที่คำขอ" />
-    <section className="member-booking-content"><p className="member-catalog-empty">{receipt ? 'ไม่พบหลักฐานรับอุปกรณ์' : 'คำขอนี้ยังไม่พร้อมให้รับอุปกรณ์'}</p></section>
-  </>
+  return (
+    <>
+      <MemberFlowHeading
+        title={receipt ? 'หลักฐานรับอุปกรณ์' : 'ยืนยันการรับอุปกรณ์'}
+        backTo={backTo}
+        backLabel="กลับไปที่คำขอ"
+      />
+      <section className="member-booking-content">
+        <p className="member-catalog-empty">
+          {receipt ? 'ไม่พบหลักฐานรับอุปกรณ์' : 'คำขอนี้ยังไม่พร้อมให้รับอุปกรณ์'}
+        </p>
+      </section>
+    </>
+  )
 }

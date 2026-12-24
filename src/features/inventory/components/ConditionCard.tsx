@@ -4,15 +4,37 @@ import Icon from '../../../components/ui/Icon'
 import PhotoUpload from '../../../components/ui/PhotoUpload'
 import QuantityStepper from '../../../components/ui/QuantityStepper'
 import { cn } from '../../../utils/cn'
-import { CONDITION_LABELS, previewRows, SOURCE_LABELS, sourcesFor, type PreviewRow } from '../condition'
+import {
+  CONDITION_LABELS,
+  previewRows,
+  SOURCE_LABELS,
+  sourcesFor,
+  type PreviewRow,
+} from '../condition'
 import type { AssetUnit, Condition, ConditionSource, EquipmentDetail, UnitStatus } from '../types'
 import { TextField } from './FormFields'
 
 const OPTIONS: Array<{ value: Condition; idle: string; selected: string }> = [
-  { value: 'good', idle: 'text-status-success-deep', selected: 'bg-status-success text-text-on-brand' },
-  { value: 'damaged', idle: 'text-status-danger-text', selected: 'bg-status-danger-text text-text-on-brand' },
-  { value: 'repair', idle: 'text-status-warning-deep', selected: 'bg-status-warning-deep text-text-on-brand' },
-  { value: 'lost', idle: 'text-text-card-title', selected: 'bg-text-card-title text-text-on-brand' },
+  {
+    value: 'good',
+    idle: 'text-status-success-deep',
+    selected: 'bg-status-success text-text-on-brand',
+  },
+  {
+    value: 'damaged',
+    idle: 'text-status-danger-text',
+    selected: 'bg-status-danger-text text-text-on-brand',
+  },
+  {
+    value: 'repair',
+    idle: 'text-status-warning-deep',
+    selected: 'bg-status-warning-deep text-text-on-brand',
+  },
+  {
+    value: 'lost',
+    idle: 'text-text-card-title',
+    selected: 'bg-text-card-title text-text-on-brand',
+  },
 ]
 
 const UNIT_STATUS_LABELS: Record<UnitStatus, string> = {
@@ -68,10 +90,16 @@ export default function ConditionCard(props: ConditionCardProps) {
   }
 
   const locked = unit && (unit.status === 'reserved' || unit.status === 'borrowed')
-  const nothingToMove = isPool && OPTIONS.every((option) => sourcesFor(item, option.value).length === 0)
+  const nothingToMove =
+    isPool && OPTIONS.every((option) => sourcesFor(item, option.value).length === 0)
 
   return (
-    <div className={cardClass('frosted', cn('flex flex-col gap-2.5 p-3.5', !isPool && 'bg-surface-card-near'))}>
+    <div
+      className={cardClass(
+        'frosted',
+        cn('flex flex-col gap-2.5 p-3.5', !isPool && 'bg-surface-card-near'),
+      )}
+    >
       {isPool ? (
         <>
           <PoolTiles item={item} />
@@ -163,7 +191,12 @@ export default function ConditionCard(props: ConditionCardProps) {
             error={props.reasonError}
           />
           {!isPool && (
-            <PhotoUpload compact label="รูปประกอบ" photos={props.photos} onChange={props.onPhotosChange} />
+            <PhotoUpload
+              compact
+              label="รูปประกอบ"
+              photos={props.photos}
+              onChange={props.onPhotosChange}
+            />
           )}
           <ul aria-label="ยอดหลังบันทึก" className="flex flex-col gap-2.5">
             {previewRows(item, { condition, from, quantity }).map((row) => (
@@ -191,7 +224,13 @@ export default function ConditionCard(props: ConditionCardProps) {
 }
 
 /** Not designed: shown when the edit page is opened without `?unit=`. */
-function UnitChooser({ item, onSelect }: { item: EquipmentDetail; onSelect: (unitId: string) => void }) {
+function UnitChooser({
+  item,
+  onSelect,
+}: {
+  item: EquipmentDetail
+  onSelect: (unitId: string) => void
+}) {
   return (
     <div className={cardClass('frosted', 'flex flex-col gap-2.5 p-3.5')}>
       <p className="text-card-title text-text-card-title">เลือกชิ้นที่ต้องการเปลี่ยนสภาพ</p>
@@ -227,7 +266,13 @@ function PoolTiles({ item }: { item: EquipmentDetail }) {
   return (
     <dl className="flex gap-1.5">
       {tiles.map(([value, label, tone]) => (
-        <div key={label} className={cn('flex min-w-0 flex-1 flex-col-reverse items-center rounded-sm px-1 py-1.5', tone)}>
+        <div
+          key={label}
+          className={cn(
+            'flex min-w-0 flex-1 flex-col-reverse items-center rounded-sm px-1 py-1.5',
+            tone,
+          )}
+        >
           <dt className="text-micro-xs font-medium text-text-muted">{label}</dt>
           <dd className="text-stat-sm">{value}</dd>
         </div>

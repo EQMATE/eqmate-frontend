@@ -36,7 +36,11 @@ export default function EditEquipmentView({ id, trackingType, actor }: EditEquip
       <BackHeader
         title="แก้ไขข้อมูลอุปกรณ์"
         fallback={`${STOCK_HOME}/${kind}/${id}`}
-        subtitle={item ? `${item.name} · ${item.code} · ${trackingType === 'pool' ? 'Pool' : 'Trackable'}` : undefined}
+        subtitle={
+          item
+            ? `${item.name} · ${item.code} · ${trackingType === 'pool' ? 'Pool' : 'Trackable'}`
+            : undefined
+        }
       />
       <main className="page-box flex flex-col pt-4 pb-6">
         {detail.isPending ? (
@@ -85,14 +89,16 @@ function EditForm({ item, actor = 'Staff' }: { item: EquipmentDetail; actor?: st
   const from = chosenSource && sources.includes(chosenSource) ? chosenSource : sources.at(0)
   const max = from ? countOf(item, from) : 0
   const amount = isPool ? Math.min(quantity, max) : 1
-  const change = condition && from ? { condition, from, quantity: amount, reason, unitId: unit?.id } : undefined
+  const change =
+    condition && from ? { condition, from, quantity: amount, reason, unitId: unit?.id } : undefined
 
   const errors = validateInfo(info, equipment.data ?? [], item.id)
   const reasonError = change && !reason.trim() ? CONDITION_ERRORS.reason : undefined
 
   const set = <K extends keyof EquipmentInfo>(key: K, value: EquipmentInfo[K]) =>
     setInfo((current) => ({ ...current, [key]: value }))
-  const touch = (key: keyof typeof touched) => setTouched((current) => ({ ...current, [key]: true }))
+  const touch = (key: keyof typeof touched) =>
+    setTouched((current) => ({ ...current, [key]: true }))
 
   const resetCondition = () => {
     setCondition(null)
@@ -177,7 +183,11 @@ function EditForm({ item, actor = 'Staff' }: { item: EquipmentDetail; actor?: st
           />
         </div>
         {isPool && (
-          <TextField label="รายละเอียด" value={info.description} onChange={(value) => set('description', value)} />
+          <TextField
+            label="รายละเอียด"
+            value={info.description}
+            onChange={(value) => set('description', value)}
+          />
         )}
         <div className="flex items-center justify-between">
           <span className="text-meta text-text-card-title">เปิดให้ยืม</span>
@@ -228,7 +238,13 @@ function EditForm({ item, actor = 'Staff' }: { item: EquipmentDetail; actor?: st
         <Button variant="outline" className="flex-1" onClick={cancel}>
           ยกเลิก
         </Button>
-        <Button type="submit" variant="success" className="flex-1" loading={save.isPending} disabled={!online}>
+        <Button
+          type="submit"
+          variant="success"
+          className="flex-1"
+          loading={save.isPending}
+          disabled={!online}
+        >
           บันทึกการแก้ไข
         </Button>
       </div>

@@ -5,28 +5,65 @@ import AvailabilityPicker from '../../features/borrowing/components/Availability
 import BookingCalendarGrid from '../../features/borrowing/components/BookingCalendarGrid'
 import BookingSchedule from '../../features/borrowing/components/BookingSchedule'
 import RequestCard, { RequestLocation } from '../../features/borrowing/components/RequestCard'
-import { durationError, guestQuotaError, readReservations, reservationCapacity } from '../../features/borrowing/booking-policy'
+import {
+  durationError,
+  guestQuotaError,
+  readReservations,
+  reservationCapacity,
+} from '../../features/borrowing/booking-policy'
 import { bookingTimeSlots, editBookingLimit, type Booking } from '../../features/borrowing/booking'
-import { readRequestChanges, RequestStateChangedError, saveRequestChange } from '../../features/borrowing/request-changes'
-import { canChangeRequest, approvedQuantity, formatRequestPeriod, getActivities, getRequestLocation } from '../../features/borrowing/tracking'
+import {
+  readRequestChanges,
+  RequestStateChangedError,
+  saveRequestChange,
+} from '../../features/borrowing/request-changes'
+import {
+  canChangeRequest,
+  approvedQuantity,
+  formatRequestPeriod,
+  getActivities,
+  getRequestLocation,
+} from '../../features/borrowing/tracking'
 import type { TrackedRequest } from '../../features/borrowing/tracking'
 import { getEquipment } from '../../features/equipment/catalog'
 import calendarIcon from '../../assets/member/review/schedule.svg'
 
 export default function RequestEditPage({ reduce = false }: { reduce?: boolean }) {
   const { requestId } = useParams()
-  const activity = getActivities(true).find((entry) => entry.requests.some((request) => request.id === requestId))
+  const activity = getActivities(true).find((entry) =>
+    entry.requests.some((request) => request.id === requestId),
+  )
   const request = activity?.requests.find((entry) => entry.id === requestId)
   const canEdit = request && canChangeRequest(request)
   if (!activity || !request || !canEdit || (reduce && approvedQuantity(request) < 2)) {
-    return <section className="member-booking-content"><h1>ไม่สามารถแก้ไขคำขอนี้ได้</h1><p>แก้ไขหรือลดจำนวนได้ก่อนนัดรับอย่างน้อย 1 วัน และก่อนส่งหลักฐานรับเท่านั้น</p><Link to={`/member/borrowings/${requestId ?? ''}`}>กลับไปที่คำขอ</Link></section>
+    return (
+      <section className="member-booking-content">
+        <h1>ไม่สามารถแก้ไขคำขอนี้ได้</h1>
+        <p>แก้ไขหรือลดจำนวนได้ก่อนนัดรับอย่างน้อย 1 วัน และก่อนส่งหลักฐานรับเท่านั้น</p>
+        <Link to={`/member/borrowings/${requestId ?? ''}`}>กลับไปที่คำขอ</Link>
+      </section>
+    )
   }
   const relatedId = activity.requests.find((entry) => entry.id !== request.id)?.id
-  return <RequestEditor key={`${request.id}-${reduce}`} activityTitle={activity.title} relatedId={relatedId}
-    originalPurpose={request.purpose ?? activity.reason ?? ''} request={request} reduce={reduce} />
+  return (
+    <RequestEditor
+      key={`${request.id}-${reduce}`}
+      activityTitle={activity.title}
+      relatedId={relatedId}
+      originalPurpose={request.purpose ?? activity.reason ?? ''}
+      request={request}
+      reduce={reduce}
+    />
+  )
 }
 
-function RequestEditor({ activityTitle, originalPurpose, relatedId, request, reduce }: {
+function RequestEditor({
+  activityTitle,
+  originalPurpose,
+  relatedId,
+  request,
+  reduce,
+}: {
   activityTitle: string
   originalPurpose: string
   relatedId?: string
@@ -41,8 +78,15 @@ function RequestEditor({ activityTitle, originalPurpose, relatedId, request, red
   const [returnDay, setReturnDay] = useState(request.returnDay ?? first.day)
   const [start, setStart] = useState(first.start)
   const [end, setEnd] = useState(first.end)
-  const [quantities, setQuantities] = useState(() => request.approved ?? Object.fromEntries(request.items.map((item) => [item.equipmentId, item.quantity])))
-  const [selectedItem, setSelectedItem] = useState(() => request.items.findLast(item => (request.approved?.[item.equipmentId] ?? 0) > 0) ?? first)
+  const [quantities, setQuantities] = useState(
+    () =>
+      request.approved ??
+      Object.fromEntries(request.items.map((item) => [item.equipmentId, item.quantity])),
+  )
+  const [selectedItem, setSelectedItem] = useState(
+    () =>
+      request.items.findLast((item) => (request.approved?.[item.equipmentId] ?? 0) > 0) ?? first,
+  )
   const selectedId = selectedItem.equipmentId
   const selectedCount = quantities[selectedId] ?? 0
   const approvedCount = request.approved?.[selectedId] ?? 0
@@ -50,20 +94,40 @@ function RequestEditor({ activityTitle, originalPurpose, relatedId, request, red
   const [reviewing, setReviewing] = useState(false)
   const [error, setError] = useState('')
   const [revision] = useState(() => readRequestChanges()[request.id]?.length ?? 0)
-  const [dialogCase, setDialogCase] = useState<'discard' | 'stock' | 'changed' | 'date' | 'time'>('discard')
+  const [dialogCase, setDialogCase] = useState<'discard' | 'stock' | 'changed' | 'date' | 'time'>(
+    'discard',
+  )
   const dialog = useRef<HTMLDialogElement>(null)
   const previousQuantity = approvedQuantity(request)
   const requested = request.items.reduce((total, item) => total + item.quantity, 0)
   const quantity = Object.values(quantities).reduce((sum, value) => sum + value, 0)
   const pending = !reduce && !request.approved
   const editingPending = pending && !reviewing
-  const quantityChanged = pending && request.items.some((item) => quantities[item.equipmentId] !== item.quantity)
+  const quantityChanged =
+    pending && request.items.some((item) => quantities[item.equipmentId] !== item.quantity)
   const purposeChanged = pending && purpose.trim() !== originalPurpose.trim()
-  const editedItems = request.items.map((item) => ({ ...item, day, start, end, quantity: pending ? quantities[item.equipmentId] : item.quantity }))
-  const changed = reduce ? quantity !== previousQuantity
-    : day !== first.day || returnDay !== (request.returnDay ?? first.day) || start !== first.start || end !== first.end || quantityChanged || purposeChanged
-  const valid = changed && (reduce ? quantity > 0 && quantity < previousQuantity
-    : returnDay >= day && (returnDay > day || end > start) && (!purposeChanged || purpose.trim().length >= 10))
+  const editedItems = request.items.map((item) => ({
+    ...item,
+    day,
+    start,
+    end,
+    quantity: pending ? quantities[item.equipmentId] : item.quantity,
+  }))
+  const changed = reduce
+    ? quantity !== previousQuantity
+    : day !== first.day ||
+      returnDay !== (request.returnDay ?? first.day) ||
+      start !== first.start ||
+      end !== first.end ||
+      quantityChanged ||
+      purposeChanged
+  const valid =
+    changed &&
+    (reduce
+      ? quantity > 0 && quantity < previousQuantity
+      : returnDay >= day &&
+        (returnDay > day || end > start) &&
+        (!purposeChanged || purpose.trim().length >= 10))
   const dates = Array.from({ length: 30 }, (_, index) => index + 1)
   const reservations = readReservations(request.id)
   const nextDate = request.approved && dates.find((date) => date > day && hasCapacity(date, date))
@@ -85,16 +149,24 @@ function RequestEditor({ activityTitle, originalPurpose, relatedId, request, red
 
   function hasCapacity(pickupDay: number, dueDay: number) {
     return request.items.every((item) => {
-      const needed = request.approved ? request.approved[item.equipmentId] ?? 0 : quantities[item.equipmentId]
+      const needed = request.approved
+        ? (request.approved[item.equipmentId] ?? 0)
+        : quantities[item.equipmentId]
       return needed <= availableForItem(item, pickupDay, dueDay)
     })
   }
 
   function availableForItem(item: Booking, pickupDay: number, dueDay: number) {
     const available = (date: number) => {
-      const capacity = reservationCapacity({
-        ...item, day: date, start: date === pickupDay ? start : '00:00', end: date === dueDay ? end : '24:00',
-      }, reservations)
+      const capacity = reservationCapacity(
+        {
+          ...item,
+          day: date,
+          start: date === pickupDay ? start : '00:00',
+          end: date === dueDay ? end : '24:00',
+        },
+        reservations,
+      )
       return pending ? Math.min(capacity, editBookingLimit(request.id, item, date)) : capacity
     }
     let count = available(pickupDay)
@@ -119,9 +191,13 @@ function RequestEditor({ activityTitle, originalPurpose, relatedId, request, red
       return
     }
     if (!reduce) {
-      const selected = editedItems.map(item => ({ ...item, quantity: quantities[item.equipmentId] ?? 0 }))
-      const problem = selected.map(item => durationError(item, returnDay)).find(Boolean)
-        ?? guestQuotaError(selected, reservations)
+      const selected = editedItems.map((item) => ({
+        ...item,
+        quantity: quantities[item.equipmentId] ?? 0,
+      }))
+      const problem =
+        selected.map((item) => durationError(item, returnDay)).find(Boolean) ??
+        guestQuotaError(selected, reservations)
       if (problem) {
         setError(problem)
         return
@@ -137,11 +213,21 @@ function RequestEditor({ activityTitle, originalPurpose, relatedId, request, red
       return
     }
     try {
-      saveRequestChange(request.id, reduce ? { kind: 'reduce', quantities } : {
-        kind: 'edit', day, start, returnDay, end,
-        ...(quantityChanged && { quantities }),
-        ...(purposeChanged && { purpose: purpose.trim() }),
-      }, revision)
+      saveRequestChange(
+        request.id,
+        reduce
+          ? { kind: 'reduce', quantities }
+          : {
+              kind: 'edit',
+              day,
+              start,
+              returnDay,
+              end,
+              ...(quantityChanged && { quantities }),
+              ...(purposeChanged && { purpose: purpose.trim() }),
+            },
+        revision,
+      )
       navigate(backTo, { replace: true })
     } catch (failure) {
       if (failure instanceof RequestStateChangedError) showDialog('changed')
@@ -151,187 +237,489 @@ function RequestEditor({ activityTitle, originalPurpose, relatedId, request, red
 
   return (
     <>
-      <MemberFlowHeading title={reviewing ? reviewTitle : editTitle} backTo={backTo} backLabel="กลับไปที่คำขอ" onBack={() => leave(backTo)} />
-      <form className="member-booking-content member-request-editor" data-edit-review={reviewing} data-pending-edit={editingPending || undefined}
-        data-reduce={reduce || undefined} onSubmit={(event) => {
-        event.preventDefault()
-        advance()
-      }}>
-        {editingPending ? <section className="member-booking-panel member-pending-edit-summary">
-          <h2>คำขอ {request.id}</h2>
-          <strong>{request.club}</strong>
-          {request.items.map((item) => <p className="member-pending-edit-item" key={item.equipmentId}>
-            <span>{getEquipment(item.equipmentId)?.name ?? item.equipmentId} · #{item.equipmentId}</span>
-            <b>{quantities[item.equipmentId]} ชิ้น</b>
-          </p>)}
-          <p className="member-pending-edit-scope">แก้เฉพาะ {request.id}{relatedId && ` · ${relatedId} ไม่เปลี่ยน`}</p>
-        </section> : <>
-        <RequestCard request={request} overview={{ activityTitle, static: true,
-          summary: reduce && reviewing ? `อนุมัติเดิม ${previousQuantity} · จำนวนใหม่ ${quantity}`
-            : reduce ? `อนุมัติ ${previousQuantity} · ต้องการ ${quantity}`
-              : request.approved ? `ขอ ${requested} ชิ้น · อนุมัติ ${previousQuantity} ชิ้น` : `${quantity} ชิ้น`,
-          }} />
-          <h2>{!request.approved && reviewing ? 'อุปกรณ์ที่ขอยืม' : `รายการอุปกรณ์${request.approved ? ' · ขอ / อนุมัติ' : 'ที่ขอยืม'}`}</h2>
-          {request.items.map((item) => {
-            const equipment = getEquipment(item.equipmentId)
-            const approved = request.approved?.[item.equipmentId] ?? 0
-            const selected = quantities[item.equipmentId] ?? 0
-            return <section className="member-booking-panel" key={item.equipmentId}>
-              <div className="member-booking-item member-request-editor-item">
-                {equipment && <img src={equipment.image} alt="" />}
-                <div>
-                  <div className="member-detail-name">
-                    <h3>{equipment?.name}</h3>
-                    {request.approved ? <span data-complete={approved === item.quantity}>{approved === item.quantity ? 'ครบจำนวน' : `อนุมัติ ${approved}/${item.quantity}`}</span>
-                      : reviewing && <span data-status={request.status}>{request.status}</span>}
-                  </div>
-                  <p>#{item.equipmentId}</p>
-                  {reduce ? <strong>อนุมัติ {approved} · ต้องการ {selected} ชิ้น</strong> : <>
-                    <strong>{pending ? selected : `จำนวนที่ขอ ${item.quantity}`} ชิ้น</strong>
-                    {request.approved && <strong>อนุมัติ {approved} ชิ้น</strong>}
-                  </>}
-                </div>
-              </div>
-              {reduce && !reviewing && approved > 0 && <button type="button" className="member-select-reduction"
-                aria-pressed={selectedId === item.equipmentId} aria-label={`เลือกปรับจำนวน ${equipment?.name ?? item.equipmentId}`}
-                onClick={() => setSelectedItem(item)} />}
-            </section>
-          })}
-        </>}
-        {editingPending && <>
-          <section className="member-booking-panel">
-            <h2>เลือกช่วงเวลาใช้งาน</h2>
-            <div className="member-booking-fields">
-              <label>เวลาเริ่มต้น<select value={start} onChange={(event) => setStart(event.target.value)}>{bookingTimeSlots.map((time) => <option key={time}>{time}</option>)}</select></label>
-              <AvailabilityPicker label="เวลาสิ้นสุด" title="เลือกเวลาคืนอุปกรณ์" hint={`รับอุปกรณ์เวลา ${start} น.`}
-                options={['08:00', ...bookingTimeSlots]} value={end} onSelect={time => {
-                  if (returnDay === day && time <= start) showDialog('time')
-                  else setEnd(time)
-                }} />
-            </div>
-            <h3 className="member-review-heading"><img src={calendarIcon} alt="" />พฤศจิกายน 2026</h3>
-            <BookingCalendarGrid day={day} capacity={availableForDate} onSelect={selectPendingDay} showAvailabilityFor={[25, 26, 27]} />
-            {returnDay === day && end <= start && <p role="alert">เวลาคืนต้องอยู่หลังเวลารับอุปกรณ์</p>}
-            <small role="status">{formatRequestPeriod({ day, start, returnDay, end })} · {availableForDate(day) ? `ว่าง ${availableForDate(day)} ชิ้น` : 'ไม่มีอุปกรณ์ว่าง'}</small>
-            <RequestLocation location={getRequestLocation(request)} />
-            <details open={day !== returnDay || undefined}>
-              <summary>เลือกวันคืนต่างจากวันรับ</summary>
-              <label className="member-booking-form">วันที่คืนอุปกรณ์<select value={returnDay} onChange={(event) => setReturnDay(Number(event.target.value))}>
-                {Array.from({ length: 30 }, (_, index) => index + 1).map((date) => <option key={date} value={date}>{date} พ.ย. 2569</option>)}
-              </select></label>
-              {returnDay < day && <p role="status">วันที่คืนต้องไม่อยู่ก่อนวันที่รับอุปกรณ์</p>}
-            </details>
+      <MemberFlowHeading
+        title={reviewing ? reviewTitle : editTitle}
+        backTo={backTo}
+        backLabel="กลับไปที่คำขอ"
+        onBack={() => leave(backTo)}
+      />
+      <form
+        className="member-booking-content member-request-editor"
+        data-edit-review={reviewing}
+        data-pending-edit={editingPending || undefined}
+        data-reduce={reduce || undefined}
+        onSubmit={(event) => {
+          event.preventDefault()
+          advance()
+        }}
+      >
+        {editingPending ? (
+          <section className="member-booking-panel member-pending-edit-summary">
+            <h2>คำขอ {request.id}</h2>
+            <strong>{request.club}</strong>
+            {request.items.map((item) => (
+              <p className="member-pending-edit-item" key={item.equipmentId}>
+                <span>
+                  {getEquipment(item.equipmentId)?.name ?? item.equipmentId} · #{item.equipmentId}
+                </span>
+                <b>{quantities[item.equipmentId]} ชิ้น</b>
+              </p>
+            ))}
+            <p className="member-pending-edit-scope">
+              แก้เฉพาะ {request.id}
+              {relatedId && ` · ${relatedId} ไม่เปลี่ยน`}
+            </p>
           </section>
-          <BookingSchedule pickupLocation={request.location} items={request.items} returnDay={request.returnDay} title="ข้อมูลคำขอเดิม" showDuration />
-          <section className="member-booking-panel member-booking-form">
-            <h2>จำนวนที่ต้องการยืม</h2>
+        ) : (
+          <>
+            <RequestCard
+              request={request}
+              overview={{
+                activityTitle,
+                static: true,
+                summary:
+                  reduce && reviewing
+                    ? `อนุมัติเดิม ${previousQuantity} · จำนวนใหม่ ${quantity}`
+                    : reduce
+                      ? `อนุมัติ ${previousQuantity} · ต้องการ ${quantity}`
+                      : request.approved
+                        ? `ขอ ${requested} ชิ้น · อนุมัติ ${previousQuantity} ชิ้น`
+                        : `${quantity} ชิ้น`,
+              }}
+            />
+            <h2>
+              {!request.approved && reviewing
+                ? 'อุปกรณ์ที่ขอยืม'
+                : `รายการอุปกรณ์${request.approved ? ' · ขอ / อนุมัติ' : 'ที่ขอยืม'}`}
+            </h2>
             {request.items.map((item) => {
-              const selected = quantities[item.equipmentId]
-              const limit = availableForItem(item, day, returnDay)
-              return <label key={item.equipmentId}>{getEquipment(item.equipmentId)?.name ?? item.equipmentId} · ยืมได้สูงสุด {limit} ชิ้น
-                <select value={selected} onChange={(event) => setQuantities({ ...quantities, [item.equipmentId]: Number(event.target.value) })}>
-                  {Array.from({ length: limit }, (_, index) => index + 1).map((count) => <option value={count} key={count}>{count} ชิ้น</option>)}
-                  {selected > limit && <option value={selected} disabled>{selected} ชิ้น · เกินจำนวนว่าง</option>}
-                </select>
-              </label>
+              const equipment = getEquipment(item.equipmentId)
+              const approved = request.approved?.[item.equipmentId] ?? 0
+              const selected = quantities[item.equipmentId] ?? 0
+              return (
+                <section className="member-booking-panel" key={item.equipmentId}>
+                  <div className="member-booking-item member-request-editor-item">
+                    {equipment && <img src={equipment.image} alt="" />}
+                    <div>
+                      <div className="member-detail-name">
+                        <h3>{equipment?.name}</h3>
+                        {request.approved ? (
+                          <span data-complete={approved === item.quantity}>
+                            {approved === item.quantity
+                              ? 'ครบจำนวน'
+                              : `อนุมัติ ${approved}/${item.quantity}`}
+                          </span>
+                        ) : (
+                          reviewing && <span data-status={request.status}>{request.status}</span>
+                        )}
+                      </div>
+                      <p>#{item.equipmentId}</p>
+                      {reduce ? (
+                        <strong>
+                          อนุมัติ {approved} · ต้องการ {selected} ชิ้น
+                        </strong>
+                      ) : (
+                        <>
+                          <strong>{pending ? selected : `จำนวนที่ขอ ${item.quantity}`} ชิ้น</strong>
+                          {request.approved && <strong>อนุมัติ {approved} ชิ้น</strong>}
+                        </>
+                      )}
+                    </div>
+                  </div>
+                  {reduce && !reviewing && approved > 0 && (
+                    <button
+                      type="button"
+                      className="member-select-reduction"
+                      aria-pressed={selectedId === item.equipmentId}
+                      aria-label={`เลือกปรับจำนวน ${equipment?.name ?? item.equipmentId}`}
+                      onClick={() => setSelectedItem(item)}
+                    />
+                  )}
+                </section>
+              )
             })}
-            <label>ชื่อกิจกรรม · ดูอย่างเดียว<input value={activityTitle} readOnly /></label>
-            <label>เหตุผลและวัตถุประสงค์ในการยืม<textarea value={purpose} onChange={(event) => setPurpose(event.target.value)} /></label>
-            <small>กรุณาระบุวัตถุประสงค์อย่างน้อย 10 ตัวอักษร</small>
-            <div><h3>แนบเอกสารประกอบ</h3><p>ไม่มีเอกสารแนบ</p></div>
+          </>
+        )}
+        {editingPending && (
+          <>
+            <section className="member-booking-panel">
+              <h2>เลือกช่วงเวลาใช้งาน</h2>
+              <div className="member-booking-fields">
+                <label>
+                  เวลาเริ่มต้น
+                  <select value={start} onChange={(event) => setStart(event.target.value)}>
+                    {bookingTimeSlots.map((time) => (
+                      <option key={time}>{time}</option>
+                    ))}
+                  </select>
+                </label>
+                <AvailabilityPicker
+                  label="เวลาสิ้นสุด"
+                  title="เลือกเวลาคืนอุปกรณ์"
+                  hint={`รับอุปกรณ์เวลา ${start} น.`}
+                  options={['08:00', ...bookingTimeSlots]}
+                  value={end}
+                  onSelect={(time) => {
+                    if (returnDay === day && time <= start) showDialog('time')
+                    else setEnd(time)
+                  }}
+                />
+              </div>
+              <h3 className="member-review-heading">
+                <img src={calendarIcon} alt="" />
+                พฤศจิกายน 2026
+              </h3>
+              <BookingCalendarGrid
+                day={day}
+                capacity={availableForDate}
+                onSelect={selectPendingDay}
+                showAvailabilityFor={[25, 26, 27]}
+              />
+              {returnDay === day && end <= start && <p role="alert">เวลาคืนต้องอยู่หลังเวลารับอุปกรณ์</p>}
+              <small role="status">
+                {formatRequestPeriod({ day, start, returnDay, end })} ·{' '}
+                {availableForDate(day) ? `ว่าง ${availableForDate(day)} ชิ้น` : 'ไม่มีอุปกรณ์ว่าง'}
+              </small>
+              <RequestLocation location={getRequestLocation(request)} />
+              <details open={day !== returnDay || undefined}>
+                <summary>เลือกวันคืนต่างจากวันรับ</summary>
+                <label className="member-booking-form">
+                  วันที่คืนอุปกรณ์
+                  <select
+                    value={returnDay}
+                    onChange={(event) => setReturnDay(Number(event.target.value))}
+                  >
+                    {Array.from({ length: 30 }, (_, index) => index + 1).map((date) => (
+                      <option key={date} value={date}>
+                        {date} พ.ย. 2569
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                {returnDay < day && <p role="status">วันที่คืนต้องไม่อยู่ก่อนวันที่รับอุปกรณ์</p>}
+              </details>
+            </section>
+            <BookingSchedule
+              pickupLocation={request.location}
+              items={request.items}
+              returnDay={request.returnDay}
+              title="ข้อมูลคำขอเดิม"
+              showDuration
+            />
+            <section className="member-booking-panel member-booking-form">
+              <h2>จำนวนที่ต้องการยืม</h2>
+              {request.items.map((item) => {
+                const selected = quantities[item.equipmentId]
+                const limit = availableForItem(item, day, returnDay)
+                return (
+                  <label key={item.equipmentId}>
+                    {getEquipment(item.equipmentId)?.name ?? item.equipmentId} · ยืมได้สูงสุด {limit} ชิ้น
+                    <select
+                      value={selected}
+                      onChange={(event) =>
+                        setQuantities({
+                          ...quantities,
+                          [item.equipmentId]: Number(event.target.value),
+                        })
+                      }
+                    >
+                      {Array.from({ length: limit }, (_, index) => index + 1).map((count) => (
+                        <option value={count} key={count}>
+                          {count} ชิ้น
+                        </option>
+                      ))}
+                      {selected > limit && (
+                        <option value={selected} disabled>
+                          {selected} ชิ้น · เกินจำนวนว่าง
+                        </option>
+                      )}
+                    </select>
+                  </label>
+                )
+              })}
+              <label>
+                ชื่อกิจกรรม · ดูอย่างเดียว
+                <input value={activityTitle} readOnly />
+              </label>
+              <label>
+                เหตุผลและวัตถุประสงค์ในการยืม
+                <textarea value={purpose} onChange={(event) => setPurpose(event.target.value)} />
+              </label>
+              <small>กรุณาระบุวัตถุประสงค์อย่างน้อย 10 ตัวอักษร</small>
+              <div>
+                <h3>แนบเอกสารประกอบ</h3>
+                <p>ไม่มีเอกสารแนบ</p>
+              </div>
+            </section>
+          </>
+        )}
+        {reduce && !reviewing && (
+          <section className="member-booking-panel member-reduction-controls">
+            <div>
+              <h2>จำนวนที่ต้องการยืม</h2>
+              <small>
+                {getEquipment(selectedId)?.name} · อนุมัติ {approvedCount} ชิ้น
+              </small>
+            </div>
+            <div className="member-cart-stepper">
+              <button
+                type="button"
+                disabled={selectedCount <= 0}
+                aria-label="ลดจำนวน"
+                onClick={() => setQuantities({ ...quantities, [selectedId]: selectedCount - 1 })}
+              >
+                −
+              </button>
+              <output>{selectedCount} ชิ้น</output>
+              <button
+                type="button"
+                disabled={selectedCount >= approvedCount}
+                aria-label="เพิ่มจำนวน"
+                onClick={() => setQuantities({ ...quantities, [selectedId]: selectedCount + 1 })}
+              >
+                +
+              </button>
+            </div>
           </section>
-        </>}
-        {reduce && !reviewing && <section className="member-booking-panel member-reduction-controls">
-          <div><h2>จำนวนที่ต้องการยืม</h2><small>{getEquipment(selectedId)?.name} · อนุมัติ {approvedCount} ชิ้น</small></div>
-          <div className="member-cart-stepper">
-            <button type="button" disabled={selectedCount <= 0} aria-label="ลดจำนวน" onClick={() => setQuantities({ ...quantities, [selectedId]: selectedCount - 1 })}>−</button>
-            <output>{selectedCount} ชิ้น</output>
-            <button type="button" disabled={selectedCount >= approvedCount} aria-label="เพิ่มจำนวน" onClick={() => setQuantities({ ...quantities, [selectedId]: selectedCount + 1 })}>+</button>
-          </div>
-        </section>}
-        {reduce ? <section className="member-booking-panel member-pickup-reminder">
-          <h2>{reviewing ? 'ยืนยันการลดจำนวน' : 'ผลต่อยอดสำรอง'}</h2>
-          <p>{reviewing ? <>สำรองใหม่ {quantity} · คืนยอดสำรอง {previousQuantity - quantity}<br />ตรวจสอบสถานะล่าสุด หากรับแล้วจะไม่คืนยอด</>
-            : <>สำรองเดิม {previousQuantity} → ใหม่ {quantity} ชิ้น<br />คืนยอดสำรอง {previousQuantity - quantity} ชิ้นเมื่อบันทึกสำเร็จ</>}</p>
-        </section> : request.approved && (reviewing ? <section className="member-booking-panel">
-          <h2>วันเวลาที่เปลี่ยน · รอพิจารณาใหม่</h2>
-          <div className="member-request-period">
-            <p>เดิม: {formatRequestPeriod({ ...first, returnDay: request.returnDay ?? first.day })}</p>
-            <p>ใหม่: {formatRequestPeriod({ day, start, returnDay, end })}</p>
-            <p>ช่วงใหม่ว่าง {previousQuantity} ชิ้น · สำรองเดิม {previousQuantity} ชิ้นคงอยู่</p>
-            <p>ยังไม่สำรองช่วงใหม่ซ้ำจนกว่าชมรมยืนยัน</p>
-          </div>
-        </section> : <section className="member-booking-panel">
-          <h2>ข้อมูลที่แก้ไขได้</h2><div className="member-request-period"><p>แก้วันเวลาก่อนรับได้<br />ต้องตรวจจำนวนว่างและรอชมรมพิจารณาใหม่<br />รายการและจำนวนเดิมไม่เปลี่ยน</p></div>
-        </section>)}
-        {reduce || reviewing ? <BookingSchedule pickupLocation={request.location} items={editedItems} returnDay={returnDay} /> : !editingPending && <section className="member-booking-panel">
-          <h2>วันและเวลาที่ยืม</h2>
-          {!reduce && nextDate !== undefined && <div className="member-flow-actions">
-            <button type="button" onClick={() => showDialog('date')}>เลือกวันรับ–คืน</button>
-          </div>}
-          <div className="member-booking-fields">
-            <label>วันที่รับอุปกรณ์<select disabled={reduce || reviewing} value={day} onChange={(event) => setDay(Number(event.target.value))}>
-              {dates.map((value) => <option key={value} value={value}>{value} พ.ย. 2569</option>)}
-            </select></label>
-            <label>วันที่คืนอุปกรณ์<select disabled={reduce || reviewing} value={returnDay} onChange={(event) => setReturnDay(Number(event.target.value))}>
-              {dates.map((value) => <option key={value} value={value}>{value} พ.ย. 2569</option>)}
-            </select></label>
-            <label>เวลาเริ่มต้น<select disabled={reduce || reviewing} value={start} onChange={(event) => setStart(event.target.value)}>{bookingTimeSlots.map((time) => <option key={time}>{time}</option>)}</select></label>
-            <label>เวลาสิ้นสุด<select disabled={reduce || reviewing} value={end} onChange={(event) => setEnd(event.target.value)}>{bookingTimeSlots.map((time) => <option key={time}>{time}</option>)}</select></label>
-          </div>
-          {!reduce && returnDay < day && <p role="status">วันที่คืนต้องไม่อยู่ก่อนวันที่รับอุปกรณ์</p>}
-          {!reduce && <RequestLocation location={getRequestLocation(request)} />}
-        </section>}
-        {pending && reviewing && purposeChanged && <section className="member-booking-panel"><h2>วัตถุประสงค์ที่แก้ไข</h2><p>{purpose.trim()}</p></section>}
+        )}
+        {reduce ? (
+          <section className="member-booking-panel member-pickup-reminder">
+            <h2>{reviewing ? 'ยืนยันการลดจำนวน' : 'ผลต่อยอดสำรอง'}</h2>
+            <p>
+              {reviewing ? (
+                <>
+                  สำรองใหม่ {quantity} · คืนยอดสำรอง {previousQuantity - quantity}
+                  <br />
+                  ตรวจสอบสถานะล่าสุด หากรับแล้วจะไม่คืนยอด
+                </>
+              ) : (
+                <>
+                  สำรองเดิม {previousQuantity} → ใหม่ {quantity} ชิ้น
+                  <br />
+                  คืนยอดสำรอง {previousQuantity - quantity} ชิ้นเมื่อบันทึกสำเร็จ
+                </>
+              )}
+            </p>
+          </section>
+        ) : (
+          request.approved &&
+          (reviewing ? (
+            <section className="member-booking-panel">
+              <h2>วันเวลาที่เปลี่ยน · รอพิจารณาใหม่</h2>
+              <div className="member-request-period">
+                <p>
+                  เดิม:{' '}
+                  {formatRequestPeriod({ ...first, returnDay: request.returnDay ?? first.day })}
+                </p>
+                <p>ใหม่: {formatRequestPeriod({ day, start, returnDay, end })}</p>
+                <p>
+                  ช่วงใหม่ว่าง {previousQuantity} ชิ้น · สำรองเดิม {previousQuantity} ชิ้นคงอยู่
+                </p>
+                <p>ยังไม่สำรองช่วงใหม่ซ้ำจนกว่าชมรมยืนยัน</p>
+              </div>
+            </section>
+          ) : (
+            <section className="member-booking-panel">
+              <h2>ข้อมูลที่แก้ไขได้</h2>
+              <div className="member-request-period">
+                <p>
+                  แก้วันเวลาก่อนรับได้
+                  <br />
+                  ต้องตรวจจำนวนว่างและรอชมรมพิจารณาใหม่
+                  <br />
+                  รายการและจำนวนเดิมไม่เปลี่ยน
+                </p>
+              </div>
+            </section>
+          ))
+        )}
+        {reduce || reviewing ? (
+          <BookingSchedule
+            pickupLocation={request.location}
+            items={editedItems}
+            returnDay={returnDay}
+          />
+        ) : (
+          !editingPending && (
+            <section className="member-booking-panel">
+              <h2>วันและเวลาที่ยืม</h2>
+              {!reduce && nextDate !== undefined && (
+                <div className="member-flow-actions">
+                  <button type="button" onClick={() => showDialog('date')}>
+                    เลือกวันรับ–คืน
+                  </button>
+                </div>
+              )}
+              <div className="member-booking-fields">
+                <label>
+                  วันที่รับอุปกรณ์
+                  <select
+                    disabled={reduce || reviewing}
+                    value={day}
+                    onChange={(event) => setDay(Number(event.target.value))}
+                  >
+                    {dates.map((value) => (
+                      <option key={value} value={value}>
+                        {value} พ.ย. 2569
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  วันที่คืนอุปกรณ์
+                  <select
+                    disabled={reduce || reviewing}
+                    value={returnDay}
+                    onChange={(event) => setReturnDay(Number(event.target.value))}
+                  >
+                    {dates.map((value) => (
+                      <option key={value} value={value}>
+                        {value} พ.ย. 2569
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  เวลาเริ่มต้น
+                  <select
+                    disabled={reduce || reviewing}
+                    value={start}
+                    onChange={(event) => setStart(event.target.value)}
+                  >
+                    {bookingTimeSlots.map((time) => (
+                      <option key={time}>{time}</option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  เวลาสิ้นสุด
+                  <select
+                    disabled={reduce || reviewing}
+                    value={end}
+                    onChange={(event) => setEnd(event.target.value)}
+                  >
+                    {bookingTimeSlots.map((time) => (
+                      <option key={time}>{time}</option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+              {!reduce && returnDay < day && <p role="status">วันที่คืนต้องไม่อยู่ก่อนวันที่รับอุปกรณ์</p>}
+              {!reduce && <RequestLocation location={getRequestLocation(request)} />}
+            </section>
+          )
+        )}
+        {pending && reviewing && purposeChanged && (
+          <section className="member-booking-panel">
+            <h2>วัตถุประสงค์ที่แก้ไข</h2>
+            <p>{purpose.trim()}</p>
+          </section>
+        )}
         {error && <p role="alert">{error}</p>}
         <div className="member-flow-actions">
-          {reviewing ? <button type="button" onClick={() => setReviewing(false)}>กลับไปแก้ไข</button> : <button type="button" onClick={() => leave(backTo)}>ย้อนกลับ</button>}
-          <button className="member-flow-primary" disabled={!valid}>{reviewing ? confirmLabel : reviewTitle}</button>
+          {reviewing ? (
+            <button type="button" onClick={() => setReviewing(false)}>
+              กลับไปแก้ไข
+            </button>
+          ) : (
+            <button type="button" onClick={() => leave(backTo)}>
+              ย้อนกลับ
+            </button>
+          )}
+          <button className="member-flow-primary" disabled={!valid}>
+            {reviewing ? confirmLabel : reviewTitle}
+          </button>
         </div>
-        {reduce && !reviewing && <div className="member-flow-actions">
-          <button type="button" onClick={() => leave(`${backTo}/cancel`)}>เปลี่ยนใจไม่ยืมเลย</button>
-        </div>}
-        {!reduce && !reviewing && request.approved && <div className="member-flow-actions">
-          <button type="button" onClick={() => leave(`${backTo}/reduce`)}>ลดจำนวนอุปกรณ์ก่อนรับ</button>
-          <button type="button" onClick={() => leave('/member/equipment')}>ขอเพิ่มจำนวน / เปลี่ยนอุปกรณ์</button>
-        </div>}
+        {reduce && !reviewing && (
+          <div className="member-flow-actions">
+            <button type="button" onClick={() => leave(`${backTo}/cancel`)}>
+              เปลี่ยนใจไม่ยืมเลย
+            </button>
+          </div>
+        )}
+        {!reduce && !reviewing && request.approved && (
+          <div className="member-flow-actions">
+            <button type="button" onClick={() => leave(`${backTo}/reduce`)}>
+              ลดจำนวนอุปกรณ์ก่อนรับ
+            </button>
+            <button type="button" onClick={() => leave('/member/equipment')}>
+              ขอเพิ่มจำนวน / เปลี่ยนอุปกรณ์
+            </button>
+          </div>
+        )}
       </form>
-      <dialog ref={dialog} className="member-request-dialog member-edit-dialog" aria-labelledby="request-edit-dialog-title" data-edit-dialog={dialogCase}>
-        {dialogCase === 'date' && nextDate !== undefined ? <>
-          <h2 id="request-edit-dialog-title">เลือกวันรับ–คืน</h2>
-          <p>ช่วงเวลา {start}–{end} น.<br />{nextDate} พ.ย. ว่าง {previousQuantity} ชิ้นตามจำนวนที่ขอแก้ไข</p>
-          <div className="member-flow-actions">
-            <button onClick={() => dialog.current?.close()}>กลับ</button>
-            <button className="member-flow-primary" onClick={() => {
-              setDay(nextDate)
-              setReturnDay(nextDate)
-              dialog.current?.close()
-            }}>{nextDate} พ.ย.</button>
-          </div>
-        </> : dialogCase === 'discard' ? <>
-          <h2 id="request-edit-dialog-title">ออกโดยไม่บันทึก?</h2>
-          <p>ข้อมูลที่แก้ไขยังไม่ได้บันทึก คำขอเดิมและยอดสำรองยังไม่เปลี่ยน</p>
-          <div className="member-flow-actions">
-            <button onClick={() => dialog.current?.close()}>แก้ไขต่อ</button>
-            <Link className="member-flow-primary" to={leaveTo} replace>ไม่บันทึก</Link>
-          </div>
-        </> : dialogCase === 'time' ? <>
-          <h2 id="request-edit-dialog-title">ยังแก้ไขคำขอไม่ได้</h2>
-          <p>เวลาคืนต้องอยู่หลังเวลารับอุปกรณ์</p>
-          <div className="member-flow-actions"><button className="member-flow-primary" onClick={() => dialog.current?.close()}>กลับไปแก้ไข</button></div>
-        </> : dialogCase === 'stock' ? <>
-          <h2 id="request-edit-dialog-title">ยังแก้ไขคำขอไม่ได้</h2>
-          <p>ช่วงเวลานี้มีอุปกรณ์ไม่เพียงพอ กรุณาเลือกช่วงเวลาอื่น</p>
-          <div className="member-flow-actions"><button className="member-flow-primary" onClick={() => dialog.current?.close()}>กลับไปแก้ไข</button></div>
-        </> : <>
-          <h2 id="request-edit-dialog-title">สถานะคำขอเปลี่ยนแล้ว</h2>
-          <p>คำขอนี้มีข้อมูลใหม่ระหว่างที่คุณทำรายการ</p>
-          <p>ข้อมูลที่แก้ยังไม่บันทึก กรุณาเปิดข้อมูลล่าสุดก่อนดำเนินการต่อ</p>
-          <div className="member-flow-actions">
-            <button onClick={() => dialog.current?.close()}>กลับ</button>
-            <Link className="member-flow-primary" to={backTo} replace>ดูข้อมูลล่าสุด</Link>
-          </div>
-        </>}
+      <dialog
+        ref={dialog}
+        className="member-request-dialog member-edit-dialog"
+        aria-labelledby="request-edit-dialog-title"
+        data-edit-dialog={dialogCase}
+      >
+        {dialogCase === 'date' && nextDate !== undefined ? (
+          <>
+            <h2 id="request-edit-dialog-title">เลือกวันรับ–คืน</h2>
+            <p>
+              ช่วงเวลา {start}–{end} น.
+              <br />
+              {nextDate} พ.ย. ว่าง {previousQuantity} ชิ้นตามจำนวนที่ขอแก้ไข
+            </p>
+            <div className="member-flow-actions">
+              <button onClick={() => dialog.current?.close()}>กลับ</button>
+              <button
+                className="member-flow-primary"
+                onClick={() => {
+                  setDay(nextDate)
+                  setReturnDay(nextDate)
+                  dialog.current?.close()
+                }}
+              >
+                {nextDate} พ.ย.
+              </button>
+            </div>
+          </>
+        ) : dialogCase === 'discard' ? (
+          <>
+            <h2 id="request-edit-dialog-title">ออกโดยไม่บันทึก?</h2>
+            <p>ข้อมูลที่แก้ไขยังไม่ได้บันทึก คำขอเดิมและยอดสำรองยังไม่เปลี่ยน</p>
+            <div className="member-flow-actions">
+              <button onClick={() => dialog.current?.close()}>แก้ไขต่อ</button>
+              <Link className="member-flow-primary" to={leaveTo} replace>
+                ไม่บันทึก
+              </Link>
+            </div>
+          </>
+        ) : dialogCase === 'time' ? (
+          <>
+            <h2 id="request-edit-dialog-title">ยังแก้ไขคำขอไม่ได้</h2>
+            <p>เวลาคืนต้องอยู่หลังเวลารับอุปกรณ์</p>
+            <div className="member-flow-actions">
+              <button className="member-flow-primary" onClick={() => dialog.current?.close()}>
+                กลับไปแก้ไข
+              </button>
+            </div>
+          </>
+        ) : dialogCase === 'stock' ? (
+          <>
+            <h2 id="request-edit-dialog-title">ยังแก้ไขคำขอไม่ได้</h2>
+            <p>ช่วงเวลานี้มีอุปกรณ์ไม่เพียงพอ กรุณาเลือกช่วงเวลาอื่น</p>
+            <div className="member-flow-actions">
+              <button className="member-flow-primary" onClick={() => dialog.current?.close()}>
+                กลับไปแก้ไข
+              </button>
+            </div>
+          </>
+        ) : (
+          <>
+            <h2 id="request-edit-dialog-title">สถานะคำขอเปลี่ยนแล้ว</h2>
+            <p>คำขอนี้มีข้อมูลใหม่ระหว่างที่คุณทำรายการ</p>
+            <p>ข้อมูลที่แก้ยังไม่บันทึก กรุณาเปิดข้อมูลล่าสุดก่อนดำเนินการต่อ</p>
+            <div className="member-flow-actions">
+              <button onClick={() => dialog.current?.close()}>กลับ</button>
+              <Link className="member-flow-primary" to={backTo} replace>
+                ดูข้อมูลล่าสุด
+              </Link>
+            </div>
+          </>
+        )}
       </dialog>
     </>
   )

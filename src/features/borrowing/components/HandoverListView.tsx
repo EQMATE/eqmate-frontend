@@ -74,7 +74,10 @@ export default function HandoverListView() {
             <ErrorState onRetry={() => query.refetch()} />
           ) : visible.length === 0 ? (
             search.trim() ? (
-              <EmptyState message="ไม่พบรายการที่ค้นหา" action={{ label: 'ล้างการค้นหา', onClick: () => setSearch('') }} />
+              <EmptyState
+                message="ไม่พบรายการที่ค้นหา"
+                action={{ label: 'ล้างการค้นหา', onClick: () => setSearch('') }}
+              />
             ) : (
               <EmptyState message={TABS.find((entry) => entry.value === tab)!.empty} />
             )

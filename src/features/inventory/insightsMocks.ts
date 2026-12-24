@@ -13,7 +13,8 @@ export const FORECAST_BARS = [45, 45, 60, 75, 90, 105, 105, 75, 60, 45, 45, 60, 
 export const OVER_STOCK_FROM = 4
 export const OVER_STOCK_TO = 6
 export const AXIS = { start: '3 มี.ค.', today: 'วันนี้ 10', risk: '15–18 มี.ค.', end: '24 มี.ค.' }
-export const FORECAST_WARNING = '15–18 มี.ค. คาดว่าต้องการสูงสุด 7 ชิ้น (มี 5) ตรงกับช่วงงานกีฬาคณะ ปีก่อนยืม 6–7 ชิ้น'
+export const FORECAST_WARNING =
+  '15–18 มี.ค. คาดว่าต้องการสูงสุด 7 ชิ้น (มี 5) ตรงกับช่วงงานกีฬาคณะ ปีก่อนยืม 6–7 ชิ้น'
 
 export const RISK_CARDS = [
   {
@@ -34,7 +35,11 @@ export const RISK_CARDS = [
   },
 ] as const
 
-export const MAINTENANCE = { title: 'ไมค์ไร้สาย AU-002', subtitle: 'มีแนวโน้มชำรุดใน ~30 วัน ใช้งาน 42 ครั้ง', level: 'ตรวจเช็ก' }
+export const MAINTENANCE = {
+  title: 'ไมค์ไร้สาย AU-002',
+  subtitle: 'มีแนวโน้มชำรุดใน ~30 วัน ใช้งาน 42 ครั้ง',
+  level: 'ตรวจเช็ก',
+}
 
 export const HABIT_STATS = [
   { value: '3.2 วัน', label: 'จองล่วงหน้าเฉลี่ย' },
@@ -53,12 +58,31 @@ export const HEATMAP_LEVELS = [
   [0, 1, 1, 1, 1],
   [0, 0, 1, 1, 1],
 ]
-export const HEATMAP_TIP = 'ศุกร์ 16:00-18:00 รับของมากที่สุด → แนะนำเพิ่ม Staff ประจำช่วงนี้  คืนช้าส่วนใหญ่เกิดวันจันทร์หลังงานสุดสัปดาห์'
+export const HEATMAP_TIP =
+  'ศุกร์ 16:00-18:00 รับของมากที่สุด → แนะนำเพิ่ม Staff ประจำช่วงนี้  คืนช้าส่วนใหญ่เกิดวันจันทร์หลังงานสุดสัปดาห์'
 export const TOP_CROSS_CLUB = 'ชมรมดนตรี'
 
 /** Late-return rows use codes that exist in the mock data (TX001, TX003, REQ-0145). */
 export const LATE_RETURNS = [
-  { initial: 'ส', name: 'ส้มโอ · #TX001', detail: 'เก้าอี้พับ ×2 · กำหนด 14 มี.ค.', chance: '64%', tone: 'danger' },
-  { initial: 'ม', name: 'มังคุด · #TX003', detail: 'เก้าอี้พับ ×8 · กำหนด 13 มี.ค.', chance: '38%', tone: 'warning' },
-  { initial: 'ล', name: 'ลำไย · #REQ-0145', detail: 'Canon ×1 · กำหนด 20 มี.ค.', chance: '9%', tone: 'success' },
+  {
+    initial: 'ส',
+    name: 'ส้มโอ · #TX001',
+    detail: 'เก้าอี้พับ ×2 · กำหนด 14 มี.ค.',
+    chance: '64%',
+    tone: 'danger',
+  },
+  {
+    initial: 'ม',
+    name: 'มังคุด · #TX003',
+    detail: 'เก้าอี้พับ ×8 · กำหนด 13 มี.ค.',
+    chance: '38%',
+    tone: 'warning',
+  },
+  {
+    initial: 'ล',
+    name: 'ลำไย · #REQ-0145',
+    detail: 'Canon ×1 · กำหนด 20 มี.ค.',
+    chance: '9%',
+    tone: 'success',
+  },
 ] as const

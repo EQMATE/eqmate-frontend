@@ -13,7 +13,7 @@ export function borrowingAccess(equipmentId: string) {
 }
 
 export function requiresGuarantor(items: Booking[]) {
-  return items.some(item => borrowingAccess(item.equipmentId) === 'guarantor')
+  return items.some((item) => borrowingAccess(item.equipmentId) === 'guarantor')
 }
 
 export function validGuarantor(value: string) {

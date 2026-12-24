@@ -3,7 +3,8 @@ import Icon from '../../../components/ui/Icon'
 import { cardClass } from '../../../components/ui/card'
 import { RETURN_POINT_PATH, useReturnPoint } from '../returnPoint'
 
-const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary'
+const focusRing =
+  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary'
 
 /** Entry to the return point form, on the return list (not in Figma, implementation-plan §2.11). */
 export default function ReturnPointCard() {
@@ -23,12 +24,17 @@ export default function ReturnPointCard() {
   }
 
   return (
-    <section aria-label="จุดรับคืน" className={cardClass('frosted', 'flex w-full items-center gap-3 px-4 py-3')}>
+    <section
+      aria-label="จุดรับคืน"
+      className={cardClass('frosted', 'flex w-full items-center gap-3 px-4 py-3')}
+    >
       <Icon name="mapPin" className="h-6 w-[19px] text-brand-primary" />
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <p className="text-micro text-text-muted">จุดรับคืน</p>
         <p className="text-caption break-words text-text-card-title">{point.name}</p>
-        {point.note && <p className="text-meta font-normal break-words text-text-muted">{point.note}</p>}
+        {point.note && (
+          <p className="text-meta font-normal break-words text-text-muted">{point.note}</p>
+        )}
       </div>
       <Link
         to={RETURN_POINT_PATH}

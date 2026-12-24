@@ -3,7 +3,15 @@ import Icon from '../../../components/ui/Icon'
 import { cn } from '../../../utils/cn'
 import { formatNumericDate } from '../../../utils/date'
 
-export function FieldLabel({ htmlFor, children, required }: { htmlFor: string; children: string; required?: boolean }) {
+export function FieldLabel({
+  htmlFor,
+  children,
+  required,
+}: {
+  htmlFor: string
+  children: string
+  required?: boolean
+}) {
   return (
     <div className="flex items-center gap-1">
       <label htmlFor={htmlFor} className="text-meta text-text-card-title">
@@ -44,11 +52,23 @@ type FieldProps = {
   className?: string
 }
 
-type TextFieldProps = FieldProps & Pick<InputHTMLAttributes<HTMLInputElement>, 'inputMode' | 'placeholder'>
+type TextFieldProps = FieldProps &
+  Pick<InputHTMLAttributes<HTMLInputElement>, 'inputMode' | 'placeholder'>
 
 /** Labelled 12 px text field of the edit screens (`1:5717`). */
 export function TextField(props: TextFieldProps) {
-  const { label, name, value, onChange, onBlur, required, error, className, inputMode, placeholder } = props
+  const {
+    label,
+    name,
+    value,
+    onChange,
+    onBlur,
+    required,
+    error,
+    className,
+    inputMode,
+    placeholder,
+  } = props
   const id = useId()
   const errorId = `${id}-error`
   return (
@@ -86,7 +106,8 @@ type SelectFieldProps = FieldProps & {
 
 /** Labelled native select with the Figma chevron (`1:4701`). */
 export function SelectField(props: SelectFieldProps) {
-  const { label, name, value, onChange, onBlur, required, error, className, options, placeholder } = props
+  const { label, name, value, onChange, onBlur, required, error, className, options, placeholder } =
+    props
   const id = useId()
   const errorId = `${id}-error`
   return (
@@ -116,7 +137,10 @@ export function SelectField(props: SelectFieldProps) {
             </option>
           ))}
         </select>
-        <Icon name="chevronDown" className="pointer-events-none absolute top-[11px] right-3 size-4 text-text-muted" />
+        <Icon
+          name="chevronDown"
+          className="pointer-events-none absolute top-[11px] right-3 size-4 text-text-muted"
+        />
       </div>
       <FieldError id={errorId} message={error} />
     </div>
@@ -135,7 +159,10 @@ export function DateField(props: FieldProps & { max: string }) {
         {label}
       </FieldLabel>
       <div className={boxClass(error)}>
-        <span aria-hidden="true" className="flex h-full items-center gap-2 px-3 text-[12px] font-medium text-text-card-title">
+        <span
+          aria-hidden="true"
+          className="flex h-full items-center gap-2 px-3 text-[12px] font-medium text-text-card-title"
+        >
           <span className="min-w-0 flex-1 truncate">{value ? formatNumericDate(value) : '-'}</span>
           <Icon name="calendarField" className="size-4 text-text-muted" />
         </span>

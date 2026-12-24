@@ -5,10 +5,11 @@ import { getScoreCase, scoreCaseQuery } from '../reliability-score/score-data'
 
 const readKey = 'eqmate-member-read-notifications'
 export const noticeCategories = ['ทั้งหมด', 'คำขอ', 'ยืม–คืน', 'คะแนน'] as const
-export type NoticeKind = 'return' | 'overdue' | 'pickup' | 'partial' | 'request' | 'rejected' | 'score' | 'verified'
+export type NoticeKind =
+  'return' | 'overdue' | 'pickup' | 'partial' | 'request' | 'rejected' | 'score' | 'verified'
 export type Notice = {
   id: string
-  category: Exclude<typeof noticeCategories[number], 'ทั้งหมด'>
+  category: Exclude<(typeof noticeCategories)[number], 'ทั้งหมด'>
   meta: string
   title: string
   body: string
@@ -22,45 +23,81 @@ export type Notice = {
 
 export function getMemberNotices(scenario: string | null = null): Notice[] {
   const activities = getActivities()
-  const loans: Notice[] = getDueLoans(activities).filter(loan => !loan.pendingInspection).map(loan => {
-    const overdue = loan.countdown.tone === 'danger'
-    const due = loan.heading.replace('คืน · ', '')
-    const items = loan.items.map(item => item.name).join(' · ')
-    const quantity = loan.items.reduce((total, item) => total + item.remaining, 0)
-    return {
-      id: `return:${loan.id}:${loan.time}:${loan.items.map(item => item.remaining).join(',')}`,
-      category: 'ยืม–คืน', meta: loan.club, kind: overdue ? 'overdue' : 'return',
-      title: overdue ? 'เกินกำหนดคืนอุปกรณ์แล้ว' : `ต้องคืนอุปกรณ์${due}`,
-      body: `คืน ${items} ${quantity} ชิ้น ก่อน ${loan.time} น. ที่${loan.location}`,
-      to: loan.returnTo, action: 'คืนของ',
-      todo: {
-        title: overdue ? 'เกินกำหนดคืนอุปกรณ์แล้ว' : `คืนอุปกรณ์ภายใน${due}`,
-        time: loan.time, badge: overdue ? 'เกินกำหนด' : due, note: loan.countdown.label,
-        context: `${loan.club} · อุปกรณ์ ${quantity} ชิ้น`,
-      },
-    }
-  })
-  const requests: Notice[] = activities.flatMap(({ title, requests }) => requests.map((request): Notice => {
-    const verified = request.cancellation?.state === 'settled' && request.cancellation.verified
-    const pickup = request.status === 'รอรับอุปกรณ์' || request.status === 'อนุมัติบางส่วน'
-    const partial = request.status === 'อนุมัติบางส่วน'
-    const rejected = request.status === 'ถูกปฏิเสธ' || request.cancellation?.state === 'settled'
-    return {
-      id: `request:${request.id}:${request.status}:${request.revision ?? 0}`, category: 'คำขอ', meta: request.club,
-      title: verified ? 'มีผลตรวจสอบจากชมรม' : request.cancellation?.state === 'settled' ? 'ยกเลิกคำขอแล้ว' : request.status,
-      body: `${request.id} · ${title}${request.cancellation ? ' · ' + request.cancellation.reason : ''}`,
-      to: `/member/borrowings/${request.id}`, action: verified ? 'ดูผลล่าสุด' : pickup ? 'ดูจุดรับ' : 'ดูคำขอ', verified,
-      kind: verified ? 'verified' : rejected ? 'rejected' : partial ? 'partial' : pickup ? 'pickup' : 'request',
-      todo: pickup ? {
-        title: `ไปรับ${getEquipment(request.items[0]?.equipmentId)?.name ?? 'อุปกรณ์'}`,
-        time: request.pickupUntil, badge: 'ไปรับได้', note: getRequestLocation(request),
-        context: `${request.club} · ${request.status}`,
-      } : undefined,
-    }
-  }))
-  const scores: Notice[] = getScoreCase(scenario).events.map(event => ({
-    id: `score:${event.id}`, category: 'คะแนน', meta: event.reference, title: event.title, date: event.date, kind: 'score',
-    body: `${event.detail} · ${event.impact}`, action: 'ดูรายละเอียดคะแนน', to: `/member/reliability-score/events/${event.id}${scoreCaseQuery(scenario)}`,
+  const loans: Notice[] = getDueLoans(activities)
+    .filter((loan) => !loan.pendingInspection)
+    .map((loan) => {
+      const overdue = loan.countdown.tone === 'danger'
+      const due = loan.heading.replace('คืน · ', '')
+      const items = loan.items.map((item) => item.name).join(' · ')
+      const quantity = loan.items.reduce((total, item) => total + item.remaining, 0)
+      return {
+        id: `return:${loan.id}:${loan.time}:${loan.items.map((item) => item.remaining).join(',')}`,
+        category: 'ยืม–คืน',
+        meta: loan.club,
+        kind: overdue ? 'overdue' : 'return',
+        title: overdue ? 'เกินกำหนดคืนอุปกรณ์แล้ว' : `ต้องคืนอุปกรณ์${due}`,
+        body: `คืน ${items} ${quantity} ชิ้น ก่อน ${loan.time} น. ที่${loan.location}`,
+        to: loan.returnTo,
+        action: 'คืนของ',
+        todo: {
+          title: overdue ? 'เกินกำหนดคืนอุปกรณ์แล้ว' : `คืนอุปกรณ์ภายใน${due}`,
+          time: loan.time,
+          badge: overdue ? 'เกินกำหนด' : due,
+          note: loan.countdown.label,
+          context: `${loan.club} · อุปกรณ์ ${quantity} ชิ้น`,
+        },
+      }
+    })
+  const requests: Notice[] = activities.flatMap(({ title, requests }) =>
+    requests.map((request): Notice => {
+      const verified = request.cancellation?.state === 'settled' && request.cancellation.verified
+      const pickup = request.status === 'รอรับอุปกรณ์' || request.status === 'อนุมัติบางส่วน'
+      const partial = request.status === 'อนุมัติบางส่วน'
+      const rejected = request.status === 'ถูกปฏิเสธ' || request.cancellation?.state === 'settled'
+      return {
+        id: `request:${request.id}:${request.status}:${request.revision ?? 0}`,
+        category: 'คำขอ',
+        meta: request.club,
+        title: verified
+          ? 'มีผลตรวจสอบจากชมรม'
+          : request.cancellation?.state === 'settled'
+            ? 'ยกเลิกคำขอแล้ว'
+            : request.status,
+        body: `${request.id} · ${title}${request.cancellation ? ' · ' + request.cancellation.reason : ''}`,
+        to: `/member/borrowings/${request.id}`,
+        action: verified ? 'ดูผลล่าสุด' : pickup ? 'ดูจุดรับ' : 'ดูคำขอ',
+        verified,
+        kind: verified
+          ? 'verified'
+          : rejected
+            ? 'rejected'
+            : partial
+              ? 'partial'
+              : pickup
+                ? 'pickup'
+                : 'request',
+        todo: pickup
+          ? {
+              title: `ไปรับ${getEquipment(request.items[0]?.equipmentId)?.name ?? 'อุปกรณ์'}`,
+              time: request.pickupUntil,
+              badge: 'ไปรับได้',
+              note: getRequestLocation(request),
+              context: `${request.club} · ${request.status}`,
+            }
+          : undefined,
+      }
+    }),
+  )
+  const scores: Notice[] = getScoreCase(scenario).events.map((event) => ({
+    id: `score:${event.id}`,
+    category: 'คะแนน',
+    meta: event.reference,
+    title: event.title,
+    date: event.date,
+    kind: 'score',
+    body: `${event.detail} · ${event.impact}`,
+    action: 'ดูรายละเอียดคะแนน',
+    to: `/member/reliability-score/events/${event.id}${scoreCaseQuery(scenario)}`,
   }))
   return [...loans, ...requests, ...scores]
 }
@@ -69,16 +106,22 @@ export function readNoticeIds(): string[] {
   try {
     const value: unknown = JSON.parse(sessionStorage.getItem(readKey) ?? '[]')
     return Array.isArray(value) ? value.filter((id): id is string => typeof id === 'string') : []
-  } catch { return [] }
+  } catch {
+    return []
+  }
 }
 
 export function markNoticesRead(ids: string[]) {
   const next = [...new Set([...readNoticeIds(), ...ids])]
-  try { sessionStorage.setItem(readKey, JSON.stringify(next)) } catch { /* The current view retains its read state. */ }
+  try {
+    sessionStorage.setItem(readKey, JSON.stringify(next))
+  } catch {
+    /* The current view retains its read state. */
+  }
   return next
 }
 
 export function unreadNotificationCount() {
   const read = new Set(readNoticeIds())
-  return getMemberNotices().filter(notice => !read.has(notice.id)).length
+  return getMemberNotices().filter((notice) => !read.has(notice.id)).length
 }

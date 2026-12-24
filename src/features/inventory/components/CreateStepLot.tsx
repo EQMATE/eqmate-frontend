@@ -1,7 +1,13 @@
 import type { ReactNode } from 'react'
 import { MOCK_TODAY } from '../../../services/mockToday'
 import { cn } from '../../../utils/cn'
-import { MAX_POOL_QUANTITY, withBlank, type CreateDraft, type DetailStepErrors, type ResolvedDraft } from '../intake'
+import {
+  MAX_POOL_QUANTITY,
+  withBlank,
+  type CreateDraft,
+  type DetailStepErrors,
+  type ResolvedDraft,
+} from '../intake'
 import { DateField, FieldError, TextField } from './FormFields'
 import { DraftSummary, Note, SectionTitle, StepButtons, StepperRow } from './WizardParts'
 import { wizardCard } from './wizardStyles'
@@ -17,7 +23,14 @@ type CreateStepLotProps = {
 }
 
 /** Step 2 for pools (`1:4895`): first lot and starting condition. */
-export default function CreateStepLot({ draft, resolved, errors, attempted, onChange, onBack }: CreateStepLotProps) {
+export default function CreateStepLot({
+  draft,
+  resolved,
+  errors,
+  attempted,
+  onChange,
+  onBack,
+}: CreateStepLotProps) {
   const { good } = resolved
   const { quantity, damaged } = draft
   const counts: Array<[number, string, string]> = [
@@ -120,7 +133,10 @@ export default function CreateStepLot({ draft, resolved, errors, attempted, onCh
           {counts.map(([value, label, color], index) => (
             <p
               key={label}
-              className={cn('flex min-w-0 flex-1 flex-col items-center', index > 0 && 'border-l border-border-chip')}
+              className={cn(
+                'flex min-w-0 flex-1 flex-col items-center',
+                index > 0 && 'border-l border-border-chip',
+              )}
             >
               <span className={cn('text-stat-number font-semibold', color)}>{value}</span>
               <span className="text-micro-xs text-text-muted">{label}</span>

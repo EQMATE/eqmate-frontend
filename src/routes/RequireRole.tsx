@@ -8,8 +8,15 @@ export default function RequireRole({ role, club }: { role: Account; club?: stri
   const active = currentRole()
   const options = active && clubOptions(active)
   if (!active || (options?.length && !options.includes(currentClub()))) {
-    return <Navigate to="/member/login" replace state={{ from: location.pathname + location.search + location.hash }} />
+    return (
+      <Navigate
+        to="/member/login"
+        replace
+        state={{ from: location.pathname + location.search + location.hash }}
+      />
+    )
   }
-  if (active !== role || (club && currentClub() !== club)) return <Navigate to={ROLE[active]} replace />
+  if (active !== role || (club && currentClub() !== club))
+    return <Navigate to={ROLE[active]} replace />
   return <Outlet />
 }

@@ -1,5 +1,3 @@
 export default function BorrowerRecordCompensationPage() {
-  return (
-    <div>BorrowerRecordCompensationPage</div>
-  )
+  return <div>BorrowerRecordCompensationPage</div>
 }

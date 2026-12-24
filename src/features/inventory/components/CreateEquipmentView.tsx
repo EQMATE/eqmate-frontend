@@ -1,5 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { Navigate, useLocation, useNavigate, useNavigationType, useSearchParams } from 'react-router-dom'
+import {
+  Navigate,
+  useLocation,
+  useNavigate,
+  useNavigationType,
+  useSearchParams,
+} from 'react-router-dom'
 import BackHeader from '../../../components/common/BackHeader'
 import DiscardDialog from '../../../components/common/DiscardDialog'
 import { EmptyState, ErrorState, LoadingState } from '../../../components/common/States'
@@ -34,7 +40,10 @@ type CreateEquipmentViewProps = { actor?: string; clubName?: string }
  * Create wizard (`1:4640`, `1:4747`, `1:4895`, `1:5016`). Step and type live in the URL, the draft
  * only in memory. `?item=` adds units to that trackable item instead of creating one.
  */
-export default function CreateEquipmentView({ actor = 'Staff', clubName = '' }: CreateEquipmentViewProps) {
+export default function CreateEquipmentView({
+  actor = 'Staff',
+  clubName = '',
+}: CreateEquipmentViewProps) {
   const [params] = useSearchParams()
   const equipment = useEquipmentList()
   const targetId = params.get('item')
@@ -42,7 +51,15 @@ export default function CreateEquipmentView({ actor = 'Staff', clubName = '' }: 
   const target = items?.find((item) => item.id === targetId && item.trackingType === 'trackable')
 
   if (items && (!targetId || target)) {
-    return <Wizard key={targetId ?? 'new'} items={items} target={target} actor={actor} clubName={clubName} />
+    return (
+      <Wizard
+        key={targetId ?? 'new'}
+        items={items}
+        target={target}
+        actor={actor}
+        clubName={clubName}
+      />
+    )
   }
   return (
     <>
@@ -60,7 +77,12 @@ export default function CreateEquipmentView({ actor = 'Staff', clubName = '' }: 
   )
 }
 
-type WizardProps = { items: EquipmentDetail[]; target?: EquipmentDetail; actor: string; clubName: string }
+type WizardProps = {
+  items: EquipmentDetail[]
+  target?: EquipmentDetail
+  actor: string
+  clubName: string
+}
 
 type WizardState = { wizardDepth?: number; fromDetail?: boolean } | null
 
@@ -161,7 +183,9 @@ function Wizard({ items, target, actor, clubName }: WizardProps) {
     const invalid = Object.entries(errors).find(([, message]) => message)?.[0]
     if (invalid) {
       // The duplicate-ID error belongs to the start number, which is the field to fix.
-      const field = event.currentTarget.elements.namedItem(invalid === 'ids' ? 'startNumber' : invalid)
+      const field = event.currentTarget.elements.namedItem(
+        invalid === 'ids' ? 'startNumber' : invalid,
+      )
       if (field instanceof HTMLElement) field.focus()
       return
     }
@@ -204,7 +228,12 @@ function Wizard({ items, target, actor, clubName }: WizardProps) {
             ...info,
             trackingType: 'pool',
             damaged: draft.damaged,
-            lot: { name: resolved.lotName, quantity: draft.quantity, price: draft.price, date: draft.date },
+            lot: {
+              name: resolved.lotName,
+              quantity: draft.quantity,
+              price: draft.price,
+              date: draft.date,
+            },
           }
         : {
             ...info,
@@ -236,7 +265,8 @@ function Wizard({ items, target, actor, clubName }: WizardProps) {
           : ['เพิ่มอุปกรณ์ใหม่', 'สร้างรายการใหม่ในคลัง']
 
   const name = draft.name.trim().toLowerCase()
-  const duplicate = target || savedPath ? undefined : items.find((item) => item.name.trim().toLowerCase() === name)
+  const duplicate =
+    target || savedPath ? undefined : items.find((item) => item.name.trim().toLowerCase() === name)
 
   return (
     <>
@@ -262,7 +292,9 @@ function Wizard({ items, target, actor, clubName }: WizardProps) {
               onType={(next) => navigate(url(1, next), { replace: true, state })}
               onChange={change}
               onNameBlur={() => setNameTouched(true)}
-              onOpenDuplicate={() => duplicate && guard(() => navigate(equipmentDetailPath(duplicate)))}
+              onOpenDuplicate={() =>
+                duplicate && guard(() => navigate(equipmentDetailPath(duplicate)))
+              }
               onReceive={() => {
                 // The data stays in memory: back from the receive form returns here.
                 keepWizard({ key, draft, attempted, nameTouched })
@@ -299,7 +331,9 @@ function Wizard({ items, target, actor, clubName }: WizardProps) {
               saving={saving || savedPath !== null}
               disabled={!online}
               error={
-                online ? (create.error ?? add.error)?.message : 'ออฟไลน์อยู่ — ต้องเชื่อมต่ออินเทอร์เน็ตเพื่อบันทึก'
+                online
+                  ? (create.error ?? add.error)?.message
+                  : 'ออฟไลน์อยู่ — ต้องเชื่อมต่ออินเทอร์เน็ตเพื่อบันทึก'
               }
               onEdit={() => unwind(depth, 1)}
               onSave={save}

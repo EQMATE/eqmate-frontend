@@ -24,17 +24,30 @@ export function lotOnHand(lot: PoolLot): number {
 
 type PoolLine = Extract<HandoverItem, { trackingType: 'pool' }>
 
-function poolLinesOf(handovers: Handover[], itemId: string, statuses: (status: Handover['status']) => boolean) {
+function poolLinesOf(
+  handovers: Handover[],
+  itemId: string,
+  statuses: (status: Handover['status']) => boolean,
+) {
   return handovers
     .filter((handover) => statuses(handover.status))
     .flatMap((handover) =>
       handover.items
-        .filter((line): line is PoolLine => line.trackingType === 'pool' && inventoryIdOf(line.code) === itemId)
+        .filter(
+          (line): line is PoolLine =>
+            line.trackingType === 'pool' && inventoryIdOf(line.code) === itemId,
+        )
         .map((line) => ({ handover, line })),
     )
 }
 
-export type LotStock = { onHand: number; damaged: number; reserved: number; borrowed: number; free: number }
+export type LotStock = {
+  onHand: number
+  damaged: number
+  reserved: number
+  borrowed: number
+  free: number
+}
 
 /**
  * Stock of one lot (looked up by item + lot id). Reserved and borrowed come from the handover records;
@@ -42,7 +55,12 @@ export type LotStock = { onHand: number; damaged: number; reserved: number; borr
  * Item-level edit changes (ชำรุด / ส่งซ่อม / สูญหาย on edit pool) are not attributed to a lot, so `free`
  * may read higher than the item's available count; approval is validated against the item.
  */
-export function lotStock(item: EquipmentDetail, lot: PoolLot, handovers: Handover[], exceptHandoverId?: string): LotStock {
+export function lotStock(
+  item: EquipmentDetail,
+  lot: PoolLot,
+  handovers: Handover[],
+  exceptHandoverId?: string,
+): LotStock {
   const taken = (statuses: (status: Handover['status']) => boolean, outstanding: boolean) =>
     sum(
       poolLinesOf(handovers, item.id, statuses)
@@ -50,14 +68,23 @@ export function lotStock(item: EquipmentDetail, lot: PoolLot, handovers: Handove
         .flatMap(({ handover, line }) =>
           line.lots
             .filter((entry) => entry.id === lot.id)
-            .map((entry) => entry.quantity - (outstanding ? recordedFromLot(handover, line.code, lot.id) : 0)),
+            .map(
+              (entry) =>
+                entry.quantity - (outstanding ? recordedFromLot(handover, line.code, lot.id) : 0),
+            ),
         ),
     )
   const onHand = lotOnHand(lot)
   const damaged = lot.damaged ?? 0
   const reserved = taken((status) => RESERVING.has(status), false)
   const borrowed = taken((status) => status === 'completed', true)
-  return { onHand, damaged, reserved, borrowed, free: Math.max(0, onHand - damaged - reserved - borrowed) }
+  return {
+    onHand,
+    damaged,
+    reserved,
+    borrowed,
+    free: Math.max(0, onHand - damaged - reserved - borrowed),
+  }
 }
 
 /** "รับ 5 ส.ค. 2568 · งบสโมสร" (inventory) → "5/8/2568" (the pickup screen's format). */
@@ -97,25 +124,28 @@ export function withLiveStock(request: BorrowRequest, items: EquipmentDetail[]):
  * received with "+ รับของเพิ่ม" appears at pickup): every lot of the item, `quantity` = this record's
  * reservation on it, `remaining` = what this record may take from it. Other records are unchanged.
  */
-export function withPickupLots(handover: Handover, items: EquipmentDetail[], handovers: Handover[]): Handover {
+export function withPickupLots(
+  handover: Handover,
+  items: EquipmentDetail[],
+  handovers: Handover[],
+): Handover {
   if (handover.status !== 'waiting') return handover
   return {
     ...handover,
     items: handover.items.map((line): HandoverItem => {
       const item = items.find((entry) => entry.id === inventoryIdOf(line.code))
       if (line.trackingType !== 'pool' || !item?.lots) return line
-      const own = (lotId: string) => sum(line.lots.filter((lot) => lot.id === lotId).map((lot) => lot.quantity))
+      const own = (lotId: string) =>
+        sum(line.lots.filter((lot) => lot.id === lotId).map((lot) => lot.quantity))
       return {
         ...line,
-        lots: item.lots.map(
-          (lot): HandoverLot => ({
-            id: lot.id,
-            name: lot.name,
-            receivedLabel: numericLotDate(lot.receivedLabel),
-            quantity: own(lot.id),
-            remaining: lotStock(item, lot, handovers, handover.id).free,
-          }),
-        ),
+        lots: item.lots.map((lot): HandoverLot => ({
+          id: lot.id,
+          name: lot.name,
+          receivedLabel: numericLotDate(lot.receivedLabel),
+          quantity: own(lot.id),
+          remaining: lotStock(item, lot, handovers, handover.id).free,
+        })),
       }
     }),
   }
@@ -172,48 +202,84 @@ export function checkHolds(items: EquipmentDetail[], handovers: Handover[]): str
   const problems: string[] = []
   for (const handover of handovers) {
     for (const line of handover.items) {
-      if (!items.some((item) => item.id === inventoryIdOf(line.code))) problems.push(`${handover.code}: ${line.code} not in inventory`)
+      if (!items.some((item) => item.id === inventoryIdOf(line.code)))
+        problems.push(`${handover.code}: ${line.code} not in inventory`)
     }
   }
   for (const item of items) {
     const linesOf = (match: (status: Handover['status']) => boolean) =>
       handovers
         .filter((handover) => match(handover.status))
-        .flatMap((handover) => handover.items.filter((line) => inventoryIdOf(line.code) === item.id).map((line) => ({ handover, line })))
+        .flatMap((handover) =>
+          handover.items
+            .filter((line) => inventoryIdOf(line.code) === item.id)
+            .map((line) => ({ handover, line })),
+        )
     const reserving = linesOf((status) => RESERVING.has(status))
     const borrowing = linesOf((status) => status === 'completed')
     const out = (handover: Handover, line: HandoverItem) => {
       const open = outstandingOf(handover)
-      return line.trackingType === 'trackable' ? open.units[line.code].length : sum(Object.values(open.lots[line.code]))
+      return line.trackingType === 'trackable'
+        ? open.units[line.code].length
+        : sum(Object.values(open.lots[line.code]))
     }
     const reserved = sum(reserving.map(({ line }) => line.approvedQuantity))
     const borrowed = sum(borrowing.map(({ handover, line }) => out(handover, line)))
     const tag = item.code
-    if (item.reservedUnits !== reserved) problems.push(`${tag}: reserved ${item.reservedUnits} ≠ records ${reserved}`)
-    if (item.borrowedUnits !== borrowed) problems.push(`${tag}: borrowed ${item.borrowedUnits} ≠ records ${borrowed}`)
-    const parts = item.availableUnits + item.reservedUnits + item.borrowedUnits + item.damagedUnits + item.repairUnits
-    if (parts !== item.totalUnits) problems.push(`${tag}: parts ${parts} ≠ total ${item.totalUnits}`)
+    if (item.reservedUnits !== reserved)
+      problems.push(`${tag}: reserved ${item.reservedUnits} ≠ records ${reserved}`)
+    if (item.borrowedUnits !== borrowed)
+      problems.push(`${tag}: borrowed ${item.borrowedUnits} ≠ records ${borrowed}`)
+    const parts =
+      item.availableUnits +
+      item.reservedUnits +
+      item.borrowedUnits +
+      item.damagedUnits +
+      item.repairUnits
+    if (parts !== item.totalUnits)
+      problems.push(`${tag}: parts ${parts} ≠ total ${item.totalUnits}`)
     const records = new Set(reserving.map(({ handover }) => handover.id)).size
-    if (item.reservedRequestCount !== records) problems.push(`${tag}: reservedRequestCount ${item.reservedRequestCount} ≠ ${records}`)
-    if (Object.values(item).some((value) => typeof value === 'number' && value < 0)) problems.push(`${tag}: negative count`)
+    if (item.reservedRequestCount !== records)
+      problems.push(`${tag}: reservedRequestCount ${item.reservedRequestCount} ≠ ${records}`)
+    if (Object.values(item).some((value) => typeof value === 'number' && value < 0))
+      problems.push(`${tag}: negative count`)
 
     if (item.trackingType === 'trackable') {
       const units = item.units ?? []
-      const ids = (status: string) => units.filter((unit) => unit.status === status).map((unit) => unit.id).sort()
-      const reservedIds = reserving.flatMap(({ line }) => (line.trackingType === 'trackable' ? line.units.map((unit) => unit.id) : [])).sort()
-      const borrowedIds = borrowing.flatMap(({ handover, line }) => (line.trackingType === 'trackable' ? outstandingOf(handover).units[line.code] : [])).sort()
-      if (ids('reserved').join() !== reservedIds.join()) problems.push(`${tag}: reserved units ${ids('reserved')} ≠ ${reservedIds}`)
-      if (ids('borrowed').join() !== borrowedIds.join()) problems.push(`${tag}: borrowed units ${ids('borrowed')} ≠ ${borrowedIds}`)
-      if (units.length !== item.totalUnits) problems.push(`${tag}: ${units.length} units ≠ total ${item.totalUnits}`)
-      if (ids('available').length !== item.availableUnits) problems.push(`${tag}: available units ≠ ${item.availableUnits}`)
-      if (ids('damaged').length !== item.damagedUnits) problems.push(`${tag}: damaged units ≠ ${item.damagedUnits}`)
+      const ids = (status: string) =>
+        units
+          .filter((unit) => unit.status === status)
+          .map((unit) => unit.id)
+          .sort()
+      const reservedIds = reserving
+        .flatMap(({ line }) =>
+          line.trackingType === 'trackable' ? line.units.map((unit) => unit.id) : [],
+        )
+        .sort()
+      const borrowedIds = borrowing
+        .flatMap(({ handover, line }) =>
+          line.trackingType === 'trackable' ? outstandingOf(handover).units[line.code] : [],
+        )
+        .sort()
+      if (ids('reserved').join() !== reservedIds.join())
+        problems.push(`${tag}: reserved units ${ids('reserved')} ≠ ${reservedIds}`)
+      if (ids('borrowed').join() !== borrowedIds.join())
+        problems.push(`${tag}: borrowed units ${ids('borrowed')} ≠ ${borrowedIds}`)
+      if (units.length !== item.totalUnits)
+        problems.push(`${tag}: ${units.length} units ≠ total ${item.totalUnits}`)
+      if (ids('available').length !== item.availableUnits)
+        problems.push(`${tag}: available units ≠ ${item.availableUnits}`)
+      if (ids('damaged').length !== item.damagedUnits)
+        problems.push(`${tag}: damaged units ≠ ${item.damagedUnits}`)
     } else {
       const lots = item.lots ?? []
       const onHand = sum(lots.map(lotOnHand))
-      if (onHand !== item.totalUnits) problems.push(`${tag}: lots on hand ${onHand} ≠ total ${item.totalUnits}`)
+      if (onHand !== item.totalUnits)
+        problems.push(`${tag}: lots on hand ${onHand} ≠ total ${item.totalUnits}`)
       for (const lot of lots) {
         const stock = lotStock(item, lot, handovers)
-        if (stock.damaged + stock.reserved + stock.borrowed > stock.onHand) problems.push(`${tag} ${lot.id}: holds exceed the lot`)
+        if (stock.damaged + stock.reserved + stock.borrowed > stock.onHand)
+          problems.push(`${tag} ${lot.id}: holds exceed the lot`)
       }
     }
   }

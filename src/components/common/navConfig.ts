@@ -32,7 +32,9 @@ function matches(pathname: string, to: string) {
 
 /** Stock routes (`/staff/stock*`) and the calendar use the stock nav; everything else the borrow nav. */
 export function getNavVariant(pathname: string): NavVariant {
-  return matches(pathname, '/staff/stock') || matches(pathname, '/staff/calendar') ? 'stock' : 'borrow'
+  return matches(pathname, '/staff/stock') || matches(pathname, '/staff/calendar')
+    ? 'stock'
+    : 'borrow'
 }
 
 /** The item whose path is the longest prefix of the current path (e.g. `/staff/stock/new` → เพิ่ม). */

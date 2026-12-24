@@ -18,8 +18,14 @@ export function parseMovementFilter(value: string | null): MovementFilter {
   return MOVEMENT_FILTERS.find((filter) => filter.value === value)?.value ?? 'all'
 }
 
-export function filterMovements(rows: Movement[], filter: MovementFilter, itemId: string | null): Movement[] {
-  return rows.filter((row) => (!itemId || row.itemId === itemId) && (filter === 'all' || row.type === filter))
+export function filterMovements(
+  rows: Movement[],
+  filter: MovementFilter,
+  itemId: string | null,
+): Movement[] {
+  return rows.filter(
+    (row) => (!itemId || row.itemId === itemId) && (filter === 'all' || row.type === filter),
+  )
 }
 
 /** Groups rows (already newest first) by date. */

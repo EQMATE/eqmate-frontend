@@ -46,12 +46,20 @@ export default function CancelNoShowDialog({
           {error}
         </p>
       )}
-      {disabled && <p className="text-meta text-status-danger-text">ออฟไลน์อยู่ — ต้องเชื่อมต่ออินเทอร์เน็ตเพื่อยกเลิก</p>}
+      {disabled && (
+        <p className="text-meta text-status-danger-text">ออฟไลน์อยู่ — ต้องเชื่อมต่ออินเทอร์เน็ตเพื่อยกเลิก</p>
+      )}
       <div className="flex w-full gap-2.5">
         <Button variant="outline" className="flex-1" onClick={onClose}>
           ปิด
         </Button>
-        <Button variant="danger" className="flex-1" onClick={onConfirm} loading={submitting} disabled={disabled}>
+        <Button
+          variant="danger"
+          className="flex-1"
+          onClick={onConfirm}
+          loading={submitting}
+          disabled={disabled}
+        >
           ยืนยันยกเลิก
         </Button>
       </div>

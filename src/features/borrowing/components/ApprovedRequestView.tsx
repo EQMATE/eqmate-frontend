@@ -54,7 +54,9 @@ export default function ApprovedRequestView({ id }: { id: string }) {
       <BackHeader
         title="อนุมัติแล้ว"
         fallback={REQUEST_LIST}
-        subtitle={request && `#${request.code} · ${request.borrower.name} · ${request.borrower.clubName}`}
+        subtitle={
+          request && `#${request.code} · ${request.borrower.name} · ${request.borrower.clubName}`
+        }
       />
       <main className="page-box flex flex-col gap-3.5 pt-4 pb-6">
         {query.isPending ? (
@@ -64,7 +66,10 @@ export default function ApprovedRequestView({ id }: { id: string }) {
         ) : state === 'ok' ? (
           <ApprovedContent request={request!} record={request!.approval!} />
         ) : state === 'not-found' ? (
-          <EmptyState message="ไม่พบคำขอนี้" action={{ label: 'กลับไปหน้าคำขอ', onClick: () => navigate(REQUEST_LIST) }} />
+          <EmptyState
+            message="ไม่พบคำขอนี้"
+            action={{ label: 'กลับไปหน้าคำขอ', onClick: () => navigate(REQUEST_LIST) }}
+          />
         ) : state === 'not-approved' ? (
           // PROPOSAL (new UI text): the request is pending, rejected or cancelled.
           <EmptyState
@@ -97,7 +102,10 @@ function ApprovedContent({ request, record }: { request: BorrowRequest; record: 
 
   return (
     <>
-      <section aria-labelledby="approved-title" className={cardClass('frosted', 'flex flex-col items-center gap-2 p-[18px]')}>
+      <section
+        aria-labelledby="approved-title"
+        className={cardClass('frosted', 'flex flex-col items-center gap-2 p-[18px]')}
+      >
         <span className="flex size-16 items-center justify-center rounded-full bg-status-success">
           <Icon name="check32" className="size-8 text-text-on-brand" />
         </span>
@@ -123,7 +131,9 @@ function ApprovedContent({ request, record }: { request: BorrowRequest; record: 
               {index > 0 && <span aria-hidden="true" className="h-px w-full bg-border-chip" />}
               <div className="flex items-center justify-between gap-2">
                 <div className="flex min-w-0 flex-col gap-0.5">
-                  <p className="truncate text-card-title font-semibold text-text-card-title">{line.name}</p>
+                  <p className="truncate text-card-title font-semibold text-text-card-title">
+                    {line.name}
+                  </p>
                   <p className="text-meta font-normal text-text-muted">
                     ขอ {line.requested} · อนุมัติ {line.approved}
                   </p>
@@ -171,21 +181,42 @@ function ApprovedContent({ request, record }: { request: BorrowRequest; record: 
 }
 
 /** One reserved line (`1:3039`): header, stacked bar + legend, before/after table, footer, sold-out warning. */
-function StockAfterCard({ line, periodLabel }: { line: ApprovalSnapshotLine; periodLabel: string }) {
+function StockAfterCard({
+  line,
+  periodLabel,
+}: {
+  line: ApprovalSnapshotLine
+  periodLabel: string
+}) {
   const segments = stockSegments(line)
   const barTotal = segments.reduce((sum, segment) => sum + segment.count, 0)
   const rows = [
-    { label: 'ว่างให้ยืม', before: line.before.available, after: line.after.available, tone: 'available' as const },
-    { label: 'จองไว้ (รวมคำขอนี้)', before: line.before.reserved, after: line.after.reserved, tone: 'reserved' as const },
+    {
+      label: 'ว่างให้ยืม',
+      before: line.before.available,
+      after: line.after.available,
+      tone: 'available' as const,
+    },
+    {
+      label: 'จองไว้ (รวมคำขอนี้)',
+      before: line.before.reserved,
+      after: line.after.reserved,
+      tone: 'reserved' as const,
+    },
     { label: 'ถูกยืมอยู่', before: line.borrowed, after: line.borrowed, tone: null },
     { label: 'ชำรุด', before: line.damaged, after: line.damaged, tone: null },
   ]
 
   return (
-    <article aria-label={`ยอดในคลังหลังอนุมัติ ${line.name}`} className={cardClass('frosted', 'flex flex-col gap-2.5 p-3.5')}>
+    <article
+      aria-label={`ยอดในคลังหลังอนุมัติ ${line.name}`}
+      className={cardClass('frosted', 'flex flex-col gap-2.5 p-3.5')}
+    >
       <header className="flex items-center justify-between gap-2">
         <div className="flex min-w-0 flex-col gap-0.5">
-          <h3 className="truncate text-card-title font-semibold text-text-card-title">{line.name}</h3>
+          <h3 className="truncate text-card-title font-semibold text-text-card-title">
+            {line.name}
+          </h3>
           <p className="text-micro font-normal text-text-muted">ทั้งหมด {line.total} ชิ้นในคลัง</p>
         </div>
         <span className="inline-flex shrink-0 items-center rounded-pill bg-brand-primary px-[9px] py-[3px] text-micro leading-3 whitespace-nowrap text-text-on-brand">
@@ -198,7 +229,8 @@ function StockAfterCard({ line, periodLabel }: { line: ApprovalSnapshotLine; per
         {segments
           .filter((segment) => segment.count > 0)
           .map((segment) => {
-            const fits = (segment.count / barTotal) * BAR_WIDTH >= String(segment.count).length * 7 + 4
+            const fits =
+              (segment.count / barTotal) * BAR_WIDTH >= String(segment.count).length * 7 + 4
             return (
               <span
                 key={segment.kind}
@@ -217,11 +249,16 @@ function StockAfterCard({ line, periodLabel }: { line: ApprovalSnapshotLine; per
       <ul className="flex flex-wrap gap-x-3 gap-y-1.5">
         {segments.map((segment) => (
           <li key={segment.kind} className="flex items-center gap-1">
-            <span aria-hidden="true" className={cn('size-2.5 rounded-[3px]', segmentStyle[segment.kind].className)} />
+            <span
+              aria-hidden="true"
+              className={cn('size-2.5 rounded-[3px]', segmentStyle[segment.kind].className)}
+            />
             <span
               className={cn(
                 'text-micro whitespace-nowrap',
-                segment.kind === 'this' ? 'font-bold text-brand-primary' : 'font-medium text-text-muted',
+                segment.kind === 'this'
+                  ? 'font-bold text-brand-primary'
+                  : 'font-medium text-text-muted',
               )}
             >
               {segmentStyle[segment.kind].label} {segment.count}
@@ -234,7 +271,10 @@ function StockAfterCard({ line, periodLabel }: { line: ApprovalSnapshotLine; per
       <table className="w-full border-separate border-spacing-y-0.5 rounded-sm bg-white/60 px-1 py-1.5">
         <thead>
           <tr>
-            <th scope="col" className="px-1.5 py-[3px] text-left text-micro font-bold text-text-muted">
+            <th
+              scope="col"
+              className="px-1.5 py-[3px] text-left text-micro font-bold text-text-muted"
+            >
               สถานะ
             </th>
             <th scope="col" className="w-11 text-meta font-bold text-text-muted">
@@ -255,7 +295,13 @@ function StockAfterCard({ line, periodLabel }: { line: ApprovalSnapshotLine; per
             const cell = cn('h-7 text-center text-meta', shaded && 'bg-surface-stat')
             return (
               <tr key={row.label}>
-                <th scope="row" className={cn(cell, 'rounded-l-[8px] px-1.5 text-left font-medium text-text-card-title')}>
+                <th
+                  scope="row"
+                  className={cn(
+                    cell,
+                    'rounded-l-[8px] px-1.5 text-left font-medium text-text-card-title',
+                  )}
+                >
                   {row.label}
                 </th>
                 <td className={cn(cell, 'font-medium text-text-muted')}>{row.before}</td>
@@ -298,9 +344,14 @@ function StockAfterCard({ line, periodLabel }: { line: ApprovalSnapshotLine; per
         ยอดรวมยังเป็น {line.total} ชิ้นเท่าเดิม — แค่ย้าย {line.approved} ชิ้นจาก “ว่าง” ไปเป็น “จองไว้”
       </p>
       {line.after.available === 0 && (
-        <p role="note" className="flex items-center gap-1.5 rounded-[8px] bg-status-warning-tint px-2.5 py-2 text-meta font-medium text-status-warning-deep">
+        <p
+          role="note"
+          className="flex items-center gap-1.5 rounded-[8px] bg-status-warning-tint px-2.5 py-2 text-meta font-medium text-status-warning-deep"
+        >
           <Icon name="alert" className="size-3.5" />
-          <span className="min-w-0 flex-1">ว่างหมดแล้ว · คำขอใหม่ช่วง {periodLabel} จะเห็นรุ่นนี้เป็น “ไม่ว่าง”</span>
+          <span className="min-w-0 flex-1">
+            ว่างหมดแล้ว · คำขอใหม่ช่วง {periodLabel} จะเห็นรุ่นนี้เป็น “ไม่ว่าง”
+          </span>
         </p>
       )}
     </article>

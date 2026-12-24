@@ -6,7 +6,13 @@ import PhotoUpload from '../../../components/ui/PhotoUpload'
 import { useOnlineStatus } from '../../../hooks/useOnlineStatus'
 import { MOCK_TODAY } from '../../../services/mockToday'
 import { AUTO_RELEASE_TEXT } from '../../../services/pickupRule'
-import { allUnitIds, HANDOVER_LIST, initialLotQuantities, periodRange, validateHandover } from '../handover'
+import {
+  allUnitIds,
+  HANDOVER_LIST,
+  initialLotQuantities,
+  periodRange,
+  validateHandover,
+} from '../handover'
 import { useConfirmHandover } from '../handoverApi'
 import type { ConfirmHandoverPayload, Handover } from '../handoverTypes'
 import BorrowerSummaryCard from './BorrowerSummaryCard'
@@ -82,7 +88,10 @@ function ConfirmContent({ handover }: { handover: Handover }) {
         badge={{ label: 'Approved', tone: 'success' }}
         rows={[
           ['ช่วงยืม', periodRange(handover.borrowDateLabel, handover.returnDateLabel)],
-          ['คำขอ', `#${handover.requestCode} · อนุมัติ ${handover.approvedLabel.replace('/2569', '')}`],
+          [
+            'คำขอ',
+            `#${handover.requestCode} · อนุมัติ ${handover.approvedLabel.replace('/2569', '')}`,
+          ],
         ]}
       />
 
@@ -94,7 +103,9 @@ function ConfirmContent({ handover }: { handover: Handover }) {
           verifiedIds={verifiedUnitIds}
           onToggle={(unitId) =>
             setVerifiedUnitIds((current) =>
-              current.includes(unitId) ? current.filter((entry) => entry !== unitId) : [...current, unitId],
+              current.includes(unitId)
+                ? current.filter((entry) => entry !== unitId)
+                : [...current, unitId],
             )
           }
         />
@@ -107,7 +118,10 @@ function ConfirmContent({ handover }: { handover: Handover }) {
           item={item}
           quantities={lotQuantities[item.code] ?? {}}
           onChange={(lotId, value) =>
-            setLotQuantities((current) => ({ ...current, [item.code]: { ...current[item.code], [lotId]: value } }))
+            setLotQuantities((current) => ({
+              ...current,
+              [item.code]: { ...current[item.code], [lotId]: value },
+            }))
           }
         />
       ))}
@@ -131,9 +145,17 @@ function ConfirmContent({ handover }: { handover: Handover }) {
         </p>
       )}
       {!online && (
-        <p className="text-meta text-status-danger-text">ออฟไลน์อยู่ — ต้องเชื่อมต่ออินเทอร์เน็ตเพื่อยืนยันส่งมอบ</p>
+        <p className="text-meta text-status-danger-text">
+          ออฟไลน์อยู่ — ต้องเชื่อมต่ออินเทอร์เน็ตเพื่อยืนยันส่งมอบ
+        </p>
       )}
-      <Button variant="success" className="w-full" disabled={!online} loading={confirm.isPending} onClick={submit}>
+      <Button
+        variant="success"
+        className="w-full"
+        disabled={!online}
+        loading={confirm.isPending}
+        onClick={submit}
+      >
         ยืนยันส่งมอบ
       </Button>
     </>

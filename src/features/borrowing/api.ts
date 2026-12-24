@@ -46,7 +46,10 @@ export function useDashboardSummary() {
 export function useRequestList() {
   return useQuery({
     queryKey: borrowingKeys.list,
-    queryFn: () => mockDelay(null).then(() => buildRequestListItems(readRequests(), structuredClone(mockHandovers))),
+    queryFn: () =>
+      mockDelay(null).then(() =>
+        buildRequestListItems(readRequests(), structuredClone(mockHandovers)),
+      ),
     // Stock screens do not invalidate this list; refetch on every visit so the all-available check is current.
     staleTime: 0,
   })
@@ -104,7 +107,8 @@ export function useApproveRequest(id: string) {
   const queryClient = useQueryClient()
   const onSuccess = useDecisionSuccess(id)
   return useMutation({
-    mutationFn: (payload: ApprovePayload) => mockDelay(null).then(() => approveRequest(id, payload.quantities)),
+    mutationFn: (payload: ApprovePayload) =>
+      mockDelay(null).then(() => approveRequest(id, payload.quantities)),
     onSuccess,
     // A blocked approval (E-Q2) redraws the page with the live numbers its message quotes, and the list
     // re-checks which cards may still approve inline.

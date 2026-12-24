@@ -14,7 +14,10 @@ type BorrowerSummaryCardProps = {
 /** Borrower + status badge + label/value rows (`1:3463`, `1:3697`; return screens `1:1611` without a badge). */
 export default function BorrowerSummaryCard({ borrower, badge, rows }: BorrowerSummaryCardProps) {
   return (
-    <section aria-label="ข้อมูลผู้ยืม" className={cardClass('frosted', 'flex w-full flex-col gap-2.5 p-3.5')}>
+    <section
+      aria-label="ข้อมูลผู้ยืม"
+      className={cardClass('frosted', 'flex w-full flex-col gap-2.5 p-3.5')}
+    >
       <div className="flex items-center justify-between gap-2">
         <Link
           to={`/staff/borrowers/${borrower.id}`}

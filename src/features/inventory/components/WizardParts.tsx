@@ -18,9 +18,25 @@ export function StepIndicator({ step }: { step: number }) {
         const reached = index < step
         const current = index + 1 === step
         return (
-          <li key={label} aria-current={current ? 'step' : undefined} className="flex flex-1 flex-col gap-[5px]">
-            <span aria-hidden="true" className={cn('h-[5px] rounded-[3px]', reached ? 'bg-brand-primary' : 'bg-step-track')} />
-            <span className={cn('text-micro', reached ? 'text-brand-primary' : 'text-text-muted', current ? 'font-bold' : 'font-medium')}>
+          <li
+            key={label}
+            aria-current={current ? 'step' : undefined}
+            className="flex flex-1 flex-col gap-[5px]"
+          >
+            <span
+              aria-hidden="true"
+              className={cn(
+                'h-[5px] rounded-[3px]',
+                reached ? 'bg-brand-primary' : 'bg-step-track',
+              )}
+            />
+            <span
+              className={cn(
+                'text-micro',
+                reached ? 'text-brand-primary' : 'text-text-muted',
+                current ? 'font-bold' : 'font-medium',
+              )}
+            >
               {label}
             </span>
           </li>
@@ -56,21 +72,21 @@ export function StepperRow({ label, hint, required, error, ...stepper }: Stepper
   const errorId = useId()
   return (
     <div className="flex flex-col gap-1">
-    <div className="flex items-center justify-between gap-2">
-      <div className="flex flex-col gap-0.5">
-        <span className="text-caption text-text-card-title">
-          {label}
-          {required && (
-            <span aria-hidden="true" className="text-status-danger-text">
-              {' *'}
-            </span>
-          )}
-        </span>
-        {hint && <span className="text-micro font-normal text-text-muted">{hint}</span>}
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-col gap-0.5">
+          <span className="text-caption text-text-card-title">
+            {label}
+            {required && (
+              <span aria-hidden="true" className="text-status-danger-text">
+                {' *'}
+              </span>
+            )}
+          </span>
+          {hint && <span className="text-micro font-normal text-text-muted">{hint}</span>}
+        </div>
+        <QuantityStepper editable label={label} errorId={errorId} {...stepper} />
       </div>
-      <QuantityStepper editable label={label} errorId={errorId} {...stepper} />
-    </div>
-    <FieldError id={errorId} message={error} />
+      <FieldError id={errorId} message={error} />
     </div>
   )
 }
@@ -82,12 +98,16 @@ export function DraftSummary({ draft, type }: { draft: CreateDraft; type: Tracki
       <ItemImage src={draft.imageUrl} className={type === 'pool' ? 'h-[67px] w-24' : 'size-24'} />
       <div className="flex min-w-0 flex-1 flex-col items-start gap-2.5 py-[5px]">
         <div className="flex w-full flex-col gap-0.5">
-          <p className="truncate text-caption font-bold text-text-card-title">{draft.name.trim()}</p>
+          <p className="truncate text-caption font-bold text-text-card-title">
+            {draft.name.trim()}
+          </p>
           <p className="truncate text-micro font-normal text-text-muted">
             {categoryLabel(draft.category)} · {draft.source}
           </p>
         </div>
-        <Badge tone={type === 'pool' ? 'success' : 'brand'}>{type === 'pool' ? 'Pool' : 'Trackable'}</Badge>
+        <Badge tone={type === 'pool' ? 'success' : 'brand'}>
+          {type === 'pool' ? 'Pool' : 'Trackable'}
+        </Badge>
       </div>
     </div>
   )
@@ -95,7 +115,12 @@ export function DraftSummary({ draft, type }: { draft: CreateDraft; type: Tracki
 
 export function ItemImage({ src, className }: { src: string | null; className: string }) {
   return (
-    <span className={cn('flex shrink-0 items-center justify-center overflow-hidden rounded-md bg-white', className)}>
+    <span
+      className={cn(
+        'flex shrink-0 items-center justify-center overflow-hidden rounded-md bg-white',
+        className,
+      )}
+    >
       {src ? (
         <img src={src} alt="" className="size-full object-contain" />
       ) : (
@@ -111,7 +136,11 @@ const noteTone = {
   error: { box: 'bg-status-danger-tint text-status-danger-text', icon: 'warningAlt' },
 } as const
 
-type NoteProps = { tone: keyof typeof noteTone; children: string; action?: { label: string; onClick: () => void } }
+type NoteProps = {
+  tone: keyof typeof noteTone
+  children: string
+  action?: { label: string; onClick: () => void }
+}
 
 /** Tinted one-line notice (`1:4738`, `1:4799`). */
 export function Note({ tone, children, action }: NoteProps) {
@@ -119,7 +148,10 @@ export function Note({ tone, children, action }: NoteProps) {
   return (
     <div
       role={tone === 'error' ? 'alert' : undefined}
-      className={cn('flex w-full items-center gap-1.5 rounded-sm px-3 py-[9px] text-meta font-medium', box)}
+      className={cn(
+        'flex w-full items-center gap-1.5 rounded-sm px-3 py-[9px] text-meta font-medium',
+        box,
+      )}
     >
       <Icon name={icon} className="size-3.5" />
       <p className="min-w-0 flex-1">{children}</p>

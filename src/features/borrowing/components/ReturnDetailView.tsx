@@ -44,7 +44,8 @@ import {
   TallyLines,
 } from './ReturnParts'
 
-const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary'
+const focusRing =
+  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary'
 
 /**
  * Return detail (`1:1611` trackable, `1:1722` / `1:1472` second visit, `1:1365` pool with the approved
@@ -61,7 +62,13 @@ export default function ReturnDetailView({ id }: { id: string }) {
 function DetailContent({ handover }: { handover: Handover }) {
   if (handover.status === 'returned') {
     // PROPOSAL (new UI text): a closed loan opened from the calendar or a stale link.
-    return <StatusNotice message="รายการนี้รับคืนครบแล้ว" action="ดูสรุปการคืน" to={returnDonePath(handover.id)} />
+    return (
+      <StatusNotice
+        message="รายการนี้รับคืนครบแล้ว"
+        action="ดูสรุปการคืน"
+        to={returnDonePath(handover.id)}
+      />
+    )
   }
   if (handover.status !== 'completed') {
     // PROPOSAL (new UI text): waiting / no-show / cancelled records have nothing to return.
@@ -98,7 +105,10 @@ function ReturnForm({ handover }: { handover: Handover }) {
   const setLot = (code: string, lotId: string, condition: ReturnCondition, value: number) =>
     setDraft((current) => {
       const key = lotKey(code, lotId)
-      return { ...current, lots: { ...current.lots, [key]: { ...current.lots[key], [condition]: value } } }
+      return {
+        ...current,
+        lots: { ...current.lots, [key]: { ...current.lots[key], [condition]: value } },
+      }
     })
 
   const save = () => {
@@ -130,7 +140,14 @@ function ReturnForm({ handover }: { handover: Handover }) {
             onChange={setUnit}
           />
         ) : (
-          <PoolReturnCard key={item.code} handover={handover} item={item} open={open} draft={draft} onChange={setLot} />
+          <PoolReturnCard
+            key={item.code}
+            handover={handover}
+            item={item}
+            open={open}
+            draft={draft}
+            onChange={setLot}
+          />
         ),
       )}
 
@@ -172,7 +189,9 @@ function ReturnForm({ handover }: { handover: Handover }) {
         </p>
       )}
       {!online && (
-        <p className="text-meta text-status-danger-text">ออฟไลน์อยู่ — ต้องเชื่อมต่ออินเทอร์เน็ตเพื่อบันทึกการรับคืน</p>
+        <p className="text-meta text-status-danger-text">
+          ออฟไลน์อยู่ — ต้องเชื่อมต่ออินเทอร์เน็ตเพื่อบันทึกการรับคืน
+        </p>
       )}
       <Button
         variant="success"
@@ -245,7 +264,10 @@ function TrackableReturnCard({
   open,
   draft,
   onChange,
-}: CardBaseProps & { item: TrackableLine; onChange: (unitId: string, condition: ReturnCondition | null) => void }) {
+}: CardBaseProps & {
+  item: TrackableLine
+  onChange: (unitId: string, condition: ReturnCondition | null) => void
+}) {
   const units = open.units[item.code] ?? []
   const later = (handover.returns?.length ?? 0) > 0 && lineProgress(handover, item).recorded > 0
   return (
@@ -260,9 +282,15 @@ function TrackableReturnCard({
           {later && <p className="text-body font-semibold text-text-card-title">สภาพอุปกรณ์ที่รับคืน</p>}
           {units.map((unitId, index) => (
             <div key={unitId} className="flex flex-col gap-1">
-              {index > 0 && <span aria-hidden="true" className="mb-1.5 h-px w-full bg-border-chip" />}
+              {index > 0 && (
+                <span aria-hidden="true" className="mb-1.5 h-px w-full bg-border-chip" />
+              )}
               <p className="text-meta font-normal text-text-muted">รหัส: {unitId}</p>
-              <div role="group" aria-label={`สภาพ ${unitId}`} className="grid grid-cols-3 gap-[5px]">
+              <div
+                role="group"
+                aria-label={`สภาพ ${unitId}`}
+                className="grid grid-cols-3 gap-[5px]"
+              >
                 {UNIT_CONDITIONS.map((condition) => {
                   const selected = draft.units[unitId] === condition
                   return (
@@ -273,7 +301,12 @@ function TrackableReturnCard({
                       onClick={() => onChange(unitId, selected ? null : condition)}
                       className={cn('flex h-11 items-center rounded-[10px]', focusRing)}
                     >
-                      <span className={cn(conditionChip, selected ? conditionSelected[condition] : conditionIdle)}>
+                      <span
+                        className={cn(
+                          conditionChip,
+                          selected ? conditionSelected[condition] : conditionIdle,
+                        )}
+                      >
                         {CONDITION_LABEL[condition]}
                       </span>
                     </button>
@@ -317,7 +350,9 @@ function PoolReturnCard({
           const row = draft.lots[lotKey(item.code, lot.id)] ?? {}
           return (
             <div key={lot.id} className="flex flex-col gap-1">
-              {index > 0 && <span aria-hidden="true" className="mb-1.5 h-px w-full bg-border-chip" />}
+              {index > 0 && (
+                <span aria-hidden="true" className="mb-1.5 h-px w-full bg-border-chip" />
+              )}
               <div className="flex items-center justify-between gap-2">
                 <p className="text-meta font-normal text-text-muted">ลอต: {lot.name}</p>
                 {/* PROPOSAL (new UI text): what this lot still has out, and this visit's share. */}
@@ -329,9 +364,16 @@ function PoolReturnCard({
                 POOL_CONDITIONS.map((condition) => {
                   const value = row[condition] ?? 0
                   return (
-                    <div key={condition} className="flex min-h-11 items-center justify-between gap-2">
+                    <div
+                      key={condition}
+                      className="flex min-h-11 items-center justify-between gap-2"
+                    >
                       <span
-                        className={cn(conditionChip, 'w-[88px]', value > 0 ? conditionSelected[condition] : conditionIdle)}
+                        className={cn(
+                          conditionChip,
+                          'w-[88px]',
+                          value > 0 ? conditionSelected[condition] : conditionIdle,
+                        )}
                       >
                         {CONDITION_LABEL[condition]}
                       </span>
@@ -361,7 +403,13 @@ type LostConfirmDialogProps = {
 }
 
 /** สูญหาย asks for confirmation (AC-E3). PROPOSAL (new UI text): title, note and button labels. */
-function LostConfirmDialog({ open, lines, onClose, onConfirm, submitting }: LostConfirmDialogProps) {
+function LostConfirmDialog({
+  open,
+  lines,
+  onClose,
+  onConfirm,
+  submitting,
+}: LostConfirmDialogProps) {
   const titleId = useId()
   const descriptionId = useId()
   return (
@@ -374,7 +422,10 @@ function LostConfirmDialog({ open, lines, onClose, onConfirm, submitting }: Lost
       </h2>
       <ul aria-label="รายการที่สูญหาย" className="flex w-full flex-col gap-1">
         {lines.map((line) => (
-          <li key={line.label} className="flex items-center justify-between gap-2 text-meta text-text-card-title">
+          <li
+            key={line.label}
+            className="flex items-center justify-between gap-2 text-meta text-text-card-title"
+          >
             <span className="min-w-0 truncate">{line.label}</span>
             <span className="shrink-0 font-bold text-status-danger-text">×{line.quantity}</span>
           </li>

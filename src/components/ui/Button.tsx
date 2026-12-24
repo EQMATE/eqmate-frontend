@@ -66,14 +66,29 @@ export default function Button(props: ButtonProps | LinkProps) {
   if (props.to !== undefined) {
     const { variant, size, icon, className, children, to } = props
     return (
-      <Link to={to} state={props.state} className={buttonClass(variant, size, className)} aria-label={props['aria-label']}>
+      <Link
+        to={to}
+        state={props.state}
+        className={buttonClass(variant, size, className)}
+        aria-label={props['aria-label']}
+      >
         {icon}
         {children}
       </Link>
     )
   }
 
-  const { variant, size, icon, className, children, type = 'button', loading = false, disabled, ...rest } = props
+  const {
+    variant,
+    size,
+    icon,
+    className,
+    children,
+    type = 'button',
+    loading = false,
+    disabled,
+    ...rest
+  } = props
   return (
     <button
       type={type}

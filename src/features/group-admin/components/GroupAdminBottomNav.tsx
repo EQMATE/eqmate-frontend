@@ -23,21 +23,37 @@ export default function GroupAdminBottomNav() {
     >
       <div className="grid grid-cols-4">
         {links.map(({ to, label, icon: Icon }) => (
-          <NavLink key={to} to={to} end={to === '/group-admin/dashboard'} className="group flex min-h-14 flex-col items-center justify-center">
+          <NavLink
+            key={to}
+            to={to}
+            end={to === '/group-admin/dashboard'}
+            className="group flex min-h-14 flex-col items-center justify-center"
+          >
             {({ isActive }) => {
-              const active = isActive
-                || (to === '/group-admin/dashboard' && isClubRequestFlow)
-                || (to === '/group-admin/members' && isMemberSection)
+              const active =
+                isActive ||
+                (to === '/group-admin/dashboard' && isClubRequestFlow) ||
+                (to === '/group-admin/members' && isMemberSection)
 
               return (
-                <span className={`relative flex min-h-12 w-full flex-col items-center justify-center gap-1 rounded-full transition-all duration-200 group-hover:-translate-y-0.5 group-active:scale-[0.98] ${
-                  active ? 'bg-indigo-50/90 text-[#5B6AF0]' : 'text-slate-400 transition-colors hover:text-indigo-500'
-                }`}>
+                <span
+                  className={`relative flex min-h-12 w-full flex-col items-center justify-center gap-1 rounded-full transition-all duration-200 group-hover:-translate-y-0.5 group-active:scale-[0.98] ${
+                    active
+                      ? 'bg-indigo-50/90 text-[#5B6AF0]'
+                      : 'text-slate-400 transition-colors hover:text-indigo-500'
+                  }`}
+                >
                   <Icon className="h-5 w-5" strokeWidth={active ? 2.4 : 1.9} aria-hidden="true" />
-                  <span className={`text-[10px] leading-tight ${active ? 'font-bold' : 'font-medium'}`}>{label}</span>
-                  <span className={`absolute bottom-0.5 h-0.5 w-8 rounded-full bg-[#5B6AF0] transition-all ${
-                    active ? 'scale-x-100 opacity-100' : 'scale-x-0 opacity-0'
-                  }`} />
+                  <span
+                    className={`text-[10px] leading-tight ${active ? 'font-bold' : 'font-medium'}`}
+                  >
+                    {label}
+                  </span>
+                  <span
+                    className={`absolute bottom-0.5 h-0.5 w-8 rounded-full bg-[#5B6AF0] transition-all ${
+                      active ? 'scale-x-100 opacity-100' : 'scale-x-0 opacity-0'
+                    }`}
+                  />
                 </span>
               )
             }}

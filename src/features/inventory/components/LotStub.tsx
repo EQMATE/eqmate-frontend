@@ -15,7 +15,9 @@ type StubShellProps = {
 export function StubShell({ stub, title, meta, badge }: StubShellProps) {
   return (
     <div className="relative flex h-[68px] overflow-hidden rounded-[16px] bg-surface-stub-body stub-notches">
-      <div className="flex w-[84px] shrink-0 flex-col items-center bg-surface-stub pt-2">{stub}</div>
+      <div className="flex w-[84px] shrink-0 flex-col items-center bg-surface-stub pt-2">
+        {stub}
+      </div>
       <span aria-hidden="true" className="absolute top-3 left-[83.25px] h-11 w-[1.5px] dashes-y" />
       <div className="flex min-w-0 flex-1 flex-col gap-2 pt-[15px] pl-4 max-[359px]:pl-3">
         <p className="truncate text-card-title text-text-card-title">{title}</p>
@@ -51,7 +53,11 @@ export default function LotStub({ lot, unitLabel }: { lot: PoolLot; unitLabel: s
         }
         title={lot.name}
         meta={[...changes, lot.receivedLabel].join(' · ')}
-        badge={<Badge tone={lot.unitPrice === null ? 'neutral' : 'brand'}>{formatLotPrice(lot.unitPrice)}</Badge>}
+        badge={
+          <Badge tone={lot.unitPrice === null ? 'neutral' : 'brand'}>
+            {formatLotPrice(lot.unitPrice)}
+          </Badge>
+        }
       />
     </li>
   )

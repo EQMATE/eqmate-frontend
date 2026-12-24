@@ -45,10 +45,15 @@ function ReceiptItem({ item }: { item: HandoverItem }) {
       <div className="flex items-center gap-1.5">
         <Icon
           name={item.trackingType === 'trackable' ? 'tag' : 'layers'}
-          className={cn('size-3.5', item.trackingType === 'trackable' ? 'text-brand-primary' : 'text-status-success-deep')}
+          className={cn(
+            'size-3.5',
+            item.trackingType === 'trackable' ? 'text-brand-primary' : 'text-status-success-deep',
+          )}
         />
         <p className="min-w-0 flex-1 text-caption text-text-card-title">{item.name}</p>
-        <p className="shrink-0 text-[13px] font-bold text-brand-primary">×{item.approvedQuantity}</p>
+        <p className="shrink-0 text-[13px] font-bold text-brand-primary">
+          ×{item.approvedQuantity}
+        </p>
       </div>
       {lines.map((line) => (
         <p key={line.id} className="flex items-center gap-2 pl-5 text-micro">
@@ -98,7 +103,9 @@ export default function HandoverReceipt({ handover }: { handover: Handover }) {
     <article aria-label={`ใบส่งมอบ ${handover.receiptCode}`} className="w-full drop-shadow-ticket">
       <div className="flex flex-col gap-2 rounded-t-ticket bg-(image:--gradient-receipt) p-5 text-text-on-brand">
         <div className="flex items-center justify-between gap-2">
-          <p className="text-micro font-bold tracking-[2px] text-text-on-brand-soft">HANDOVER RECEIPT</p>
+          <p className="text-micro font-bold tracking-[2px] text-text-on-brand-soft">
+            HANDOVER RECEIPT
+          </p>
           <p className="rounded-pill bg-white px-[9px] py-[3px] text-micro whitespace-nowrap text-brand-primary">
             {receiptStatus(handover)}
           </p>
@@ -137,8 +144,12 @@ export default function HandoverReceipt({ handover }: { handover: Handover }) {
         </dl>
         {divider}
         <div className="flex items-center justify-between gap-2">
-          <h3 className={sectionTitle}>{handedOver ? 'รายการที่ส่งมอบ' : cancelled ? 'รายการที่ไม่ได้ส่งมอบ' : 'รายการที่จะส่งมอบ'}</h3>
-          <p className="text-meta font-bold text-text-card-title">รวม {totalQuantity(handover.items)} ชิ้น</p>
+          <h3 className={sectionTitle}>
+            {handedOver ? 'รายการที่ส่งมอบ' : cancelled ? 'รายการที่ไม่ได้ส่งมอบ' : 'รายการที่จะส่งมอบ'}
+          </h3>
+          <p className="text-meta font-bold text-text-card-title">
+            รวม {totalQuantity(handover.items)} ชิ้น
+          </p>
         </div>
         <ul className="flex flex-col gap-3">
           {handover.items.map((item) => (
@@ -151,8 +162,16 @@ export default function HandoverReceipt({ handover }: { handover: Handover }) {
             {divider}
             <h3 className={sectionTitle}>ยืนยันการส่งมอบ</h3>
             <div className="flex items-start gap-2.5">
-              <Signer role="ผู้ส่งมอบ (Staff)" name={handover.staffName} detail={`ยืนยันในแอป · ${handedOver.time}`} />
-              <Signer role="ผู้รับ (ผู้ยืม)" name={borrower.name} detail={`CMU Account · ${handedOver.receiverTime}`} />
+              <Signer
+                role="ผู้ส่งมอบ (Staff)"
+                name={handover.staffName}
+                detail={`ยืนยันในแอป · ${handedOver.time}`}
+              />
+              <Signer
+                role="ผู้รับ (ผู้ยืม)"
+                name={borrower.name}
+                detail={`CMU Account · ${handedOver.receiverTime}`}
+              />
             </div>
             {divider}
             <h3 className={sectionTitle}>ภาพสภาพตอนส่งมอบ ({handedOver.photos.length})</h3>

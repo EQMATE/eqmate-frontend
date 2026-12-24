@@ -28,7 +28,9 @@ export default function BackHeader({ title, fallback, subtitle, action, onBack }
     <header className="page-box pt-[calc(env(safe-area-inset-top)+26px)]">
       <button
         type="button"
-        onClick={onBack ?? (() => (hasHistory ? navigate(-1) : navigate(fallback, { replace: true })))}
+        onClick={
+          onBack ?? (() => (hasHistory ? navigate(-1) : navigate(fallback, { replace: true })))
+        }
         className="hit-area flex h-[23px] items-center rounded-sm text-[11px] leading-none text-brand-primary focus-visible:outline-2 focus-visible:outline-brand-primary"
       >
         <span aria-hidden="true" className="relative h-[23px] w-[19px] shrink-0">

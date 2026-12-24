@@ -14,7 +14,12 @@ type PhotoUploadProps = {
 }
 
 /** Photo thumbnails + dashed "+ เพิ่ม" tile (`1:3542`). Photos stay on the device; nothing is uploaded here. */
-export default function PhotoUpload({ photos, onChange, label, compact = false }: PhotoUploadProps) {
+export default function PhotoUpload({
+  photos,
+  onChange,
+  label,
+  compact = false,
+}: PhotoUploadProps) {
   const inputRef = useRef<HTMLInputElement>(null)
 
   return (
@@ -67,7 +72,8 @@ export default function PhotoUpload({ photos, onChange, label, compact = false }
         className="sr-only"
         onChange={(event) => {
           const files = Array.from(event.target.files ?? [])
-          if (files.length > 0) onChange([...photos, ...files.map((file) => URL.createObjectURL(file))])
+          if (files.length > 0)
+            onChange([...photos, ...files.map((file) => URL.createObjectURL(file))])
           // Allow picking the same file again after removing it.
           event.target.value = ''
         }}

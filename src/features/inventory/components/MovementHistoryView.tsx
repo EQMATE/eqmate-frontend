@@ -25,9 +25,21 @@ const STOCK_HOME = '/staff/stock'
 type RowStyle = { icon: IconName; iconClass?: string; tone: BadgeTone; tile: string; text: string }
 
 const brand = { tone: 'brand', tile: 'bg-brand-tint', text: 'text-brand-primary' } as const
-const success = { tone: 'success', tile: 'bg-status-success-tint', text: 'text-status-success-deep' } as const
-const warning = { tone: 'warning', tile: 'bg-status-warning-tint', text: 'text-status-warning-deep' } as const
-const danger = { tone: 'danger', tile: 'bg-status-danger-tint', text: 'text-status-danger-text' } as const
+const success = {
+  tone: 'success',
+  tile: 'bg-status-success-tint',
+  text: 'text-status-success-deep',
+} as const
+const warning = {
+  tone: 'warning',
+  tile: 'bg-status-warning-tint',
+  text: 'text-status-warning-deep',
+} as const
+const danger = {
+  tone: 'danger',
+  tile: 'bg-status-danger-tint',
+  text: 'text-status-danger-text',
+} as const
 const neutral = { tone: 'neutral', tile: 'bg-neutral-tint', text: 'text-text-muted' } as const
 
 function rowStyle({ type, delta }: Movement): RowStyle {
@@ -127,12 +139,19 @@ type MovementListProps = { rows: Movement[]; items?: EquipmentDetail[]; onShowAl
 function MovementList({ rows, items, onShowAll }: MovementListProps) {
   if (rows.length === 0) {
     return (
-      <EmptyState message="ยังไม่มีประวัติรายการ" action={onShowAll && { label: 'ดูทั้งหมด', onClick: onShowAll }} />
+      <EmptyState
+        message="ยังไม่มีประวัติรายการ"
+        action={onShowAll && { label: 'ดูทั้งหมด', onClick: onShowAll }}
+      />
     )
   }
 
   return groupByDate(rows).map((group) => (
-    <section key={group.date} aria-label={formatThaiDate(group.date)} className="flex flex-col gap-3.5">
+    <section
+      key={group.date}
+      aria-label={formatThaiDate(group.date)}
+      className="flex flex-col gap-3.5"
+    >
       <h2 className="text-caption font-bold text-text-label">{formatThaiDate(group.date)}</h2>
       <ul className={cardClass('frosted', 'flex flex-col p-3')}>
         {group.rows.map((row) => {
@@ -142,7 +161,12 @@ function MovementList({ rows, items, onShowAll }: MovementListProps) {
               key={row.id}
               className="flex items-center gap-2.5 not-first:mt-2.5 not-first:border-t not-first:border-border-chip not-first:pt-2.5"
             >
-              <span className={cn('flex size-[34px] shrink-0 items-center justify-center rounded-sm', style.tile)}>
+              <span
+                className={cn(
+                  'flex size-[34px] shrink-0 items-center justify-center rounded-sm',
+                  style.tile,
+                )}
+              >
                 <Icon name={style.icon} className={cn('size-4', style.text, style.iconClass)} />
               </span>
               <div className="flex min-w-0 flex-1 flex-col gap-px break-words">
@@ -154,7 +178,9 @@ function MovementList({ rows, items, onShowAll }: MovementListProps) {
                 </p>
               </div>
               <div className="flex shrink-0 flex-col items-end gap-[3px]">
-                <span className={cn('text-stepper', style.text)}>{formatDelta(row.delta, row.quantity)}</span>
+                <span className={cn('text-stepper', style.text)}>
+                  {formatDelta(row.delta, row.quantity)}
+                </span>
                 <Badge tone={style.tone}>{row.type}</Badge>
               </div>
             </li>

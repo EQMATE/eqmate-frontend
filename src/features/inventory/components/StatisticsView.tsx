@@ -67,7 +67,11 @@ function KpiCards({ totalDelta }: { totalDelta: string }) {
       <div role="status" aria-live="polite" className="grid grid-cols-2 gap-3">
         <span className="sr-only">กำลังโหลด</span>
         {Array.from({ length: 4 }, (_, index) => (
-          <div key={index} aria-hidden="true" className={cardClass('glass', 'h-[98px] animate-pulse')} />
+          <div
+            key={index}
+            aria-hidden="true"
+            className={cardClass('glass', 'h-[98px] animate-pulse')}
+          />
         ))}
       </div>
     )
@@ -77,14 +81,32 @@ function KpiCards({ totalDelta }: { totalDelta: string }) {
   const kpis: StockKpis = deriveKpis(summary.data)
   const cards = [
     { value: kpis.total, label: 'อุปกรณ์ทั้งหมด', note: totalDelta, color: 'text-brand-primary' },
-    { value: kpis.available, label: 'พร้อมใช้', note: kpis.availableRate, color: 'text-status-success-deep' },
-    { value: kpis.reservedOrBorrowed, label: 'กำลังถูกยืม', note: kpis.reservedNote, color: 'text-status-warning-deep' },
-    { value: kpis.damaged, label: 'ชำรุด/ซ่อม', note: `อัตราชำรุด ${kpis.damagedRate}`, color: 'text-status-danger-text' },
+    {
+      value: kpis.available,
+      label: 'พร้อมใช้',
+      note: kpis.availableRate,
+      color: 'text-status-success-deep',
+    },
+    {
+      value: kpis.reservedOrBorrowed,
+      label: 'กำลังถูกยืม',
+      note: kpis.reservedNote,
+      color: 'text-status-warning-deep',
+    },
+    {
+      value: kpis.damaged,
+      label: 'ชำรุด/ซ่อม',
+      note: `อัตราชำรุด ${kpis.damagedRate}`,
+      color: 'text-status-danger-text',
+    },
   ]
   return (
     <ul className="grid grid-cols-2 gap-3">
       {cards.map((card) => (
-        <li key={card.label} className={cn(surface, 'flex min-w-0 flex-col gap-0.5 p-3.5 leading-[normal]')}>
+        <li
+          key={card.label}
+          className={cn(surface, 'flex min-w-0 flex-col gap-0.5 p-3.5 leading-[normal]')}
+        >
           <p className={cn('text-[34px] font-semibold', card.color)}>{card.value}</p>
           <p className="text-meta text-text-card-title">{card.label}</p>
           <p className="text-micro font-normal text-text-muted">{card.note}</p>
@@ -101,15 +123,23 @@ function WeeklyChart({ stats }: { stats: PeriodStats }) {
   return (
     <>
       <h2 className={sectionTitle}>{stats.chartTitle}</h2>
-      <ul className={cn(surface, 'flex items-end justify-between p-3.5')} aria-label={stats.chartTitle}>
+      <ul
+        className={cn(surface, 'flex items-end justify-between p-3.5')}
+        aria-label={stats.chartTitle}
+      >
         {stats.bars.map((bar) => {
           const peak = bar.value === max
           return (
             <li key={bar.label} className="flex flex-col items-center gap-1 leading-[normal]">
-              <span className={cn('text-micro', peak ? 'text-brand-primary' : 'text-text-muted')}>{bar.value}</span>
+              <span className={cn('text-micro', peak ? 'text-brand-primary' : 'text-text-muted')}>
+                {bar.value}
+              </span>
               <span
                 aria-hidden="true"
-                className={cn('w-[34px] rounded-t-[6px]', peak ? 'bg-brand-primary' : 'bg-brand-primary-light/45')}
+                className={cn(
+                  'w-[34px] rounded-t-[6px]',
+                  peak ? 'bg-brand-primary' : 'bg-brand-primary-light/45',
+                )}
                 style={{ height: barHeight(bar.value, max) }}
               />
               <span className="text-micro font-medium text-text-muted">{bar.label}</span>
@@ -129,7 +159,9 @@ function CategoryBars({ stats }: { stats: PeriodStats }) {
         {stats.categories.map((row) => (
           <li key={row.category} className="flex flex-col gap-2.5">
             <div className="flex items-center justify-between text-meta leading-[normal]">
-              <span className="font-medium text-text-card-title">{categoryLabel(row.category)}</span>
+              <span className="font-medium text-text-card-title">
+                {categoryLabel(row.category)}
+              </span>
               <span className={cn('font-bold', toneClass[row.tone].text)}>{row.value}%</span>
             </div>
             <div
@@ -140,7 +172,10 @@ function CategoryBars({ stats }: { stats: PeriodStats }) {
               aria-valuemax={100}
               className="flex items-center overflow-clip rounded-[5px] bg-track-soft"
             >
-              <div className={cn('h-2 rounded-[5px]', toneClass[row.tone].bar)} style={{ width: `${row.value}%` }} />
+              <div
+                className={cn('h-2 rounded-[5px]', toneClass[row.tone].bar)}
+                style={{ width: `${row.value}%` }}
+              />
             </div>
           </li>
         ))}
@@ -159,7 +194,9 @@ function TopItems({ stats }: { stats: PeriodStats }) {
             key={row.name}
             className="flex items-center gap-2.5 leading-[normal] not-first:mt-2 not-first:border-t not-first:border-border-chip not-first:pt-2"
           >
-            <span className="rounded-pill bg-brand-tint px-[9px] py-[3px] text-micro text-brand-primary">{index + 1}</span>
+            <span className="rounded-pill bg-brand-tint px-[9px] py-[3px] text-micro text-brand-primary">
+              {index + 1}
+            </span>
             <span className="min-w-0 flex-1 text-caption text-text-card-title">{row.name}</span>
             <span className="shrink-0 text-meta text-text-muted">{row.detail}</span>
           </li>

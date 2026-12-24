@@ -1,5 +1,10 @@
 export const receiptPath = (id: string) => '/member/returns/' + encodeURIComponent(id)
-const timeFormat = new Intl.DateTimeFormat('th-TH', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'Asia/Bangkok' })
+const timeFormat = new Intl.DateTimeFormat('th-TH', {
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+  timeZone: 'Asia/Bangkok',
+})
 export const time = (stamp: number) => timeFormat.format(stamp)
 
 export function timeSpan(minutes: number) {
