@@ -17,7 +17,7 @@ export interface DefaultPolicy {
   maxItems: number
   maxDurationHours: number
   returnBufferHours: number
-  penaltyRule: 'ปกติ' | 'ปานกลาง' | 'เข้มงวด'
+  penaltyRule: 'ไม่บังคับ' | 'บังคับเมื่อยืมเกิน 24 ชม.' | 'บังคับทุกกรณี'
 }
 
 export interface ClubRequestForm {

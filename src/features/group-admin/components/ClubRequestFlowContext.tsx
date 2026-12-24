@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+﻿import { useState, type ReactNode } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import ClubRequestHeader from './ClubRequestHeader'
 import { ClubRequestFlowContext, initialForm, useClubRequestFlow } from './clubRequestFlow'
@@ -32,21 +32,23 @@ export function ClubRequestFlowProvider() {
 
 interface ClubRequestPageFrameProps {
   title: string
+  subtitle?: string
   step?: number
   children: ReactNode
   footer?: ReactNode
 }
 
-export function ClubRequestPageFrame({ title, step, children, footer }: ClubRequestPageFrameProps) {
+export function ClubRequestPageFrame({ title, subtitle, step, children, footer }: ClubRequestPageFrameProps) {
   const { back } = useClubRequestFlow()
-
+  const { pathname } = useLocation()
+  const showBack = ['/submit', '/policy', '/review', '/status'].some((path) => pathname.endsWith(path))
   return (
-    <div className="mx-auto min-h-[calc(100dvh-5rem)] max-w-md">
-      <div className="px-1 pb-28">
-        <ClubRequestHeader title={title} step={step} onBack={() => back('/group-admin/dashboard')} />
+    <div className="mx-auto w-full max-w-md">
+      <div>
+        <ClubRequestHeader title={title} subtitle={subtitle} step={step} showBack={showBack} onBack={() => back('/group-admin/dashboard')} />
         {children}
+        {footer && <div className="mt-6 mb-4">{footer}</div>}
       </div>
-      {footer && <div className="fixed inset-x-0 bottom-0 z-30 border-t border-indigo-100 bg-white/95 px-4 pt-3 backdrop-blur" style={{ paddingBottom: 'max(env(safe-area-inset-bottom), 12px)' }}><div className="mx-auto max-w-md">{footer}</div></div>}
     </div>
   )
 }

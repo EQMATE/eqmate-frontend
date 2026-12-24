@@ -3,9 +3,10 @@ interface PolicyToggleRowProps {
   description: string
   checked: boolean
   onChange: (checked: boolean) => void
+  disabled?: boolean
 }
 
-export default function PolicyToggleRow({ label, description, checked, onChange }: PolicyToggleRowProps) {
+export default function PolicyToggleRow({ label, description, checked, onChange, disabled = false }: PolicyToggleRowProps) {
   return (
     <div className="flex min-h-[68px] items-center justify-between gap-3 border-b border-slate-100 py-3 last:border-0">
       <div>
@@ -17,10 +18,11 @@ export default function PolicyToggleRow({ label, description, checked, onChange 
         role="switch"
         aria-label={label}
         aria-checked={checked}
+        disabled={disabled}
         onClick={() => onChange(!checked)}
-        className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${checked ? 'bg-[#4F46E5]' : 'bg-slate-300'}`}
+        className={`relative flex h-11 w-14 shrink-0 items-center rounded-full px-1 transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-70 ${checked ? 'bg-gradient-to-r from-[#5B6AF0] to-[#7C6EF7]' : 'bg-slate-300'}`}
       >
-        <span className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow-sm transition-transform ${checked ? 'translate-x-6' : 'translate-x-1'}`} />
+        <span className={`h-6 w-6 rounded-full bg-white shadow-sm transition-transform ${checked ? 'translate-x-6' : 'translate-x-0'}`} />
       </button>
     </div>
   )
