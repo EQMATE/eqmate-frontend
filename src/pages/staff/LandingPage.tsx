@@ -59,7 +59,7 @@ export default function LandingPage() {
                 <OverviewStatCard value={dashboard.data.overview.returned} label="คืนแล้ว" tone="neutral" />
               </section>
 
-              <SectionHeader title="Pickup วันนี้" to="/staff/handovers" />
+              <SectionHeader title="รับของวันนี้" to="/staff/handovers" />
               {dashboard.data.pickupsToday.length === 0 && (
                 <EmptyState message="ไม่มีรายการรอรับของวันนี้" className="max-w-content-w" />
               )}

@@ -101,11 +101,11 @@ export const PERIOD_STATS: Record<StatsPeriod, PeriodStats> = {
     totalDelta: '+10 จากเดือนก่อน',
     chartTitle: 'จำนวนการยืมรายสัปดาห์',
     bars: [
-      { label: 'ส.1', value: 14 },
-      { label: 'ส.2', value: 22 },
-      { label: 'ส.3', value: 38 },
-      { label: 'ส.4', value: 27 },
-      { label: 'ส.5', value: 31 },
+      { label: '1', value: 14 },
+      { label: '2', value: 22 },
+      { label: '3', value: 38 },
+      { label: '4', value: 27 },
+      { label: '5', value: 31 },
     ],
     categories: categoryRows([82, 64, 45, 28]),
     top: [

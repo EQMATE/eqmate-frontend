@@ -78,8 +78,8 @@ function KpiCards({ totalDelta }: { totalDelta: string }) {
   const cards = [
     { value: kpis.total, label: 'อุปกรณ์ทั้งหมด', note: totalDelta, color: 'text-brand-primary' },
     { value: kpis.available, label: 'พร้อมใช้', note: kpis.availableRate, color: 'text-status-success-deep' },
-    { value: kpis.reservedOrBorrowed, label: 'กำลังถูกยืม', note: kpis.reservedNote, color: 'text-status-warning-deep' },
-    { value: kpis.damaged, label: 'ชำรุด/ซ่อม', note: `อัตราชำรุด ${kpis.damagedRate}`, color: 'text-status-danger-text' },
+    { value: kpis.reservedOrBorrowed, label: 'ถูกยืม', note: kpis.reservedNote, color: 'text-status-warning-deep' },
+    { value: kpis.damaged, label: 'ชำรุด', note: `อัตราชำรุด ${kpis.damagedRate}`, color: 'text-status-danger-text' },
   ]
   return (
     <ul className="grid grid-cols-2 gap-3">

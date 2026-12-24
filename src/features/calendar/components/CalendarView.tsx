@@ -72,7 +72,7 @@ export default function CalendarView({ loading, failed, onRetry, events, items }
 
   return (
     <>
-      <PageTitle title="ปฏิทิน Staff" subtitle="มีนาคม 2569 · มุมมองรายชั่วโมง">
+      <PageTitle title="ปฏิทิน Staff" subtitle="มีนาคม 2569">
         {item && (
           <button
             type="button"
