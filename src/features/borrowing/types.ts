@@ -18,7 +18,7 @@ export type PickupToday = {
   items: Array<{ name: string; quantity: number }>
   /** Appointment time, Thai notation "08.00". */
   time: string
-  /** Borrower confirmed the appointment → "นัดแล้ว" chip (MOCK annotation, see mockDashboard). */
+  /** Borrower confirmed the appointment → "นัดแล้ว", else "รอยืนยัน" (MOCK annotation, see mockDashboard). */
   confirmed: boolean
 }
 
@@ -26,6 +26,9 @@ export type ReturnToday = {
   /** The loan the row opens. */
   id: string
   borrowerName: string
+  /** What is still out (the remainder after a partial return), as on the return list. */
+  items: Array<{ name: string; quantity: number }>
+  /** Due time, Thai notation "16.00" (mock: records carry no return time). */
   time: string
 }
 

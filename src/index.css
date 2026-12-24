@@ -95,10 +95,7 @@
   --color-brand-primary-shadow: #6c63e04d;
 
   /* Handover screens (`1:949`, `1:1087`, `1:1206`, `1:3569`, `1:3679`) */
-  --color-date-badge: #938dff59;
   --color-date-count: #584eff99;
-  --color-noshow-banner: #f8cad1;
-  --color-noshow-banner-text: #ff0000;
   --color-overdue-surface: #fff1f1;
   --color-timeline-pending: #c9c7e0;
   --color-photo-placeholder: #dcd8fa;
@@ -110,10 +107,10 @@
   --color-brand-pink: #d98bd0;
 
   /* Request list (`1:582`, `1:740`, `1:868`) */
-  --color-quick-chip-selected-bg: #e8daf4;
-  --color-quick-chip-selected: #ca8cff;
-  --color-quick-chip-idle: #ffffff80;
-  --color-quick-chip-danger-border: #ef7b7bbf;
+  /* Quick chips: Figma "Filtered tab" `1:602` (updated 2026-12-24). */
+  --color-quick-chip-selected-bg: #ddb5ff;
+  --color-quick-chip-selected: #ffffff;
+  --color-quick-chip-idle: #ffffff;
   --color-badge-member-bg: #eaebff;
   --color-badge-member: #8f97ef;
   --color-text-date-soft: #a8a7c4;
@@ -125,6 +122,13 @@
   /* Approved screen (`1:2992`, `1:3222`) */
   --color-stock-borrowed: #b4aef0;
   --color-pickup-notice: #fff8ec;
+  /* Homepage Borrow [NEW] (`122:576`): map card and queue rows */
+  --color-text-map-subtitle: #5d5c88;
+  --color-map-pin-well: #eeedf4;
+  --color-text-queue-meta: #65638f;
+  --color-queue-divider: #e1e3f3;
+  --color-queue-action-border: #c5caf3;
+  --color-queue-action: #4f5fd6;
 
   /* ---------- Typography scale (size / line-height / tracking / weight) ---------- */
   --text-display-stat: 80px;
@@ -218,7 +222,11 @@
   --shadow-bell: 0 4px 12px #6c63e01f;
   --shadow-indicator: 0 0 8px #0000001a;
   --shadow-dialog: 0 12px 30px #2b294a40;
+  --shadow-map-button: 0 5px 12px #5a55a82e;
+  --shadow-queue-row: 5px 5px 7.5px #bfcae440;
   --drop-shadow-ticket: 0 12px 13px #6c63e02e;
+  --drop-shadow-map-pin: 0 8px 9px #5a55a847;
+  --drop-shadow-map-label: 0 3px 4px #5a55a824;
   --inset-shadow-glass: inset 0 10px 10px #ffffff26, inset 0 -10px 10px #cd93ff40;
   --inset-shadow-pill: inset 0 10px 10px #ffffff26;
 
@@ -231,6 +239,9 @@
   --spacing-nav-h: 84px;
   /* Staff page gutter: 25 px at the 390 px design width, 20 px at 320 px. */
   --spacing-page: clamp(20px, 6.41vw, 25px);
+  /* Request-list quick chips (`127:641`): 16 px gap / 13 px side padding at 390 px, 8 / 10 px at 320 px. */
+  --spacing-chip-gap: clamp(8px, calc(11.43vw - 28.57px), 16px);
+  --spacing-chip-x: clamp(10px, calc(4.29vw - 3.71px), 13px);
   --spacing-content-w: 321px;
   --spacing-toggle-w: 340px;
   --spacing-column: 430px;

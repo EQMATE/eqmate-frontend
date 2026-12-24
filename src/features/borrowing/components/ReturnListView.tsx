@@ -3,6 +3,7 @@ import { EmptyState, ErrorState, LoadingState } from '../../../components/common
 import PageTitle from '../../../components/common/PageTitle'
 import Avatar from '../../../components/ui/Avatar'
 import Badge, { type BadgeTone } from '../../../components/ui/Badge'
+import QuickChips from '../../../components/ui/QuickChips'
 import SearchBar from '../../../components/ui/SearchBar'
 import SegmentedTabs from '../../../components/ui/SegmentedTabs'
 import { useDebouncedSync } from '../../../hooks/useDebouncedSync'
@@ -12,8 +13,7 @@ import { formatNumericDate } from '../../../utils/date'
 import { useRequestList } from '../api'
 import { applyRequestFilters, DEFAULT_REQUEST_FILTERS } from '../requestFilters'
 import { daysPastDue, dueLabel, type RequestListItem } from '../requestList'
-import { returnDetailPath, returnDonePath, RETURNS_LIST } from '../returns'
-import ReturnPointCard from './ReturnPointCard'
+import { parseReturnStatus, RETURN_CHIPS, returnDetailPath, returnDonePath, RETURNS_LIST } from '../returns'
 
 const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary'
 /** Status pill (`1:2019`, `1:2041`): 18 px, 11/600, 1 px border. */
@@ -41,26 +41,30 @@ function returnedAt({ handover }: RequestListItem): string {
 /**
  * Return list (`1:1973`), two tabs (E3-Q2). ค้างคืน: every active loan (handed over, not fully returned,
  * incl. partial and overdue), nearest due date first. ประวัติคืน: fully returned loans only, newest return
- * first. Both read the same records as the request list, so they always agree (AC-E4). Tab and search
- * live in the URL (`?tab=history`, `?q=`). The search box's filter icon has no designed sheet, so it is
- * not shown.
+ * first. Both read the same records as the request list, so they always agree (AC-E4). Tab, search and
+ * the ค้างคืน chips live in the URL (`?tab=history`, `?q=`, `?status=`, R3-AC7). The search matches name,
+ * student ID, codes and item names (R3-AC8). The return point is edited from the Dashboard only (R3-O1).
+ * The search box's filter icon has no designed sheet, so it is not shown.
  */
 export default function ReturnListView() {
   const [params, setParams] = useSearchParams()
   const tab = TABS.find((entry) => entry.value === params.get('tab')) ?? TABS[0]
-  const [search, setSearch] = useDebouncedSync(params.get('q') ?? '', (value) =>
+  // Functional updates, so a pending debounced search is never overwritten.
+  const setParam = (key: string, value: string | null) =>
     setParams(
       (current) => {
         const next = new URLSearchParams(current)
-        if (value) next.set('q', value)
-        else next.delete('q')
+        if (value) next.set(key, value)
+        else next.delete(key)
         return next
       },
       { replace: true },
-    ),
-  )
+    )
+  const [search, setSearch] = useDebouncedSync(params.get('q') ?? '', (value) => setParam('q', value))
+  const status = tab.value === 'open' ? parseReturnStatus(params.get('status')) : null
   const query = useRequestList()
-  const filters = { ...DEFAULT_REQUEST_FILTERS, q: search }
+  // ค้างคืน is the whole tab (R3-O2); only เลยกำหนด narrows it, with the request list's 'overdue' rule.
+  const filters = { ...DEFAULT_REQUEST_FILTERS, q: search, status: status === 'overdue' ? 'overdue' : null }
   const visible = !query.data
     ? []
     : tab.value === 'open'
@@ -78,8 +82,16 @@ export default function ReturnListView() {
           value={tab.value}
           tabs={TABS.map(({ value, label, to }) => ({ value, label, to }))}
         />
-        <ReturnPointCard />
         <SearchBar value={search} onChange={setSearch} label="ค้นหารายการคืน" />
+        {tab.value === 'open' && (
+          <QuickChips
+            chips={RETURN_CHIPS}
+            value={status ?? 'all'}
+            onSelect={(next) => setParam('status', next === 'all' ? null : next)}
+            label="กรองรายการค้างคืน"
+            className="self-stretch"
+          />
+        )}
         {query.data && (
           <p className="self-start text-caption font-medium text-text-label">
             แสดงทั้งหมด <strong className="font-bold">{visible.length}</strong> รายการ
@@ -92,6 +104,9 @@ export default function ReturnListView() {
         ) : visible.length === 0 ? (
           search.trim() ? (
             <EmptyState message="ไม่พบรายการที่ค้นหา" action={{ label: 'ล้างการค้นหา', onClick: () => setSearch('') }} />
+          ) : status === 'overdue' ? (
+            // PROPOSAL (new UI text): the empty message of the เลยกำหนด chip.
+            <EmptyState message="ไม่มีรายการเลยกำหนด" />
           ) : (
             <EmptyState message={tab.empty} />
           )

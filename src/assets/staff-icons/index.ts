@@ -14,6 +14,8 @@
 // and clock-16 (`1:3198`, 16 px stroke 2), SVG from the Figma `icon/*` nodes.
 // Home Bar redesign (`73:568` request, `73:531` stock): nav-*.svg from nodes `73:513`, `73:515`, `73:521`,
 // `73:526`, `73:546`, `73:506`, `73:555`, `73:509`, `73:565` (nav-stat: export background removed).
+// Homepage Borrow [NEW] (`122:576`): pencil-plus from `122:823` "andrsrxn:pencil-plus" (18 px; the export's
+// frame background and button layers removed, paths unchanged).
 import alert from './alert.svg'
 import alertThin from './alert-thin.svg'
 import arrowRight from './arrow-right.svg'
@@ -61,6 +63,7 @@ import info from './info.svg'
 import info16 from './info-16.svg'
 import purchaseOrder from './Purchase Order.png'
 import plus from './plus.svg'
+import pencilPlus from './pencil-plus.svg'
 import gps from './gps.svg'
 import mapPin from './map-pin.svg'
 import minus from './minus.svg'
@@ -132,6 +135,7 @@ export const icons = {
   info16,
   purchaseOrder,
   plus,
+  pencilPlus,
   gps,
   mapPin,
   minus,

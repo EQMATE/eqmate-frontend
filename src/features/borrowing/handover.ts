@@ -2,6 +2,7 @@ import { MOCK_NOW } from '../../services/mockToday'
 import { pickupPhase } from '../../services/pickupRule'
 import { formatNumericDate } from '../../utils/date'
 import type { ConfirmHandoverPayload, Handover, HandoverItem } from './handoverTypes'
+import { loanItemsOf } from './returns'
 import type { BorrowRequest, DashboardSummary } from './types'
 
 export const HANDOVER_LIST = '/staff/handovers'
@@ -82,7 +83,12 @@ export function buildDashboard(
       })),
     returnsToday: handovers
       .filter((handover) => handover.status === 'completed' && handover.returnDate === today)
-      .map((handover) => ({ id: handover.id, borrowerName: handover.borrower.name, time: base.returnTime })),
+      .map((handover) => ({
+        id: handover.id,
+        borrowerName: handover.borrower.name,
+        items: loanItemsOf(handover),
+        time: base.returnTime,
+      })),
   }
 }
 

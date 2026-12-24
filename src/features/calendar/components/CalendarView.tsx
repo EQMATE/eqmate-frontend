@@ -1,6 +1,8 @@
+import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import PageTitle from '../../../components/common/PageTitle'
 import { EmptyState, ErrorState, LoadingState } from '../../../components/common/States'
+import DateStrip from '../../../components/ui/DateStrip'
 import Icon from '../../../components/ui/Icon'
 import {
   DAY_END_MINUTES,
@@ -13,9 +15,10 @@ import {
   nowLineTop,
   type CalendarEvent,
 } from '../../../services/calendarEvents'
-import { MOCK_NOW_TIME } from '../../../services/mockToday'
+import { MOCK_NOW_TIME, MOCK_TODAY } from '../../../services/mockToday'
 import { cn } from '../../../utils/cn'
-import { dayLetter, dayNumber, parseDay, WEEK_DAYS } from '../week'
+import { formatThaiDate } from '../../../utils/date'
+import { addMonths, daysFrom, formatThaiMonthYear, isIsoDate } from '../../../utils/thaiDate'
 import EventCard from './EventCard'
 
 export type CalendarItem = { id: string; name: string }
@@ -33,18 +36,35 @@ const HOURS = Array.from({ length: (DAY_END_MINUTES - DAY_START_MINUTES) / 60 + 
 const LEGEND = [
   { label: 'รับของ', swatch: 'bg-brand-primary' },
   { label: 'คืนของ', swatch: 'bg-status-success' },
-  { label: 'เกิน/ไม่มารับ', swatch: 'bg-status-danger-text' },
+  { label: 'เลยกำหนด', swatch: 'bg-status-danger-text' },
+  { label: 'ไม่มารับ', swatch: 'bg-status-warning-label' },
   { label: 'ติดภารกิจ', swatch: 'bg-timeline-pending' },
 ] as const
 
+/** R3-7 / R3-AC10: from the earliest event (or today) to 12 months after today. */
+function calendarRange(events: CalendarEvent[]): { first: string; last: string } {
+  const earliest = events.reduce((min, event) => (event.date < min ? event.date : min), MOCK_TODAY)
+  return { first: earliest, last: addMonths(MOCK_TODAY, 12) }
+}
+
+/** `?date=` is honoured for any day in the range; anything else is mock today. */
+function parseDay(value: string | null, range: { first: string; last: string }): string {
+  return isIsoDate(value) && value >= range.first && value <= range.last ? value : MOCK_TODAY
+}
+
 /**
- * Staff calendar (`1:5800`): the mock-today week, date chips switch the day, one hour grid.
+ * Staff calendar (`1:5800`): a scrollable day strip (earliest data → 12 months ahead), one hour grid.
+ * The subtitle follows the month of the first fully visible day in the strip (R3-AC11).
  * `?date=` is the selected day, `?item=<inventory id>` limits it to one item (chip under the subtitle).
  * MOCK: events come from the handover mock data (services/calendarEvents.ts).
  */
 export default function CalendarView({ loading, failed, onRetry, events, items }: CalendarViewProps) {
   const [params, setParams] = useSearchParams()
-  const date = parseDay(params.get('date'))
+  // The range comes from every event, so the ?item= filter does not move the strip.
+  const range = useMemo(() => calendarRange(events), [events])
+  const days = useMemo(() => daysFrom(range.first, range.last), [range])
+  const date = parseDay(params.get('date'), range)
+  const [visibleDay, setVisibleDay] = useState<string | null>(null)
   const itemId = params.get('item')
   const item = itemId ? items.find((entry) => entry.id === itemId) : undefined
 
@@ -72,7 +92,7 @@ export default function CalendarView({ loading, failed, onRetry, events, items }
 
   return (
     <>
-      <PageTitle title="ปฏิทิน Staff" subtitle="มีนาคม 2569">
+      <PageTitle title="ปฏิทิน Staff" subtitle={formatThaiMonthYear(visibleDay ?? date)}>
         {item && (
           <button
             type="button"
@@ -87,32 +107,17 @@ export default function CalendarView({ loading, failed, onRetry, events, items }
       </PageTitle>
       <main className="page-box flex flex-col gap-3.5 pt-4 pb-6">
         {showDays && (
-          <div role="group" aria-label="เลือกวัน" className="flex gap-1.5">
-            {WEEK_DAYS.map((day) => {
-              const selected = day === date
-              return (
-                <button
-                  key={day}
-                  type="button"
-                  aria-pressed={selected}
-                  aria-label={`${dayLetter(day)} ${dayNumber(day)} มี.ค.`}
-                  onClick={() => selectDay(day)}
-                  className={cn(
-                    'flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-md py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary',
-                    selected ? 'bg-brand-primary text-text-on-brand' : 'bg-surface-card-strong text-text-card-title',
-                  )}
-                >
-                  <span className={cn('text-micro leading-[normal] font-medium', !selected && 'text-text-muted')}>
-                    {dayLetter(day)}
-                  </span>
-                  <span className="text-[15px] leading-[normal] font-bold">{dayNumber(day)}</span>
-                </button>
-              )
-            })}
-          </div>
+          <DateStrip
+            // A new range (data loaded) remounts it, so the selected day is scrolled into view again.
+            key={range.first}
+            days={days}
+            selected={date}
+            onSelect={(day) => day && selectDay(day)}
+            onVisibleStartChange={setVisibleDay}
+          />
         )}
         {showDays && (
-          <ul className="flex items-center gap-3" aria-label="สีของรายการ">
+          <ul className="flex flex-wrap items-center gap-x-3 gap-y-1" aria-label="สีของรายการ">
             {LEGEND.map((entry) => (
               <li key={entry.label} className="flex items-center gap-1 text-micro leading-[normal] font-medium text-text-muted">
                 <span aria-hidden="true" className={cn('size-2.5 rounded-[3px]', entry.swatch)} />
@@ -134,7 +139,7 @@ function HourGrid({ date, events, filtered }: HourGridProps) {
   const nowTop = nowLineTop(date, minutesOf(MOCK_NOW_TIME))
 
   return (
-    <section aria-label={`ตารางวันที่ ${dayNumber(date)} มี.ค.`} className="rounded-lg bg-surface-card-strong p-3 shadow-neu-card">
+    <section aria-label={`ตารางวันที่ ${formatThaiDate(date)}`} className="rounded-lg bg-surface-card-strong p-3 shadow-neu-card">
       <div className="relative h-[506px] w-full">
         {HOURS.map((hour, index) => (
           <div key={hour}>
@@ -163,7 +168,7 @@ function HourGrid({ date, events, filtered }: HourGridProps) {
         )}
         {events.length === 0 && (
           <p role="status" className="absolute inset-x-[52px] top-[140px] text-center text-body text-text-muted">
-            {filtered ? 'ไม่มีรายการของอุปกรณ์นี้' : 'ไม่มีรายการ'}ในวันที่ {dayNumber(date)} มี.ค.
+            {filtered ? 'ไม่มีรายการของอุปกรณ์นี้' : 'ไม่มีรายการ'}ในวันที่ {formatThaiDate(date)}
           </p>
         )}
       </div>

@@ -1,13 +1,13 @@
 import { Link } from 'react-router-dom'
 import Avatar from '../../../components/ui/Avatar'
 import { cardClass } from '../../../components/ui/card'
-import Icon from '../../../components/ui/Icon'
 import { MOCK_NOW } from '../../../services/mockToday'
 import { isNoShow } from '../../../services/pickupRule'
 import { cn } from '../../../utils/cn'
-import { HANDOVER_LIST } from '../handover'
+import { HANDOVER_LIST, totalQuantity } from '../handover'
+import { handoverHistoryStatus, historyDateText, type HistoryGroup } from '../handoverHistory'
 import type { Handover } from '../handoverTypes'
-import { isLateReturn } from '../returns'
+import HistoryStatusBadge from './HistoryStatusBadge'
 
 const focusRing = 'focus-visible:outline-2 focus-visible:outline-brand-primary'
 
@@ -91,54 +91,58 @@ export function HandoverCard({ handover }: { handover: Handover }) {
   )
 }
 
-/**
- * The marker under the code (not in Figma `1:1095`): the same status words as the request ประวัติ badge
- * (AC-0.2). Cancelled: ไม่มารับ (staff-cancelled no-show) or ยกเลิก (U-3). Closed loan (round E3): เสร็จสิ้น
- * when anything was สูญหาย / หมด (wins over lateness, E1-Q2), else เกินกำหนด when late, else คืนแล้ว.
- * An active loan has no marker.
- */
-function historyMarker(handover: Handover): { label: string; className: string } | null {
-  if (handover.status === 'cancelled') {
-    return { label: handover.cancelReason === 'no-show' ? 'ไม่มารับ' : 'ยกเลิก', className: 'text-status-danger' }
-  }
-  if (handover.status !== 'returned') return null
-  if (handover.returned?.outcome === 'completed') return { label: 'เสร็จสิ้น', className: 'text-brand-primary' }
-  return isLateReturn(handover)
-    ? { label: 'เกินกำหนด', className: 'text-status-warning' }
-    : { label: 'คืนแล้ว', className: 'text-status-success-alt' }
+/** "ประวัติ" tab (R3-3): rows grouped by date, newest first; a row opens the handover detail. */
+export function HandoverHistoryList({ groups }: { groups: HistoryGroup[] }) {
+  return (
+    <section aria-label="ประวัติการส่งมอบ" className="flex flex-col gap-4">
+      {groups.map((group) => (
+        <div key={group.key} className="flex flex-col gap-2">
+          <h2 className="flex items-center justify-between text-caption font-bold text-text-label">
+            {group.label}
+            <span className="font-medium">{group.handovers.length} รายการ</span>
+          </h2>
+          <ul
+            aria-label={group.label}
+            className="w-full divide-y-2 divide-border-chip rounded-sm bg-white px-[18px] max-[359px]:px-3"
+          >
+            {group.handovers.map((handover) => (
+              <li key={handover.id}>
+                <HistoryRow handover={handover} />
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </section>
+  )
 }
 
-/** "ประวัติ" tab: one white card with a row per handed-over, returned or cancelled handover (`1:1095`). */
-export function HandoverHistoryList({ handovers }: { handovers: Handover[] }) {
+function HistoryRow({ handover }: { handover: Handover }) {
+  const [first] = handover.items
+  const more = handover.items.length - 1
   return (
-    <ul aria-label="ประวัติการส่งมอบ" className="w-full divide-y-2 divide-border-chip rounded-sm bg-white px-[18px] max-[359px]:px-3">
-      {handovers.map((handover) => {
-        const marker = historyMarker(handover)
-        return (
-        <li key={handover.id}>
-          <Link
-            to={`${HANDOVER_LIST}/${handover.id}`}
-            className={cn('flex h-[61px] items-center justify-between gap-2 rounded-sm', focusRing)}
-          >
-            {handover.status === 'cancelled' ? (
-              <Icon name="xBold" className="size-5 text-status-danger" />
-            ) : (
-              <Icon name="circleCheck" className="size-5 text-status-success" />
-            )}
-            {/* Stacked under the code so the row gets no wider on small phones. */}
-            <span className="flex flex-col whitespace-nowrap">
-              <span className="text-title-user font-bold text-brand-indigo">{handover.code}</span>
-              {marker && <span className={cn('text-micro font-bold', marker.className)}>{marker.label}</span>}
-            </span>
-            <DateColumn label="วันที่ยืม" value={handover.borrowDateLabel} />
-            <DateColumn label="วันที่คืน" value={handover.returnDateLabel} />
-            <span className="text-caption whitespace-nowrap text-brand-primary">
-              <span className="max-[359px]:sr-only">รายละเอียด </span>→
-            </span>
-          </Link>
-        </li>
-        )
-      })}
-    </ul>
+    <Link
+      to={`${HANDOVER_LIST}/${handover.id}`}
+      aria-label={`ดูรายการ ${handover.code} ของ${handover.borrower.name}`}
+      className={cn('flex min-h-[61px] items-center gap-2.5 rounded-sm py-3', focusRing)}
+    >
+      <Avatar name={handover.borrower.name} tone="brand" />
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="flex items-center gap-2">
+          <span className="min-w-0 flex-1 truncate text-body text-text-card-title">{handover.borrower.name}</span>
+          <HistoryStatusBadge status={handoverHistoryStatus(handover)} />
+        </span>
+        <span className="flex items-center gap-1.5 text-meta font-normal text-text-muted">
+          <span className="shrink-0 font-medium text-brand-indigo">{handover.code}</span>
+          <span className="min-w-0 truncate">{first?.name ?? '-'}</span>
+          {more > 0 && <span className="shrink-0">+{more} รายการ</span>}
+          <span className="ml-auto shrink-0 font-medium text-text-card-title">×{totalQuantity(handover.items)}</span>
+        </span>
+        <span className="text-micro font-medium text-text-muted">{historyDateText(handover)}</span>
+      </span>
+      <span aria-hidden="true" className="shrink-0 text-caption text-brand-primary">
+        →
+      </span>
+    </Link>
   )
 }

@@ -13,6 +13,7 @@ import {
   SORT_OPTIONS,
   STATUS_OPTIONS,
   type RequestFilters,
+  type StatusOption,
 } from '../requestFilters'
 import type { RequestTab } from '../requestList'
 
@@ -98,16 +99,7 @@ function FilterForm({ titleId, tab, value, clubs, onCancel, onApply }: FilterFor
       </label>
 
       {statusOptions.length > 0 && (
-        <FilterGroup label="สถานะ">
-          {statusOptions.map((option) => (
-            <Chip
-              key={option.value}
-              label={option.label}
-              selected={draft.status === option.value}
-              onClick={() => set({ status: draft.status === option.value ? null : option.value })}
-            />
-          ))}
-        </FilterGroup>
+        <StatusGroup options={statusOptions} value={draft.status} onChange={(status) => set({ status })} />
       )}
 
       <FilterGroup label="ประเภทคำขอ">
@@ -187,6 +179,63 @@ function FilterGroup({ label, children, role = 'group' }: { label: string; child
         {children}
       </div>
     </>
+  )
+}
+
+type StatusGroupProps = {
+  options: StatusOption[]
+  value: string | null
+  onChange: (status: string | null) => void
+}
+
+/**
+ * สถานะ: single choice with ทั้งหมด (no status) first (RL-R2). Options that carry a `group` are shown
+ * as labelled rows under ทั้งหมด (ประวัติ: ไม่ได้ยืม / ยืมแล้ว, RL-R3); otherwise one row.
+ */
+function StatusGroup({ options, value, onChange }: StatusGroupProps) {
+  const id = useId()
+  const all = <Chip label="ทั้งหมด" selected={value === null} onClick={() => onChange(null)} />
+  const chip = (option: StatusOption) => (
+    <Chip key={option.value} label={option.label} selected={value === option.value} onClick={() => onChange(option.value)} />
+  )
+  const rows = [...new Set(options.map((option) => option.group))]
+  const grouped = rows.some(Boolean)
+
+  return (
+    <>
+      <p id={id} className="w-full text-caption font-bold text-text-label">
+        สถานะ
+      </p>
+      <div role="group" aria-labelledby={id} className={cn('flex w-full', grouped ? 'flex-col gap-3' : 'flex-wrap gap-2')}>
+        {grouped ? (
+          <>
+            <div className="flex flex-wrap gap-2">{all}</div>
+            {rows.map((row) => (
+              <StatusRow key={row} label={row ?? ''}>
+                {options.filter((option) => option.group === row).map(chip)}
+              </StatusRow>
+            ))}
+          </>
+        ) : (
+          <>
+            {all}
+            {options.map(chip)}
+          </>
+        )}
+      </div>
+    </>
+  )
+}
+
+function StatusRow({ label, children }: { label: string; children: ReactNode }) {
+  const id = useId()
+  return (
+    <div role="group" aria-labelledby={id} className="flex flex-col gap-2">
+      <p id={id} className="text-meta text-text-label">
+        {label}
+      </p>
+      <div className="flex flex-wrap gap-2">{children}</div>
+    </div>
   )
 }
 

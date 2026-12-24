@@ -40,7 +40,7 @@ function totalsOf(items: EquipmentDetail[]): InventorySummary {
   return {
     total: sum((item) => item.totalUnits),
     available: sum((item) => item.availableUnits),
-    reservedOrBorrowed: sum((item) => item.reservedUnits + item.borrowedUnits),
+    borrowed: sum((item) => item.borrowedUnits),
     reserved: sum((item) => item.reservedUnits),
     damaged: sum((item) => item.damagedUnits + item.repairUnits),
     outOfStockCount: items.filter(isOutOfStock).length,

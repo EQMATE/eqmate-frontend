@@ -7,7 +7,7 @@ type SectionHeaderProps = {
 
 export default function SectionHeader({ title, to }: SectionHeaderProps) {
   return (
-    <div className="flex h-[27px] w-full max-w-content-w items-center justify-between text-caption font-bold">
+    <div className="flex h-[27px] w-full items-center justify-between text-caption font-bold">
       <h2 className="text-text-label">{title}</h2>
       {to && (
         <Link

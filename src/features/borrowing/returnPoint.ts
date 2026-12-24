@@ -12,6 +12,14 @@ export type ReturnPoint = {
 }
 
 export const RETURN_POINT_PATH = '/staff/returns/point'
+
+export type LatLng = { lat: number; lng: number }
+
+/** The frame's sample coordinates (`80:585`): the first map view when no return point is saved. */
+export const DEFAULT_CENTER: LatLng = { lat: 18.7961, lng: 98.9525 }
+
+/** OpenStreetMap tiles need this credit wherever a map is shown (kept free of Leaflet so pages can import it). */
+export const OSM_ATTRIBUTION_URL = 'https://www.openstreetmap.org/copyright'
 export const MAX_RETURN_POINT_PHOTOS = 5
 
 const KEY = ['borrowing', 'return-point'] as const

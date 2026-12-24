@@ -1,13 +1,10 @@
 import L from 'leaflet'
 import { useEffect, useRef } from 'react'
-import 'leaflet/dist/leaflet.css'
 import pinUrl from '../../../assets/staff-icons/map-pin.svg'
 import Icon from '../../../components/ui/Icon'
+import { createOsmMap, DEFAULT_CENTER, type LatLng } from '../osmMap'
 
-export type LatLng = { lat: number; lng: number }
-
-/** The frame's sample coordinates (`80:585`); only the first view of an empty form. */
-const DEFAULT_CENTER: LatLng = { lat: 18.7961, lng: 98.9525 }
+export type { LatLng }
 
 const pinIcon = L.icon({ iconUrl: pinUrl, iconSize: [28, 36], iconAnchor: [14, 36] })
 
@@ -26,11 +23,7 @@ export default function ReturnPointMap({ value, onChange }: ReturnPointMapProps)
   })
 
   useEffect(() => {
-    const created = L.map(holder.current!, { zoomControl: false }).setView(initial.current ?? DEFAULT_CENTER, 16)
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19,
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-    }).addTo(created)
+    const created = createOsmMap(holder.current!, initial.current ?? DEFAULT_CENTER)
     created.on('click', (event) => change.current(event.latlng.wrap()))
     map.current = created
     return () => {

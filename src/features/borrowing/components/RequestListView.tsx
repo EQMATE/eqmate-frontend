@@ -3,6 +3,7 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { EmptyState, ErrorState, LoadingState } from '../../../components/common/States'
 import PageTitle from '../../../components/common/PageTitle'
 import Icon from '../../../components/ui/Icon'
+import QuickChips from '../../../components/ui/QuickChips'
 import SegmentedTabs from '../../../components/ui/SegmentedTabs'
 import { useOnlineStatus } from '../../../hooks/useOnlineStatus'
 import { MOCK_NOW, MOCK_TODAY } from '../../../services/mockToday'
@@ -86,30 +87,12 @@ export default function RequestListView() {
         />
 
         {chips.length > 0 && (
-          <div role="group" aria-label="ตัวกรองด่วน" className="mt-3 flex flex-wrap gap-2">
-            {chips.map((chip) => {
-              const selected = activeChip === chip.value
-              return (
-                <button
-                  key={chip.value}
-                  type="button"
-                  aria-pressed={selected}
-                  onClick={() => setFilters(applyQuickChip(tab, filters, chip.value, MOCK_TODAY))}
-                  className={cn(
-                    'hit-area h-[23px] rounded-sm px-2.5 text-body whitespace-nowrap',
-                    selected
-                      ? 'border-2 border-quick-chip-selected bg-quick-chip-selected-bg text-quick-chip-selected'
-                      : chip.tone === 'danger'
-                        ? 'border-2 border-quick-chip-danger-border bg-quick-chip-idle font-medium text-quick-chip-danger-border'
-                        : 'bg-quick-chip-idle font-medium text-text-secondary',
-                    focusRing,
-                  )}
-                >
-                  {chip.label}
-                </button>
-              )
-            })}
-          </div>
+          <QuickChips
+            chips={chips}
+            value={activeChip}
+            onSelect={(chip) => setFilters(applyQuickChip(tab, filters, chip, MOCK_TODAY))}
+            className="mt-3"
+          />
         )}
 
         <p role="status" className="sr-only">

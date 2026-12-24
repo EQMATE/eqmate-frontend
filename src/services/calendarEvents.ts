@@ -3,6 +3,7 @@
  * records. It lives outside `features/` because features must not import each other: the page passes the
  * handover records in (structurally typed below), so this file imports nothing from a feature.
  */
+import { daysBetween } from '../utils/date'
 import { MOCK_NOW, MOCK_TODAY } from './mockToday'
 import { overdueText, pickupPhase, releaseDeadline } from './pickupRule'
 
@@ -22,7 +23,11 @@ export type CalendarHandover = {
   returns?: Array<{ units: unknown[]; lots: Array<{ quantities: Partial<Record<string, number>> }> }>
 }
 
-export type CalendarEventKind = 'pickup' | 'return' | 'overdue' | 'busy'
+/**
+ * R3-8: `no-show` = ไม่มารับ (a waiting record in its grace period, yellow); `overdue` = เลยกำหนด (a handed-over
+ * loan not fully returned and past its due date, red, pinned to today until it is returned).
+ */
+export type CalendarEventKind = 'pickup' | 'return' | 'no-show' | 'overdue' | 'busy'
 
 export type CalendarEvent = {
   id: string
@@ -50,7 +55,13 @@ export const MOCK_RETURN_MINUTES = 16 * 60
 const PICKUP_MINUTES = 60
 const RETURN_MINUTES = 60
 /** Figma `1:5871`: 30.5 px = 40 minutes. */
-const OVERDUE_MINUTES = 40
+const NO_SHOW_MINUTES = 40
+/**
+ * R3-O6: a เลยกำหนด loan sits on today at its original return time (the mock 16:00 return slot), next to
+ * today's returns; overlapping cards share the width (layoutDay). One hour tall, so "เลย N วัน" stays visible.
+ */
+const OVERDUE_START_MINUTES = MOCK_RETURN_MINUTES
+const OVERDUE_MINUTES = RETURN_MINUTES
 
 /** MOCK: the fixed "ติดภารกิจ" block (Figma `1:5874`), placed on mock today. */
 const BUSY_EVENT: CalendarEvent = {
@@ -108,6 +119,7 @@ function quantity(handover: CalendarHandover): number {
 }
 
 export function buildCalendarEvents(handovers: CalendarHandover[], now: string = MOCK_NOW): CalendarEvent[] {
+  const today = now.slice(0, 10)
   const events: CalendarEvent[] = [BUSY_EVENT]
   for (const handover of handovers) {
     const itemCodes = handover.items.map((item) => item.code)
@@ -123,11 +135,11 @@ export function buildCalendarEvents(handovers: CalendarHandover[], now: string =
       // A no-show sits at its release deadline.
       const [date, time] = releaseDeadline(borrowDate).split('T')
       events.push({
-        id: `${handover.id}-overdue`,
-        kind: 'overdue',
+        id: `${handover.id}-no-show`,
+        kind: 'no-show',
         date,
         startMinutes: toMinutes(time),
-        durationMinutes: OVERDUE_MINUTES,
+        durationMinutes: NO_SHOW_MINUTES,
         title: `ไม่มารับ · ${who}`,
         detail: `#${handover.code} · เกิน ${overdueText(borrowDate, now)}`,
         itemCodes,
@@ -146,10 +158,28 @@ export function buildCalendarEvents(handovers: CalendarHandover[], now: string =
       itemCodes,
       to,
     })
+    const dueDate = parseThaiLabel(handover.returnDateLabel).date
+    const daysLate = daysBetween(dueDate, today)
+    if (handover.status === 'completed' && daysLate > 0) {
+      // R3-O6: an outstanding loan past its due date is pinned to today (not its past due date) until returned.
+      events.push({
+        id: `${handover.id}-overdue`,
+        kind: 'overdue',
+        date: today,
+        startMinutes: OVERDUE_START_MINUTES,
+        durationMinutes: OVERDUE_MINUTES,
+        title: `เลยกำหนด · ${who}`,
+        // PROPOSAL (new UI text, R3-AC12).
+        detail: `#${handover.code} · เลย ${daysLate} วัน`,
+        itemCodes,
+        to: `/staff/returns/${handover.id}`,
+      })
+      continue
+    }
     events.push({
       id: `${handover.id}-return`,
       kind: 'return',
-      date: parseThaiLabel(handover.returnDateLabel).date,
+      date: dueDate,
       startMinutes: MOCK_RETURN_MINUTES,
       durationMinutes: RETURN_MINUTES,
       title: `คืน · ${who}`,
@@ -172,17 +202,6 @@ export function eventsForItem(events: CalendarEvent[], inventoryItemId: string):
 
 export function eventsOnDay(events: CalendarEvent[], date: string): CalendarEvent[] {
   return events.filter((event) => event.date === date)
-}
-
-/** Monday-to-Sunday ISO dates of the week containing `date`. */
-export function weekOf(date: string): string[] {
-  const base = new Date(`${date}T00:00:00Z`)
-  const offset = (base.getUTCDay() + 6) % 7
-  return Array.from({ length: 7 }, (_, index) => {
-    const day = new Date(base)
-    day.setUTCDate(base.getUTCDate() - offset + index)
-    return day.toISOString().slice(0, 10)
-  })
 }
 
 export type PositionedEvent = {

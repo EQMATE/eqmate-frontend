@@ -1,13 +1,24 @@
+import { useMemo } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { EmptyState, ErrorState, LoadingState } from '../../../components/common/States'
 import PageTitle from '../../../components/common/PageTitle'
-import Icon from '../../../components/ui/Icon'
+import DateStrip from '../../../components/ui/DateStrip'
+import QuickChips from '../../../components/ui/QuickChips'
 import SearchBar from '../../../components/ui/SearchBar'
 import SegmentedTabs from '../../../components/ui/SegmentedTabs'
 import { useDebouncedSync } from '../../../hooks/useDebouncedSync'
+import { MOCK_TODAY } from '../../../services/mockToday'
+import { formatThaiDate } from '../../../utils/date'
 import { filterHandovers, handoverListPath, parseHandoverTab, type HandoverTab } from '../handover'
 import { useHandovers } from '../handoverApi'
-import { MOCK_TODAY_LABEL } from '../handoverMocks'
+import {
+  groupHandoverHistory,
+  handoverHistoryStatus,
+  HISTORY_CHIPS,
+  parseHistoryStatus,
+  parseStripDate,
+  pickupStripDays,
+} from '../handoverHistory'
 import { HandoverCard, HandoverHistoryList } from './HandoverCards'
 
 const TABS: Array<{ value: HandoverTab; label: string; empty: string }> = [
@@ -16,24 +27,38 @@ const TABS: Array<{ value: HandoverTab; label: string; empty: string }> = [
   { value: 'history', label: 'ประวัติ', empty: 'ยังไม่มีประวัติการส่งมอบ' },
 ]
 
-/** Handover list: รอส่งมอบ `1:949`, ไม่มารับ `1:1206`, ประวัติ `1:1087`. Tab and search live in the URL. */
+/**
+ * Handover list: รอส่งมอบ `1:949` (date strip, R3-1), ไม่มารับ `1:1206` (no banner, R3-2), ประวัติ `1:1087`
+ * (status chips + date groups, R3-3). Tab, search (`q`), day (`date`, รอส่งมอบ) and status (`status`,
+ * ประวัติ) live in the URL; an unknown day or status reads as ทั้งหมด.
+ */
 export default function HandoverListView() {
   const [params, setParams] = useSearchParams()
   const tab = parseHandoverTab(params.get('tab'))
-  const [search, setSearch] = useDebouncedSync(params.get('q') ?? '', (value) =>
+  // Functional updates, so a pending debounced search is never overwritten.
+  const setParam = (key: string, value: string | null) =>
     setParams(
       (current) => {
         const next = new URLSearchParams(current)
-        if (value) next.set('q', value)
-        else next.delete('q')
+        if (value) next.set(key, value)
+        else next.delete(key)
         return next
       },
       { replace: true },
-    ),
-  )
+    )
+  const [search, setSearch] = useDebouncedSync(params.get('q') ?? '', (value) => setParam('q', value))
+  const day = tab === 'waiting' ? parseStripDate(params.get('date'), MOCK_TODAY) : null
+  const status = tab === 'history' ? parseHistoryStatus(params.get('status')) : null
+  const stripDays = useMemo(() => pickupStripDays(MOCK_TODAY), [])
+
   const query = useHandovers()
-  const visible = query.data ? filterHandovers(query.data, tab, search) : []
-  const noShowCount = query.data ? filterHandovers(query.data, 'no-show', '').length : 0
+  const inTab = query.data ? filterHandovers(query.data, tab, search) : []
+  const visible = inTab.filter(
+    (handover) =>
+      (!day || handover.borrowDate === day) && (!status || handoverHistoryStatus(handover) === status),
+  )
+  const markers = new Set(tab === 'waiting' ? inTab.map((handover) => handover.borrowDate) : [])
+  const statusLabel = HISTORY_CHIPS.find((chip) => chip.value === status)?.label
 
   return (
     <div>
@@ -44,26 +69,40 @@ export default function HandoverListView() {
           value={tab}
           tabs={TABS.map(({ value, label }) => ({ value, label, to: handoverListPath(value) }))}
         />
-        {tab === 'no-show' && noShowCount > 0 && (
-          <p className="flex min-h-[25px] w-full items-center gap-[7px] rounded-[7px] bg-noshow-banner px-2 text-micro font-medium text-noshow-banner-text">
-            <Icon name="circleAlert" className="size-2.5" />
-            <span className="min-w-0 flex-1">ผู้ยืมยังไม่มารับอุปกรณ์ตามกำหนด</span>
-            <span className="shrink-0">{noShowCount} รายการ</span>
-          </p>
-        )}
         <SearchBar value={search} onChange={setSearch} label="ค้นหารายการส่งมอบ" />
 
-        {tab !== 'no-show' && query.data && (
-          <div className="flex items-center gap-[11px]">
-            <span className="flex size-[43px] shrink-0 items-center justify-center rounded-full bg-date-badge">
-              <Icon name="calendarTime" className="h-[24px] w-[23px] text-brand-indigo" />
-            </span>
-            <div className="flex flex-col gap-1">
-              <p className="text-caption text-brand-indigo">{MOCK_TODAY_LABEL}</p>
-              <p className="text-caption font-medium text-date-count">
-                แสดงทั้งหมด <strong className="font-bold">{visible.length}</strong> รายการ
+        {tab === 'waiting' && (
+          <DateStrip
+            days={stripDays}
+            selected={day}
+            onSelect={(next) => setParam('date', next)}
+            markers={markers}
+            markerLabel="มีรายการรับของ"
+            allLabel="ทั้งหมด"
+            label="เลือกวันรับของ"
+          />
+        )}
+        {tab === 'history' && (
+          <QuickChips
+            chips={HISTORY_CHIPS}
+            value={status ?? 'all'}
+            onSelect={(next) => setParam('status', next === 'all' ? null : next)}
+            label="สถานะ"
+            scroll
+          />
+        )}
+
+        {query.data && (
+          <div className="flex flex-col gap-1">
+            {day && (
+              <p className="text-caption text-brand-indigo">
+                {formatThaiDate(day)}
+                {day === MOCK_TODAY && ' (วันนี้)'}
               </p>
-            </div>
+            )}
+            <p role="status" className="text-caption font-medium text-date-count">
+              แสดงทั้งหมด <strong className="font-bold">{visible.length}</strong> รายการ
+            </p>
           </div>
         )}
 
@@ -75,11 +114,17 @@ export default function HandoverListView() {
           ) : visible.length === 0 ? (
             search.trim() ? (
               <EmptyState message="ไม่พบรายการที่ค้นหา" action={{ label: 'ล้างการค้นหา', onClick: () => setSearch('') }} />
+            ) : day ? (
+              // PROPOSAL (new UI text).
+              <EmptyState message={`ไม่มีรายการรับของในวันที่ ${formatThaiDate(day)}`} />
+            ) : statusLabel ? (
+              // PROPOSAL (new UI text).
+              <EmptyState message={`ไม่มีประวัติที่มีสถานะ${statusLabel}`} />
             ) : (
               <EmptyState message={TABS.find((entry) => entry.value === tab)!.empty} />
             )
           ) : tab === 'history' ? (
-            <HandoverHistoryList handovers={visible} />
+            <HandoverHistoryList groups={groupHandoverHistory(visible, MOCK_TODAY)} />
           ) : (
             visible.map((handover) => <HandoverCard key={handover.id} handover={handover} />)
           )}

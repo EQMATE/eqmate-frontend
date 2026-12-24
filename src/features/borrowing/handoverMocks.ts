@@ -21,14 +21,10 @@
 // unit and every lot id an inventory lot of that item. Waiting and no-show records reserve, `completed`
 // records borrow; features/inventory/mocks.ts holds the same counts (services/itemIdentity.test.ts).
 // Every request code (REQ) and transaction code (TX) is unique across both mock sets.
-import { MOCK_TODAY } from '../../services/mockToday'
-import { addDays, daysBetween, formatNumericDate, formatNumericDateTime, formatThaiDate } from '../../utils/date'
+import { addDays, daysBetween, formatNumericDate, formatNumericDateTime } from '../../utils/date'
 import { maxApprovable } from './approval'
 import type { Handover, HandoverItem, HandoverLot, HandoverUnit } from './handoverTypes'
 import { mockBorrowers, mockRequests } from './mocks'
-
-/** The mock "today" of the Figma list header (`1:1079`). */
-export const MOCK_TODAY_LABEL = `${formatThaiDate(MOCK_TODAY).replace(' 25', ' ')} (วันนี้)`
 
 const STAFF_NAME = 'มะละกอ หวานเจี๊ยบ'
 const OWNER_CLUB = 'ชมรมถ่ายภาพ'

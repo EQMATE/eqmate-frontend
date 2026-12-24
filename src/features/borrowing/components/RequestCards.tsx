@@ -4,13 +4,12 @@ import Icon from '../../../components/ui/Icon'
 import { cn } from '../../../utils/cn'
 import { formatNumericDate } from '../../../utils/date'
 import { REQUEST_LIST } from '../requestFilters'
-import { dueLabel, type HistoryStatus, type RequestListItem } from '../requestList'
+import { dueLabel, type RequestListItem } from '../requestList'
 import { returnDetailPath } from '../returns'
+import HistoryStatusBadge, { cardPill } from './HistoryStatusBadge'
 
 const focusRing = 'focus-visible:outline-2 focus-visible:outline-brand-primary'
 const cardBase = 'relative w-full rounded-lg shadow-neu-card'
-/** Pill badge on the cards (`1:627`, `1:631`, `1:661`): 18 px, 11/600. */
-const pill = 'inline-flex h-[18px] items-center rounded-pill px-2.5 text-meta whitespace-nowrap'
 const approveClass = cn(
   'hit-area flex h-[27px] flex-1 items-center justify-center gap-1 rounded-sm bg-status-success text-caption font-bold text-text-on-brand',
   focusRing,
@@ -83,11 +82,11 @@ export function PendingRequestCard({ item, from, onReject, rejectDisabled, onApp
         <div className="flex min-w-0 flex-col gap-[5px]">
           <span className="flex gap-2">
             {item.crossClub ? (
-              <span className={cn(pill, 'bg-ring-warning text-status-warning')}>cross-club</span>
+              <span className={cn(cardPill, 'bg-ring-warning text-status-warning')}>cross-club</span>
             ) : (
-              <span className={cn(pill, 'bg-badge-member-bg text-badge-member')}>สมาชิก</span>
+              <span className={cn(cardPill, 'bg-badge-member-bg text-badge-member')}>สมาชิก</span>
             )}
-            {item.urgent && <span className={cn(pill, 'bg-chip-danger-bg text-chip-danger-fg')}>ด่วน</span>}
+            {item.urgent && <span className={cn(cardPill, 'bg-chip-danger-bg text-chip-danger-fg')}>ด่วน</span>}
           </span>
           <Borrower item={item} />
           <span className="flex gap-3 text-micro font-normal whitespace-nowrap text-text-date-soft">
@@ -198,18 +197,6 @@ export function LoanCard({ item, today }: { item: RequestListItem; today: string
   )
 }
 
-const historyBadge: Record<HistoryStatus, { label: string; className: string }> = {
-  'returned-late': { label: 'เกินกำหนด', className: 'border-status-warning bg-ring-warning text-status-warning' },
-  rejected: { label: 'ปฏิเสธ', className: 'border-chip-danger-fg bg-chip-danger-bg text-chip-danger-fg' },
-  returned: { label: 'คืนแล้ว', className: 'border-status-success-alt bg-status-success-tint text-status-success-alt' },
-  // Not in Figma: neutral, in the same pill style. Cancelled by the borrower only (U-3).
-  cancelled: { label: 'ยกเลิก', className: 'border-status-neutral bg-neutral-tint text-text-muted' },
-  // Not in Figma: staff-cancelled no-show (U-3), the danger tokens of the no-show page's ไม่มารับ badge (`1:3679`).
-  'no-show': { label: 'ไม่มารับ', className: 'border-status-danger-text bg-status-danger-tint text-status-danger-text' },
-  // Not in Figma: closed with something สูญหาย / หมด (round E), the brand tokens in the same pill style.
-  completed: { label: 'เสร็จสิ้น', className: 'border-brand-primary bg-brand-tint text-brand-primary' },
-}
-
 function Fact({ label, value, className }: { label: string; value: string; className?: string }) {
   return (
     <span className={cn('flex min-w-0 flex-col gap-1.5 text-micro', className)}>
@@ -221,7 +208,6 @@ function Fact({ label, value, className }: { label: string; value: string; class
 
 /** ประวัติ card (`1:897`): not tappable (D non-blocking decision). */
 export function HistoryCard({ item }: { item: RequestListItem }) {
-  const badge = historyBadge[item.historyStatus ?? 'returned']
   return (
     <article
       aria-label={`${item.code} ${item.borrower.name}`}
@@ -233,7 +219,7 @@ export function HistoryCard({ item }: { item: RequestListItem }) {
           <span className="truncate text-body text-text-card-title">{item.borrower.name}</span>
           <span className="text-micro font-medium text-text-card-title">รหัสรายการ: {item.code}</span>
         </span>
-        <span className={cn(pill, 'shrink-0 justify-center border px-3', badge.className)}>{badge.label}</span>
+        <HistoryStatusBadge status={item.historyStatus ?? 'returned'} />
       </div>
       <span aria-hidden="true" className="mt-3 block h-px w-full bg-border-chip" />
       <div className="mt-3 grid grid-cols-[80px_1fr] gap-x-6 px-1">

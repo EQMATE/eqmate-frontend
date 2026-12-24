@@ -1,32 +1,28 @@
 import { useSearchParams } from 'react-router-dom'
-import { ErrorState } from '../../../components/common/States'
+import { EmptyState, ErrorState, LoadingState } from '../../../components/common/States'
 import { cardClass } from '../../../components/ui/card'
 import SegmentedTabs from '../../../components/ui/SegmentedTabs'
+import { MOCK_TODAY } from '../../../services/mockToday'
 import { cn } from '../../../utils/cn'
+import { useRequestList } from '../../borrowing/api'
 import { useInventorySummary } from '../api'
 import {
+  approvalEvents,
   barHeight,
-  categoryLabel,
+  borrowingBars,
   deriveKpis,
   parsePeriod,
   PERIOD_OPTIONS,
   PERIOD_STATS,
-  type CategoryTone,
   type PeriodStats,
   type StatsPeriod,
   type StockKpis,
 } from '../statistics'
+import CategoryUsageList from './CategoryUsageList'
 
 const surface = 'bg-surface-card-strong shadow-neu-card rounded-lg'
 
-const toneClass: Record<CategoryTone, { text: string; bar: string }> = {
-  brand: { text: 'text-brand-primary', bar: 'bg-brand-primary' },
-  warning: { text: 'text-status-warning-deep', bar: 'bg-status-warning-deep' },
-  success: { text: 'text-status-success', bar: 'bg-status-success' },
-  soft: { text: 'text-brand-primary-light', bar: 'bg-brand-primary-light' },
-}
-
-/** "สถิติคลังอุปกรณ์" overview (`1:5921`); `?period=` is 7 | 30 | term (default 30). */
+/** "สถิติคลังอุปกรณ์" overview (`1:5921`); `?period=` is 30 | term (default 30, R3-AC13). */
 export default function StatisticsView() {
   const [params, setParams] = useSearchParams()
   const period = parsePeriod(params.get('period'))
@@ -52,7 +48,7 @@ export default function StatisticsView() {
       />
 
       <KpiCards totalDelta={stats.totalDelta} />
-      <WeeklyChart stats={stats} />
+      <WeeklyChart period={period} title={stats.chartTitle} />
       <CategoryBars stats={stats} />
       <TopItems stats={stats} />
     </>
@@ -78,7 +74,7 @@ function KpiCards({ totalDelta }: { totalDelta: string }) {
   const cards = [
     { value: kpis.total, label: 'อุปกรณ์ทั้งหมด', note: totalDelta, color: 'text-brand-primary' },
     { value: kpis.available, label: 'พร้อมใช้', note: kpis.availableRate, color: 'text-status-success-deep' },
-    { value: kpis.reservedOrBorrowed, label: 'ถูกยืม', note: kpis.reservedNote, color: 'text-status-warning-deep' },
+    { value: kpis.borrowed, label: 'ถูกยืม', note: kpis.reservedNote, color: 'text-status-warning-deep' },
     { value: kpis.damaged, label: 'ชำรุด', note: `อัตราชำรุด ${kpis.damagedRate}`, color: 'text-status-danger-text' },
   ]
   return (
@@ -96,27 +92,62 @@ function KpiCards({ totalDelta }: { totalDelta: string }) {
 
 const sectionTitle = 'text-caption font-bold text-text-label'
 
-function WeeklyChart({ stats }: { stats: PeriodStats }) {
-  const max = Math.max(...stats.bars.map((bar) => bar.value))
+// PROPOSAL (new UI text, needs user approval): the caption and the empty-chart message.
+const CHART_CAPTION = 'นับคำขอยืมที่อนุมัติแล้ว 1 คำขอ = 1 ครั้ง ตามวันที่อนุมัติ'
+const CHART_EMPTY = 'ยังไม่มีคำขอที่อนุมัติในช่วงนี้'
+
+/** R3-AC14: bars computed from the approved requests of the request list (one request = 1). */
+function WeeklyChart({ period, title }: { period: StatsPeriod; title: string }) {
+  const list = useRequestList()
+
+  let body
+  if (list.isPending) {
+    body = <LoadingState count={1} itemClassName="h-[150px] w-full" label="กำลังโหลดกราฟ" />
+  } else if (list.isError) {
+    body = <ErrorState onRetry={() => list.refetch()} />
+  } else {
+    const bars = borrowingBars(approvalEvents(list.data), period, MOCK_TODAY)
+    const max = Math.max(...bars.map((bar) => bar.value))
+    body =
+      max === 0 ? (
+        <EmptyState message={CHART_EMPTY} />
+      ) : (
+        <ul className={cn(surface, 'flex items-end gap-1 p-3.5')} aria-label={title}>
+          {bars.map((bar) => {
+            const peak = bar.value === max
+            return (
+              <li
+                key={bar.from}
+                aria-label={`${bar.rangeLabel} ${bar.value} ครั้ง`}
+                className="flex min-w-0 flex-1 flex-col items-center gap-1 text-center leading-[normal]"
+              >
+                <span aria-hidden="true" className={cn('text-micro', peak ? 'text-brand-primary' : 'text-text-muted')}>
+                  {bar.value}
+                </span>
+                <span
+                  aria-hidden="true"
+                  className={cn('w-[34px] max-w-full rounded-t-[6px]', peak ? 'bg-brand-primary' : 'bg-brand-primary-light/45')}
+                  style={{ height: barHeight(bar.value, max) }}
+                />
+                <span aria-hidden="true" className="flex flex-col text-micro font-medium whitespace-nowrap text-text-muted">
+                  {bar.lines.map((line) => (
+                    <span key={line}>{line}</span>
+                  ))}
+                </span>
+              </li>
+            )
+          })}
+        </ul>
+      )
+  }
+
   return (
     <>
-      <h2 className={sectionTitle}>{stats.chartTitle}</h2>
-      <ul className={cn(surface, 'flex items-end justify-between p-3.5')} aria-label={stats.chartTitle}>
-        {stats.bars.map((bar) => {
-          const peak = bar.value === max
-          return (
-            <li key={bar.label} className="flex flex-col items-center gap-1 leading-[normal]">
-              <span className={cn('text-micro', peak ? 'text-brand-primary' : 'text-text-muted')}>{bar.value}</span>
-              <span
-                aria-hidden="true"
-                className={cn('w-[34px] rounded-t-[6px]', peak ? 'bg-brand-primary' : 'bg-brand-primary-light/45')}
-                style={{ height: barHeight(bar.value, max) }}
-              />
-              <span className="text-micro font-medium text-text-muted">{bar.label}</span>
-            </li>
-          )
-        })}
-      </ul>
+      <div className="flex flex-col gap-0.5">
+        <h2 className={sectionTitle}>{title}</h2>
+        <p className="text-micro font-normal text-text-muted">{CHART_CAPTION}</p>
+      </div>
+      {body}
     </>
   )
 }
@@ -125,26 +156,7 @@ function CategoryBars({ stats }: { stats: PeriodStats }) {
   return (
     <>
       <h2 className={sectionTitle}>อัตราการใช้งานตามหมวดหมู่</h2>
-      <ul className={cn(surface, 'flex flex-col gap-2.5 p-3.5')}>
-        {stats.categories.map((row) => (
-          <li key={row.category} className="flex flex-col gap-2.5">
-            <div className="flex items-center justify-between text-meta leading-[normal]">
-              <span className="font-medium text-text-card-title">{categoryLabel(row.category)}</span>
-              <span className={cn('font-bold', toneClass[row.tone].text)}>{row.value}%</span>
-            </div>
-            <div
-              role="progressbar"
-              aria-label={categoryLabel(row.category)}
-              aria-valuenow={row.value}
-              aria-valuemin={0}
-              aria-valuemax={100}
-              className="flex items-center overflow-clip rounded-[5px] bg-track-soft"
-            >
-              <div className={cn('h-2 rounded-[5px]', toneClass[row.tone].bar)} style={{ width: `${row.value}%` }} />
-            </div>
-          </li>
-        ))}
-      </ul>
+      <CategoryUsageList rows={stats.categories} className={surface} />
     </>
   )
 }

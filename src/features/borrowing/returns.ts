@@ -10,6 +10,23 @@ export const RETURNS_LIST = '/staff/returns'
 export const returnDetailPath = (id: string) => `${RETURNS_LIST}/${id}`
 export const returnDonePath = (id: string) => `${RETURNS_LIST}/${id}/done`
 
+/**
+ * ค้างคืน tab quick chips (R3-AC7), kept in `?status=`. ค้างคืน is every outstanding loan, overdue
+ * included, so it lists the same loans as ทั้งหมด (R3-O2); เลยกำหนด reuses the request filter's 'overdue'.
+ */
+export type ReturnStatus = 'outstanding' | 'overdue'
+
+export const RETURN_CHIPS: Array<{ value: 'all' | ReturnStatus; label: string }> = [
+  { value: 'all', label: 'ทั้งหมด' },
+  { value: 'outstanding', label: 'ค้างคืน' },
+  { value: 'overdue', label: 'เลยกำหนด' },
+]
+
+/** An unknown or missing value reads as ทั้งหมด (`null`). */
+export function parseReturnStatus(value: string | null): ReturnStatus | null {
+  return value === 'outstanding' || value === 'overdue' ? value : null
+}
+
 /** Display order and labels of the return conditions; หมด is Pool only. */
 export const CONDITION_LABEL: Record<ReturnCondition, string> = {
   normal: 'ปกติ',
@@ -68,6 +85,21 @@ export function outstandingOf(handover: Pick<Handover, 'items' | 'returns'>): Ou
     }
   }
   return result
+}
+
+/**
+ * The item lines a loan card lists: what is still out after a partial return, otherwise the approved
+ * quantities. Shared by the request list (กำลังยืม) and the dashboard return queue so both show the same.
+ */
+export function loanItemsOf(
+  handover: Pick<Handover, 'status' | 'items' | 'returns'>,
+): Array<{ name: string; quantity: number }> {
+  const open = handover.status === 'completed' && (handover.returns?.length ?? 0) > 0 ? outstandingOf(handover) : null
+  return open
+    ? handover.items
+        .map((item) => ({ name: item.name, quantity: outstandingOfLine(open, item) }))
+        .filter((item) => item.quantity > 0)
+    : handover.items.map((item) => ({ name: item.name, quantity: item.approvedQuantity }))
 }
 
 /** Pieces of one line still out. */

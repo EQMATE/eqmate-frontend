@@ -26,7 +26,7 @@ export type RequestFilters = {
   from: string | null
   to: string | null
   club: string | null
-  /** Tab-specific status (loans: overdue / due-today; history: rejected / cancelled / no-show / returned). */
+  /** Tab-specific status; `null` = ทั้งหมด (loans: overdue / due-today; history: see STATUS_OPTIONS). */
   status: string | null
   /** Tab-specific sort; `null` = the tab default. */
   sort: string | null
@@ -43,7 +43,9 @@ export const DEFAULT_REQUEST_FILTERS: RequestFilters = {
   sort: null,
 }
 
-type Option = { value: string; label: string }
+/** `group` labels a row of the sheet's สถานะ group (ประวัติ only, RL-R3). */
+export type StatusOption = { value: string; label: string; group?: string }
+type Option = StatusOption
 
 export const SCOPE_OPTIONS: Array<{ value: RequestScope; label: string }> = [
   { value: 'all', label: 'ทั้งหมด' },
@@ -52,7 +54,10 @@ export const SCOPE_OPTIONS: Array<{ value: RequestScope; label: string }> = [
   // "Guest" (Figma) is hidden until a guest model exists (D-Q4).
 ]
 
-/** Status group per tab; pending has one status only, so the group is hidden there. */
+/**
+ * Status group per tab; pending has one status only, so the group is hidden there. The sheet puts a
+ * ทั้งหมด chip (status `null`) first (RL-R2). Each history chip matches its card badge (RL-R4).
+ */
 export const STATUS_OPTIONS: Record<RequestTab, Option[]> = {
   pending: [],
   loans: [
@@ -60,11 +65,12 @@ export const STATUS_OPTIONS: Record<RequestTab, Option[]> = {
     { value: 'due-today', label: 'ครบกำหนดวันนี้' },
   ],
   history: [
-    { value: 'rejected', label: 'ปฏิเสธ' },
-    { value: 'cancelled', label: 'ยกเลิก' },
-    { value: 'no-show', label: 'ไม่มารับ' },
-    { value: 'returned', label: 'คืนแล้ว' },
-    { value: 'completed', label: 'เสร็จสิ้น' },
+    { value: 'rejected', label: 'ปฏิเสธ', group: 'ไม่ได้ยืม' },
+    { value: 'cancelled', label: 'ยกเลิก', group: 'ไม่ได้ยืม' },
+    { value: 'no-show', label: 'ไม่มารับ', group: 'ไม่ได้ยืม' },
+    { value: 'returned', label: 'คืนแล้ว', group: 'ยืมแล้ว' },
+    { value: 'returned-late', label: 'เกินกำหนด', group: 'ยืมแล้ว' },
+    { value: 'completed', label: 'เสร็จสิ้น', group: 'ยืมแล้ว' },
   ],
 }
 
@@ -141,7 +147,7 @@ export function dateRangeError(filters: Pick<RequestFilters, 'from' | 'to'>): st
 
 // ---- Quick chips (single-select, derived from the filters so chips and sheet never disagree) ----
 
-export type QuickChip = { value: string; label: string; tone?: 'danger' }
+export type QuickChip = { value: string; label: string }
 
 export const QUICK_CHIPS: Record<RequestTab, QuickChip[]> = {
   pending: [
@@ -152,7 +158,7 @@ export const QUICK_CHIPS: Record<RequestTab, QuickChip[]> = {
   ],
   loans: [
     { value: 'all', label: 'ทั้งหมด' },
-    { value: 'overdue', label: 'เลยกำหนด', tone: 'danger' },
+    { value: 'overdue', label: 'เลยกำหนด' },
     { value: 'due-today', label: 'ครบกำหนดวันนี้' },
   ],
   history: [],
@@ -200,18 +206,17 @@ function matchesStatus(item: RequestListItem, status: string, today: string): bo
       return daysPastDue(item, today) > 0
     case 'due-today':
       return daysPastDue(item, today) === 0
-    case 'returned':
-      return item.historyStatus === 'returned' || item.historyStatus === 'returned-late'
     default:
       return item.historyStatus === status
   }
 }
 
+/** Borrower name and student ID (R3-AC8), request codes and item names; shared by the request and return lists. */
 function matchesQuery(item: RequestListItem, query: string): boolean {
   const needle = query.trim().toLowerCase()
   if (!needle) return true
-  return [item.borrower.name, ...item.codes, ...item.items.map((entry) => entry.name)].some((text) =>
-    text.toLowerCase().includes(needle),
+  return [item.borrower.name, item.borrower.studentId, ...item.codes, ...item.items.map((entry) => entry.name)].some(
+    (text) => text.toLowerCase().includes(needle),
   )
 }
 

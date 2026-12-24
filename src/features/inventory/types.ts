@@ -2,17 +2,8 @@ export type TrackingType = 'trackable' | 'pool'
 
 export type EquipmentCategory = 'camera' | 'audio' | 'light' | 'furniture' | 'other'
 
-/**
- * Filter statuses from the stock filter sheet (`1:5103`), plus 'reserved-or-borrowed' for the
- * combined "ถูกยืม/จอง" stat card (not a sheet option).
- */
-export type AvailabilityStatus =
-  | 'available'
-  | 'reserved'
-  | 'borrowed'
-  | 'reserved-or-borrowed'
-  | 'damaged'
-  | 'out'
+/** Filter statuses from the stock filter sheet (`1:5103`); the stat cards use the same values (R3-AC9). */
+export type AvailabilityStatus = 'available' | 'reserved' | 'borrowed' | 'damaged' | 'out'
 
 export type StockSort = 'least-available' | 'most-borrowed' | 'newest' | 'name'
 
@@ -43,8 +34,9 @@ export type EquipmentItem = {
 export type InventorySummary = {
   total: number
   available: number
-  reservedOrBorrowed: number
-  /** The reserved part of `reservedOrBorrowed` ("จองไว้ N" on the statistics card). */
+  /** Units out on loan: the "ถูกยืม" stat card (R3-O3). */
+  borrowed: number
+  /** Units reserved for approved, not yet handed-over requests ("จองไว้ N" on the statistics card). */
   reserved: number
   damaged: number
   outOfStockCount: number

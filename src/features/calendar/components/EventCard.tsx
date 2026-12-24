@@ -9,6 +9,8 @@ const kindClass: Record<CalendarEventKind, { box: string; title: string }> = {
   pickup: { box: 'border-brand-primary bg-brand-primary/16', title: 'text-brand-primary' },
   return: { box: 'border-status-success bg-status-success/16', title: 'text-status-success' },
   overdue: { box: 'border-status-danger-text bg-status-danger-text/16', title: 'text-status-danger-text' },
+  // The yellow (#f4cc1a) is the border and tint only: as text it is about 1.6:1, so the title uses tone-warning.
+  'no-show': { box: 'border-status-warning-label bg-status-warning-label/16', title: 'text-tone-warning' },
   busy: { box: 'border-timeline-pending bg-timeline-pending/16', title: 'text-text-muted' },
 }
 
