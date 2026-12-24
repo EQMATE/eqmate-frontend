@@ -10,7 +10,7 @@ export function staffDecision(request: TrackedRequest, action: StaffAction) {
   const pending = current.status === 'รออนุมัติ' || current.status === 'รอพิจารณาการแก้ไข'
   if (action.kind === 'reject') {
     if (!pending) throw Error('คำขอนี้พิจารณาแล้ว')
-    return save(action)
+    return save({ ...action, at: Date.now() })
   }
   if (action.kind === 'handover') {
     if (!current.approved || (current.status !== 'รอรับอุปกรณ์' && current.status !== 'อนุมัติบางส่วน')) throw Error('คำขอนี้ไม่อยู่ในช่วงรอรับ')

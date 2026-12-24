@@ -1,14 +1,18 @@
-import { useId, useRef, useState } from 'react'
-import { ArrowRight, Check, ChevronLeft, CircleX, Clock, Info, Package, X } from 'lucide-react'
+import { useId, useRef } from 'react'
+import { ArrowRight, Building2, CalendarDays, Check, ChevronLeft, ChevronRight, CircleEllipsis, CircleX, Clock, FileText, Info, Layers, Lock, Package, Pencil, Phone, UserPlus, X } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import MemberOriginLink from '../../../components/member/MemberOriginLink'
 import StaffContactCard from '../../../components/member/StaffContactCard'
 import { cn } from '../../../utils/cn'
 import { useMemberBack } from '../../../utils/useMemberBack'
+import { clubs, isClubMember } from '../../clubs/club-directory'
+import { catalogCategory } from '../../equipment/catalog-filters'
+import { borrowingAccess } from '../guest-policy'
 import { getEquipment, photographyClub, type Equipment } from '../../equipment/catalog'
 import { minutesOfDay } from '../booking'
 import { borrowingCaseQuery, type BorrowingCase } from '../booking-policy'
 import { getRejectedRequestOptions } from '../rejected-request-options'
+import { getRejectedRequestReasons } from '../rejected-request-reasons'
 import type { TrackedRequest } from '../tracking'
 
 type Props = {
@@ -20,7 +24,10 @@ type Props = {
 }
 
 const iconButton = 'tap grid size-12 shrink-0 place-items-center rounded-full bg-white/70'
-const weekdayLabels = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส']
+const reasonIcons = { calendar: CalendarDays, layers: Layers, lock: Lock, file: FileText, clock: Clock, other: CircleEllipsis }
+const decisionDate = new Intl.DateTimeFormat('th-TH', {
+  weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Bangkok',
+})
 const date = new Intl.DateTimeFormat('th-TH', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })
 const bookingDate = (day: number) => new Date(Date.UTC(2026, 10, day))
 const dateLabel = (day: number) => date.format(bookingDate(day))
@@ -32,29 +39,71 @@ function EquipmentThumb({ item, muted }: { item?: Equipment; muted?: boolean }) 
 }
 
 export default function RejectedRequestTicket({ request, activityTitle, backTo, backLabel, scenario }: Props) {
-  const [pickedDay, setPickedDay] = useState<number>()
   const back = useMemberBack(backTo, backLabel)
   const details = useRef<HTMLDialogElement>(null)
+  const staffDialog = useRef<HTMLDialogElement>(null)
+  const alternativeDialog = useRef<HTMLDialogElement>(null)
   const titleId = useId()
+  const alternativeId = useId()
   const first = request.items[0]
   if (!first) return null
 
   const { days, alternatives, bookingPath } = getRejectedRequestOptions(request, scenario)
-  const selectedDay = days.find(day => day.available && day.day === pickedDay)?.day
-    ?? days.find(day => day.available && day.day > first.day)?.day
-    ?? days.find(day => day.available)?.day
+  const { reasons, details: staffNote, followUps, crossClub } = getRejectedRequestReasons(request)
+  const availableDays = days.filter(day => day.available)
+  const selectedDay = availableDays.find(day => day.day > first.day)?.day ?? availableDays[0]?.day
   const returnDay = request.returnDay ?? first.returnDay ?? first.day
   const durationMinutes = minutesOfDay(first.end) - minutesOfDay(first.start)
   const duration = returnDay > first.day ? `${returnDay - first.day + 1} วัน`
     : durationMinutes % 60 === 0 ? `${durationMinutes / 60} ชม.` : `${durationMinutes} นาที`
-  const bookingState = {
+  const retryFields = { title: activityTitle, reason: request.purpose ?? '', accepted: false }
+  const dateState = {
     selectedDay,
     retryBooking: selectedDay === undefined ? undefined : { ...first, day: selectedDay, returnDay: undefined },
-    retryFields: { title: activityTitle, reason: request.purpose ?? '', accepted: false },
+    retryFields,
   }
+  const equipment = getEquipment(first.equipmentId)
+  const club = clubs.find(club => club.name === request.club)
   const catalogSearch = borrowingCaseQuery(scenario, { date: bookingDate(first.day).toISOString().slice(0, 10) })
+  const canRetry = request.items.length === 1 && returnDay === first.day && borrowingAccess(first.equipmentId) !== 'blocked'
 
-  return <div className="member-rejected-ticket mx-auto flex min-h-dvh w-full max-w-[560px] flex-col font-thai text-ink">
+  type Action = { label: string; description?: string; primary?: string; icon: typeof Phone } & (
+    { to: string; state?: object } | { dialog: 'alternatives' | 'staff' }
+  )
+  const actions = {
+    date: {
+      label: 'เลือกวันอื่น', primary: 'เลือกวันใหม่', icon: CalendarDays,
+      description: availableDays.length ? `ว่าง ${availableDays.map(({ day }) => dateLabel(day)).join(' · ')}` : 'ตรวจสอบวันและเวลาที่ว่าง',
+      to: canRetry ? bookingPath : '/member/equipment' + borrowingCaseQuery(scenario), state: dateState,
+    },
+    alternative: {
+      label: 'ยืมจากชมรมอื่น', icon: Building2,
+      description: alternatives.length ? `มี ${new Set(alternatives.map(item => item.club ?? photographyClub)).size} ชมรมที่มีอุปกรณ์ว่าง ${dateLabel(first.day)}` : 'ค้นหาอุปกรณ์ที่ใช้แทนได้',
+      dialog: 'alternatives',
+    },
+    loans: { label: 'ดูของที่ยืมอยู่', primary: 'ดูของที่ยืมอยู่', icon: Package, description: 'ตรวจสอบจำนวนและกำหนดคืน', to: '/member/borrowings' },
+    memberClubs: {
+      label: 'ยืมจากชมรมที่คุณเป็นสมาชิก', primary: 'ดูในชมรมของฉัน', icon: Building2,
+      description: 'ค้นหาอุปกรณ์ในชมรมของคุณ',
+      to: '/member/equipment' + borrowingCaseQuery(scenario, { scope: 'member', category: equipment ? catalogCategory(equipment) : '' }),
+    },
+    join: {
+      label: `ขอเข้าร่วม${request.club}`, icon: UserPlus, description: 'ดูวิธีสมัครสมาชิก',
+      to: `/member/clubs${club ? `/${club.id}` : ''}${borrowingCaseQuery(scenario)}`,
+    },
+    edit: {
+      label: 'แก้ไขคำขอแล้วส่งใหม่', primary: 'แก้ไขคำขอ', icon: Pencil,
+      description: canRetry ? 'ข้อมูลเดิมกรอกไว้ให้แล้ว' : 'เลือกอุปกรณ์เพื่อส่งคำขอใหม่',
+      to: canRetry ? bookingPath : '/member/equipment' + borrowingCaseQuery(scenario),
+      state: canRetry ? { retryBooking: first, retryFields } : undefined,
+    },
+    return: { label: 'คืนของที่ค้างอยู่', primary: 'คืนของที่ค้าง', icon: Package, description: 'เปิดรายการยืมเพื่อเริ่มคืนอุปกรณ์', to: '/member/borrowings' },
+    phone: { label: 'โทรถาม Staff', icon: Phone, description: `Staff ${request.club}`, dialog: 'staff' },
+  } satisfies Record<(typeof followUps)[number], Action>
+  const primary: Action | undefined = followUps.map(key => actions[key]).find(action => 'primary' in action)
+  const external = crossClub || !isClubMember(request.club)
+
+  return <div className="member-rejected-ticket mx-auto flex min-h-dvh w-full max-w-[560px] flex-col bg-[linear-gradient(168deg,#dceef4_0%,#d6e3f9_38%,#d2dbfb_72%,#d3d9fc_100%)] font-thai text-ink">
     <header className="flex items-center gap-2 px-4 pt-4 pb-1">
       <Link {...back} className={iconButton}><ChevronLeft size={20} aria-hidden /></Link>
       <h1 className="flex-1 text-center text-2xl leading-8 font-semibold">ใบคำขอ</h1>
@@ -66,7 +115,9 @@ export default function RejectedRequestTicket({ request, activityTitle, backTo, 
       <section aria-label="สรุปคำขอ" className="grid gap-3 rounded-[28px] bg-white px-[18px] pt-4 pb-3.5 shadow-[0_8px_24px_#1e286414]">
         <div className="flex items-center justify-between gap-2">
           <p className="text-[13px] text-ink-muted">{activityTitle} · {request.id}</p>
-          <span className="inline-flex h-6 shrink-0 items-center rounded-full bg-accent px-2.5 text-xs font-semibold text-white">สมาชิก</span>
+          <span className={cn('inline-flex h-6 shrink-0 items-center rounded-full px-2.5 text-xs font-semibold', external ? 'bg-[#fff0d5] text-[#854d0e]' : 'bg-accent text-white')}>
+            {external ? 'ข้ามชมรม' : 'สมาชิก'}
+          </span>
         </div>
         <div className="flex items-end gap-2.5">
           <div className="flex-1">
@@ -114,65 +165,73 @@ export default function RejectedRequestTicket({ request, activityTitle, backTo, 
             <span className="inline-flex min-h-[26px] shrink-0 items-center rounded-full bg-[#ffe3e1] px-2.5 text-xs font-semibold text-[#a8231e]">ไม่อนุมัติ</span>
           </div>
         })}
-        <div className="rounded-2xl bg-[#fff1f0] px-3.5 py-3">
-          <p className="text-xs font-semibold text-[#a8231e]">เหตุผล</p>
-          <p className="mt-0.5 text-[15px] leading-[22px] font-semibold">{request.rejectionReason ?? 'คำขอนี้ไม่ได้รับอนุมัติ'}</p>
-          <p className="mt-1.5 text-xs text-ink-muted">Staff {request.club}</p>
+        <div className="rounded-[18px] bg-[#fff1f0] px-3.5 py-3">
+          <p className="text-xs font-semibold text-[#a8231e]">เหตุผล{reasons.length > 1 ? ` · ${reasons.length} ข้อ` : ''}</p>
+          <ul className="mt-2.5 grid gap-2">
+            {reasons.map(({ title, description, icon }) => {
+              const Icon = reasonIcons[icon]
+              return <li key={title} className="flex items-start gap-2.5">
+                <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-white text-[#a8231e]"><Icon size={16} aria-hidden /></span>
+                <div className="min-w-0">
+                  <p className="text-[15px] leading-[22px] font-semibold">{title}</p>
+                  {description && (icon !== 'other' || staffNote) && <p className="text-[13px] text-ink-muted">{description}</p>}
+                </div>
+              </li>
+            })}
+          </ul>
+          {staffNote && <div className="mt-3 border-t border-[#f7d6d3] pt-2.5">
+            <p className="text-xs text-ink-muted">รายละเอียดจาก Staff</p>
+            <p className="mt-1 text-sm whitespace-pre-line [overflow-wrap:anywhere]">{staffNote}</p>
+          </div>}
+          <p className="mt-3 text-xs text-ink-muted">Staff {request.club}{request.rejectedAt && ` · ${decisionDate.format(request.rejectedAt)} น.`}</p>
         </div>
       </section>
-      {days.length > 0 && <section aria-label="ยืมวันอื่น" className="grid gap-3 rounded-[26px] bg-white p-3.5">
-        <div className="flex items-baseline justify-between gap-2">
-          <h2 className="font-semibold">ยืมวันอื่น</h2>
-          <p className="text-xs text-ink-muted">พ.ย. 2569</p>
-        </div>
-        <div role="group" aria-label="เลือกวัน" className="grid grid-cols-7 gap-1">
-          {days.map(({ day, available }) => {
-            const active = day === selectedDay
-            const original = day === first.day
-            return <button key={day} type="button" disabled={!available} aria-pressed={active}
-              aria-label={`${dateLabel(day)} ${available ? 'ว่าง' : 'เต็ม'}`} onClick={() => setPickedDay(day)}
-              className={cn('tap flex h-16 min-w-0 flex-col items-center justify-center gap-px rounded-2xl', active
-                ? 'bg-accent text-white shadow-[0_6px_14px_#4f46e548]' : available ? 'bg-[#f5f6fb] ring-1 ring-inset ring-[#e3e6f5]' : 'text-[#b4bacb]')}>
-              <span className="text-[11px] opacity-75">{weekdayLabels[bookingDate(day).getUTCDay()]}</span>
-              <span className={cn('text-lg leading-[22px] font-bold', !available && 'line-through')}>{day}</span>
-              <span className={cn('text-[10px] font-semibold', active ? 'text-[#c7d2fe]' : original ? 'text-[#a8231e]' : available && 'text-[#1c6b36]')}>
-                {original ? 'วันเดิม' : available ? 'ว่าง' : 'เต็ม'}
-              </span>
-            </button>
-          })}
-        </div>
-        <div className="flex items-center gap-2.5 rounded-2xl bg-[#f5f6fb] px-3 py-2.5">
-          <Clock size={18} aria-hidden className="shrink-0 text-accent" />
-          <p className="flex-1 text-sm"><strong>{first.start} – {first.end} น.</strong> <span className="text-ink-muted">· เวลาเดิม</span></p>
-          <MemberOriginLink to={bookingPath} state={bookingState} className="tap shrink-0 text-[13px] font-semibold text-accent">เปลี่ยน</MemberOriginLink>
-        </div>
-      </section>}
-      <section aria-label="ยืมจากชมรมอื่น" className="rounded-[26px] bg-white px-3.5 pt-3.5 pb-1">
-        <div className="flex items-baseline justify-between gap-2 pb-2">
-          <h2 className="font-semibold">หรือยืมจากชมรมอื่น</h2>
-          {alternatives.length > 0 && <p className="text-xs text-ink-muted">ว่าง {first.day} พ.ย.</p>}
-        </div>
-        {alternatives.map(item => <MemberOriginLink key={item.id} to={`/member/equipment/${item.id}${borrowingCaseQuery(scenario)}`} state={{ catalogSearch }}
-          className="tap flex items-center gap-3 border-t border-[#eef0f6] py-2.5">
-          <EquipmentThumb item={item} />
-          <span className="min-w-0 flex-1">
-            <span className="block text-[15px] font-semibold">{item.name}</span>
-            <span className="block text-xs text-ink-muted">{item.club ?? photographyClub}</span>
-          </span>
-          <span className="grid size-9 shrink-0 place-items-center rounded-full bg-accent-soft text-xs font-semibold text-accent-strong">ดู</span>
-        </MemberOriginLink>)}
-        {!alternatives.length && <p className="border-t border-[#eef0f6] py-3 text-sm text-ink-muted">ไม่พบอุปกรณ์ที่ว่างในช่วงเวลาเดิม</p>}
+      <section aria-label="ทำต่อได้" className="rounded-[26px] bg-white px-3.5 pt-3.5 pb-1">
+        <h2 className="pb-1.5 font-semibold">ทำต่อได้</h2>
+        {followUps.map(key => {
+          const action: Action = actions[key]
+          const { icon: Icon, label, description } = action
+          const className = 'tap flex w-full items-center gap-3 border-t border-[#e9edf5] py-3 text-left'
+          const content = <>
+            <span className="grid size-11 shrink-0 place-items-center rounded-[14px] bg-[#edf0ff] text-accent"><Icon size={17} aria-hidden /></span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[15px] leading-[22px] font-semibold">{label}</span>
+              {description && <span className="block text-xs text-ink-muted">{description}</span>}
+            </span>
+            <ChevronRight size={16} className="shrink-0 text-[#8e9ab0]" aria-hidden />
+          </>
+          return 'to' in action
+            ? <MemberOriginLink key={key} to={action.to} state={action.state} className={className}>{content}</MemberOriginLink>
+            : <button key={key} type="button" aria-haspopup="dialog" className={className} onClick={() => {
+                const dialog = action.dialog === 'staff' ? staffDialog : alternativeDialog
+                dialog.current?.showModal()
+              }}>{content}</button>
+        })}
       </section>
-      <p className="-mt-0.5 px-1 text-xs leading-[18px] text-ink-muted">ว่างไม่ได้แปลว่าได้ยืม ต้องให้ Staff อนุมัติใหม่ทุกครั้ง</p>
-      <StaffContactCard club={request.club} />
+      <StaffContactCard club={request.club} dialogRef={staffDialog} />
     </div>
-    <div className="mt-auto grid gap-2 px-4 pb-[max(24px,env(safe-area-inset-bottom))]">
-      <MemberOriginLink to={bookingPath} state={bookingState}
+    {primary && 'to' in primary && <div className="mt-auto px-4 pt-3 pb-[max(22px,env(safe-area-inset-bottom))]">
+      <MemberOriginLink to={primary.to} state={primary.state}
         className="tap flex min-h-[60px] items-center rounded-full bg-accent px-1.5 font-semibold text-white shadow-[0_10px_22px_#4f46e54d]">
-        <span className="flex-1 pl-12 text-center">{selectedDay === undefined ? days.length ? 'เลือกวันและเวลาที่ว่าง' : 'เลือกอุปกรณ์เพื่อยืมใหม่' : `ขอยืมใหม่ · ${dateLabel(selectedDay)}`}</span>
+        <span className="flex-1 pl-12 text-center">{primary.primary}</span>
         <span className="grid size-12 shrink-0 place-items-center rounded-full bg-white text-accent"><ArrowRight size={18} aria-hidden /></span>
       </MemberOriginLink>
-    </div>
+    </div>}
+    <dialog ref={alternativeDialog} className="member-request-dialog" aria-labelledby={alternativeId}>
+      <h2 id={alternativeId}>ยืมจากชมรมอื่น</h2>
+      {alternatives.length ? alternatives.map(item => <MemberOriginLink key={item.id}
+        to={`/member/equipment/${item.id}${borrowingCaseQuery(scenario)}`} state={{ catalogSearch }}
+        className="tap flex items-center gap-3 border-t border-[#eef0f6] py-2.5">
+        <EquipmentThumb item={item} />
+        <span className="flex-1">
+          <span className="block font-semibold">{item.name}</span>
+          <span className="block text-xs text-ink-muted">{item.club ?? photographyClub}</span>
+        </span>
+        <ChevronRight size={16} aria-hidden />
+      </MemberOriginLink>) : <p>ไม่พบอุปกรณ์ที่ว่างในช่วงเวลาเดิม</p>}
+      <div className="member-flow-actions"><MemberOriginLink to={`/member/equipment${catalogSearch}`}>ค้นหาอุปกรณ์</MemberOriginLink></div>
+      <form method="dialog" className="member-flow-actions"><button type="submit">ปิด</button></form>
+    </dialog>
     <dialog ref={details} className="member-request-dialog" aria-labelledby={titleId}>
       <h2 id={titleId}>รายละเอียดคำขอ</h2>
       <p>{activityTitle} · {request.id}</p>

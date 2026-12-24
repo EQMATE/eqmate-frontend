@@ -11,7 +11,7 @@ export const cancellationReasons = [
 
 export type StaffAction =
   | { kind: 'approve'; quantities: Record<string, number>; location: string }
-  | { kind: 'reject'; reason: string }
+  | { kind: 'reject'; reason: string; reasons?: string[]; at?: number }
   | { kind: 'handover'; photos: string[] }
   | { kind: 'return'; quantities: Record<string, number>; inspection: string; issue: boolean }
 
@@ -37,6 +37,10 @@ function isChange(value: unknown): value is RequestChange {
       return hasQuantities(value) && 'location' in value && typeof value.location === 'string' && Boolean(value.location.trim())
     case 'reject':
       return 'reason' in value && typeof value.reason === 'string' && Boolean(value.reason.trim())
+        && (!('reasons' in value) || value.reasons === undefined
+          || (Array.isArray(value.reasons) && value.reasons.every(reason => typeof reason === 'string' && Boolean(reason.trim()))))
+        && (!('at' in value) || value.at === undefined
+          || (typeof value.at === 'number' && Number.isSafeInteger(value.at) && value.at > 0 && value.at <= 8.64e15))
     case 'return':
       return hasQuantities(value) && 'at' in value && typeof value.at === 'number' && Number.isSafeInteger(value.at)
         && 'inspection' in value && typeof value.inspection === 'string' && Boolean(value.inspection.trim())

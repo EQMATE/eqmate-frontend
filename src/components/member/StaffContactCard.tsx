@@ -12,9 +12,13 @@ const contacts: Record<string, typeof photographyStaff> = {
   ชมรมเดินป่า: { nickname: 'ต้น', name: 'พี่ต้น · กิตติพงษ์ ร.', role: 'Staff ชมรมเดินป่า' },
 }
 
-export default function StaffContactCard({ club = 'ชมรมถ่ายภาพ' }: { club?: string }) {
+export default function StaffContactCard({ club = 'ชมรมถ่ายภาพ', dialogRef }: {
+  club?: string
+  dialogRef?: React.RefObject<HTMLDialogElement | null>
+}) {
   const staff = contacts[club] ?? photographyStaff
-  const dialog = useRef<HTMLDialogElement>(null)
+  const ownDialog = useRef<HTMLDialogElement>(null)
+  const dialog = dialogRef ?? ownDialog
   const titleId = useId()
 
   return <section aria-label="ติดต่อ Staff" className="flex items-center gap-3 rounded-[24px] bg-white py-3 pr-3 pl-3.5 font-thai text-ink">

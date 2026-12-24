@@ -2,6 +2,7 @@ import MemberOriginLink from '../../components/member/MemberOriginLink'
 import { ChevronRight, ShieldCheck } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import RoleSwitcher from '../../features/auth/components/RoleSwitcher'
 import HomeRequestList from '../../features/borrowing/components/HomeRequestList'
 import WeeklyAgenda from '../../features/borrowing/components/WeeklyAgenda'
 import { getDueLoans } from '../../features/borrowing/home-summary'
@@ -74,6 +75,7 @@ export default function HomePage() {
   const remainingTodoCount = todo.length - visibleTodo.length
 
   return <div className="member-home grid w-full min-w-0 grid-cols-1 gap-3 px-4 pt-2 font-thai text-ink">
+    <RoleSwitcher className="mt-1 mb-2" />
     <div className="flex items-center justify-between gap-2 px-1">
       <div><p className="text-sm leading-[23px] text-ink-muted">สวัสดี {scenario === 'new' ? 'Nattawut' : 'สมชาย'}</p>
         <h1 className="text-2xl leading-8 font-semibold tracking-[-.01em]">{dueCount ? `มีของต้องคืน ${dueCount} รายการ` : 'วันนี้ไม่มีของต้องคืน'}</h1>

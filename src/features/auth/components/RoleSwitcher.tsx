@@ -24,7 +24,7 @@ const segment = 'tap flex h-12 min-w-0 items-center justify-center gap-1.5 round
  * "สมาชิก ▾ | ขอเข้าร่วมชมรม" toggle of the member home (R3Main). The member half opens the role
  * menu; picking another role signs in to it and opens that role's home.
  */
-export default function RoleSwitcher() {
+export default function RoleSwitcher({ className = 'mx-4 mt-2.5' }: { className?: string }) {
   const [open, setOpen] = useState(false)
   const root = useRef<HTMLDivElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
@@ -53,7 +53,7 @@ export default function RoleSwitcher() {
   return (
     <div
       ref={root}
-      className="relative mx-4 mt-2.5 font-thai"
+      className={cn('relative font-thai', className)}
       onKeyDown={(event) => {
         if (event.key !== 'Escape' || !open) return
         event.preventDefault()
