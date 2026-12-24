@@ -12,7 +12,7 @@ import locationIcon from '../../assets/member/detail/booking-location.svg'
 import externalIcon from '../../assets/member/detail/booking-external.svg'
 import AvailabilityPicker from '../../features/borrowing/components/AvailabilityPicker'
 import { getEquipment, photographyClub } from '../../features/equipment/catalog'
-import { endTimes, isBorrowingDraft, isReviewFields, readCart, reapplicationCase, startTimes, writeCart } from '../../features/borrowing/booking'
+import { endTimes, isBooking, isBorrowingDraft, isReviewFields, readCart, reapplicationCase, startTimes, writeCart } from '../../features/borrowing/booking'
 import { guestQuotaError, readReservations, borrowingCaseQuery, currentBookingCapacity, currentBookingLimit, getBookingBlock, readBorrowingCase } from '../../features/borrowing/booking-policy'
 import type { BorrowingCase } from '../../features/borrowing/booking-policy'
 import { getPendingRequests } from '../../features/borrowing/tracking'
@@ -35,20 +35,29 @@ export default function EquipmentAvailabilityPage() {
   const draft = isBorrowingDraft(candidate) && candidate.equipmentId === equipmentId ? candidate : undefined
   const reviewFields: unknown = state?.reviewFields
   const fields = draft && isReviewFields(reviewFields) ? reviewFields : undefined
+  const retryCandidate: unknown = state?.retryBooking
+  const retryBooking = isBooking(retryCandidate) && retryCandidate.equipmentId === equipmentId
+    && (retryCandidate.returnDay ?? retryCandidate.day) === retryCandidate.day ? retryCandidate : undefined
+  const retryFields: unknown = state?.retryFields
+  const retry = retryBooking ? {
+    booking: retryBooking,
+    fields: isReviewFields(retryFields) ? { title: retryFields.title, reason: retryFields.reason } : undefined,
+  } : undefined
 
   if (!item || borrowingAccess(item.id) === 'blocked') {
     return <section className="member-booking-content member-availability"><h1>{item ? 'เฉพาะสมาชิกชมรม' : 'ไม่พบอุปกรณ์'}</h1><Link to={`/member/equipment${item ? `/${item.id}` : ''}${borrowingCaseQuery(scenario)}`}>ย้อนกลับ</Link></section>
   }
 
-  return <BookingCalendar key={item.id} item={item} draft={draft} fields={fields} reapplication={reapplication}
+  return <BookingCalendar key={item.id} item={item} draft={draft} fields={fields} retry={retry} reapplication={reapplication}
     scenario={scenario} cartIntent={!reapplication && params.get('intent') === 'cart'} selectedDay={selectedDay}
     catalogSearch={typeof catalogSearch === 'string' ? catalogSearch : undefined} />
 }
 
-function BookingCalendar({ item, draft, fields, reapplication, scenario, cartIntent, selectedDay, catalogSearch }: {
+function BookingCalendar({ item, draft, fields, retry, reapplication, scenario, cartIntent, selectedDay, catalogSearch }: {
   item: NonNullable<ReturnType<typeof getEquipment>>
   draft?: BorrowingDraft
   fields?: ReviewFields
+  retry?: { booking: Booking; fields?: Pick<ReviewFields, 'title' | 'reason'> }
   reapplication: boolean
   scenario?: BorrowingCase
   cartIntent: boolean
@@ -56,15 +65,16 @@ function BookingCalendar({ item, draft, fields, reapplication, scenario, cartInt
   catalogSearch?: string
 }) {
   const navigate = useNavigate()
-  const [day, setDay] = useState(draft?.day ?? selectedDay ?? sampleDay)
-  const [start, setStart] = useState(draft?.start ?? startTimes[0])
-  const [end, setEnd] = useState(draft?.end ?? endTimes[0])
+  const initialBooking = draft ?? retry?.booking
+  const [day, setDay] = useState(initialBooking?.day ?? selectedDay ?? sampleDay)
+  const [start, setStart] = useState(initialBooking?.start ?? startTimes[0])
+  const [end, setEnd] = useState(initialBooking?.end ?? endTimes[0])
   const [quantity, setQuantity] = useState(() => {
-    if (!draft) return 1
-    return Math.max(1, Math.min(draft.quantity, currentBookingLimit(draft, scenario)))
+    if (!initialBooking) return 1
+    return Math.max(1, Math.min(initialBooking.quantity, currentBookingLimit(initialBooking, scenario)))
   })
-  const [title, setTitle] = useState(fields?.title ?? draft?.title ?? (reapplication ? reapplicationCase.title : ''))
-  const [reason, setReason] = useState(fields?.reason ?? draft?.reason ?? (reapplication ? reapplicationCase.reason : ''))
+  const [title, setTitle] = useState(fields?.title ?? draft?.title ?? retry?.fields?.title ?? (reapplication ? reapplicationCase.title : ''))
+  const [reason, setReason] = useState(fields?.reason ?? draft?.reason ?? (retry?.fields?.reason || (reapplication ? reapplicationCase.reason : '')))
   const [guarantor, setGuarantor] = useState(fields?.guarantor ?? draft?.guarantor ?? '')
   const access = borrowingAccess(item.id)
   const needsGuarantor = access === 'guarantor'

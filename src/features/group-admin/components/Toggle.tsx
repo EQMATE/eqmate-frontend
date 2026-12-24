@@ -12,9 +12,15 @@ export default function Toggle({ checked, onChange, label }: ToggleProps) {
       aria-checked={checked}
       aria-label={label}
       onClick={() => onChange(!checked)}
-      className={`relative h-7 w-12 shrink-0 rounded-full transition ${checked ? 'bg-[#4F46E5]' : 'bg-slate-300'}`}
+      className={`relative flex h-7 !min-h-0 w-12 shrink-0 items-center rounded-full p-1 transition-colors duration-200 ${
+        checked ? 'bg-gradient-to-r from-[#5B6AF0] to-[#7C6EF7]' : 'bg-slate-300'
+      }`}
     >
-      <span className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow transition ${checked ? 'left-6' : 'left-1'}`} />
+      <span
+        className={`h-5 w-5 rounded-full bg-white shadow-sm transition-transform duration-200 ${
+          checked ? 'translate-x-5' : 'translate-x-0'
+        }`}
+      />
     </button>
   )
 }

@@ -37,6 +37,8 @@ export type TrackedRequest = {
   purpose?: string
   approvalNote?: string
   rejectionReason?: string
+  rejectionReasons?: string[]
+  rejectedAt?: number
   approved?: Record<string, number>
   pickupAssetCodes?: Record<string, string>
   pickupUntil?: string
@@ -77,6 +79,7 @@ export function getRequestExample(requestId: string | undefined, scenario: strin
     ...pendingExample,
     requests: [{
       ...pendingExample.requests[0], status: 'ถูกปฏิเสธ',
+      rejectionReasons: ['อุปกรณ์ไม่ว่างในช่วงเวลา'],
       rejectionReason: 'อุปกรณ์ไม่เพียงพอในช่วงเวลาที่ขอ',
       items: [
         { ...sampleTime, day: 25, equipmentId: 'EQ-CAM-442', quantity: 1 },
@@ -131,6 +134,7 @@ const sampleRequests: TrackedRequest[] = [
     id: reapplicationCase.originalId, activityId: reapplicationCase.activityId, club: photographyClub, status: 'ถูกปฏิเสธ',
     items: [{ ...sampleTime, day: 25, equipmentId: reapplicationCase.equipmentId, quantity: 1 }],
     detail: 'ขาตั้งกล้อง · ขอ 1 ชิ้น · อนุมัติ 0',
+    rejectionReasons: ['อุปกรณ์ไม่ว่างในช่วงเวลา'],
     rejectionReason: 'ขาตั้งกล้องถูกจองเต็มในช่วง 25 พ.ย. 09:00–15:00 น.',
   },
 ]
@@ -197,7 +201,7 @@ function applyRequestChanges(request: TrackedRequest, changes: RequestChange[], 
       current = current.proposedPeriod
         ? { ...current, proposedPeriod: undefined, approvalNote: change.reason,
             status: current.items.some(item => current.approved?.[item.equipmentId] !== item.quantity) ? 'อนุมัติบางส่วน' : 'รอรับอุปกรณ์' }
-        : { ...current, status: 'ถูกปฏิเสธ', rejectionReason: change.reason, detail: change.reason }
+        : { ...current, status: 'ถูกปฏิเสธ', rejectionReason: change.reason, rejectionReasons: change.reasons, rejectedAt: change.at, detail: change.reason }
     } else if (change.kind === 'evidence') {
       current = { ...current, evidence: change, detail: 'ส่งหลักฐานแล้ว · รอ Staff ยืนยันการส่งมอบ' }
     } else if (change.kind === 'return') {

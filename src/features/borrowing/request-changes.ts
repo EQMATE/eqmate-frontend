@@ -11,7 +11,7 @@ export const cancellationReasons = [
 
 export type StaffAction =
   | { kind: 'approve'; quantities: Record<string, number>; location: string }
-  | { kind: 'reject'; reason: string }
+  | { kind: 'reject'; reason: string; reasons?: string[]; at?: number }
   | { kind: 'handover'; photos: string[] }
   | { kind: 'return'; quantities: Record<string, number>; inspection: string; issue: boolean }
 
@@ -21,7 +21,7 @@ export type RequestChange =
   | { kind: 'evidence'; quantities: Record<string, number>; photos: string[]; unreceived?: 'voluntary' | 'missing' }
   | { kind: 'edit'; day: number; start: string; returnDay: number; end: string; quantities?: Record<string, number>; purpose?: string }
   | { kind: 'reduce'; quantities: Record<string, number> }
-  | { kind: 'cancel'; reason: string; demoVerifiedAt?: number }
+  | { kind: 'cancel'; reason: string; demoVerifiedAt?: number; pendingCancelledAt?: number }
   | { kind: 'pickup'; quantities: Record<string, number>; photos: string[]; confirmedAt?: number; unreceived?: 'voluntary' | 'missing' }
   | { kind: 'pickup-remainder-cancellation'; reason: string }
   | { kind: 'pickup-issue'; reason: string; note: string; photos: string[] }
@@ -37,6 +37,10 @@ function isChange(value: unknown): value is RequestChange {
       return hasQuantities(value) && 'location' in value && typeof value.location === 'string' && Boolean(value.location.trim())
     case 'reject':
       return 'reason' in value && typeof value.reason === 'string' && Boolean(value.reason.trim())
+        && (!('reasons' in value) || value.reasons === undefined
+          || (Array.isArray(value.reasons) && value.reasons.every(reason => typeof reason === 'string' && Boolean(reason.trim()))))
+        && (!('at' in value) || value.at === undefined
+          || (typeof value.at === 'number' && Number.isSafeInteger(value.at) && value.at > 0 && value.at <= 8.64e15))
     case 'return':
       return hasQuantities(value) && 'at' in value && typeof value.at === 'number' && Number.isSafeInteger(value.at)
         && 'inspection' in value && typeof value.inspection === 'string' && Boolean(value.inspection.trim())
@@ -67,6 +71,7 @@ function isChange(value: unknown): value is RequestChange {
     case 'cancel':
       return 'reason' in value && typeof value.reason === 'string'
         && (!('demoVerifiedAt' in value) || value.demoVerifiedAt === undefined || (typeof value.demoVerifiedAt === 'number' && Number.isSafeInteger(value.demoVerifiedAt) && value.demoVerifiedAt > 0))
+        && (!('pendingCancelledAt' in value) || value.pendingCancelledAt === undefined || (typeof value.pendingCancelledAt === 'number' && Number.isSafeInteger(value.pendingCancelledAt) && value.pendingCancelledAt > 0 && value.pendingCancelledAt <= 8.64e15))
     default:
       return false
   }
@@ -100,6 +105,16 @@ export function readRequestChanges(): Record<string, RequestChange[]> {
 }
 
 export class RequestStateChangedError extends Error {}
+
+export function undoPendingCancellation(id: string, revision: number, cancelledAt: number) {
+  const changesByRequest = readRequestChanges()
+  const changes = changesByRequest[id] ?? []
+  const last = changes.at(-1)
+  if (changes.length !== revision || last?.kind !== 'cancel' || last.pendingCancelledAt !== cancelledAt) {
+    throw new RequestStateChangedError('Request already updated')
+  }
+  sessionStorage.setItem(changesKey, JSON.stringify({ ...changesByRequest, [id]: changes.slice(0, -1) }))
+}
 
 export function saveRequestChange(id: string, change: RequestChange, expectedRevision?: number) {
   if (!isChange(change)) throw Error('ข้อมูลคำขอไม่ถูกต้อง กรุณาตรวจสอบอีกครั้ง')

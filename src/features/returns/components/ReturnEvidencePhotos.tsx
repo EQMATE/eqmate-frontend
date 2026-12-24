@@ -1,0 +1,57 @@
+import { useEffect, useRef, useState } from 'react'
+import { Camera, ChevronLeft, ChevronRight } from 'lucide-react'
+
+export function Photo({ file, className = 'size-20 rounded-2xl object-cover' }: { file: File; className?: string }) {
+  const preview = useRef<HTMLImageElement>(null)
+  useEffect(() => {
+    const source = URL.createObjectURL(file)
+    if (preview.current) preview.current.src = source
+    return () => URL.revokeObjectURL(source)
+  }, [file])
+  return <img ref={preview} className={className} alt={file.name} />
+}
+
+export function Capture({ label, onFiles, multiple = false, placement = false, needsPhoto = true }: {
+  label: string; onFiles: (files: File[]) => void; multiple?: boolean; placement?: boolean; needsPhoto?: boolean
+}) {
+  return <label className={`relative flex cursor-pointer flex-col items-center justify-center gap-2 border-2 border-dashed border-[#e3e7f1] text-center font-semibold focus-within:outline-2 focus-within:outline-accent
+    ${placement ? 'min-h-[168px] rounded-[24px] bg-frost-soft text-sm' : 'size-[72px] rounded-2xl text-xs'}`}>
+    <span className={placement ? 'grid size-[52px] place-items-center rounded-full bg-white' : ''}><Camera aria-hidden size={placement ? 22 : 18} /></span>
+    <span aria-hidden="true">{placement ? label : 'ถ่ายรูป'}{needsPhoto && <span className="text-tone-danger">*</span>}</span>
+    <input aria-label={label} className="absolute inset-0 size-full cursor-pointer opacity-0" type="file" accept="image/*" capture="environment" multiple={multiple}
+      onChange={event => {
+        const files = Array.from(event.target.files ?? []).filter(file => file.type.startsWith('image/'))
+        if (files.length) onFiles(files)
+        event.target.value = ''
+      }} />
+  </label>
+}
+
+export function PlacementGallery({ photos, onAdd }: { photos: File[]; onAdd?: (photos: File[]) => void }) {
+  const [viewed, setViewed] = useState<number>()
+  if (!photos.length) return onAdd ? <Capture placement label="ถ่ายรูปตอนวางที่จุดคืน" onFiles={onAdd} /> : null
+
+  const index = viewed ?? photos.length - 1
+  return <section aria-label="รูปที่จุดคืน" className="grid gap-3 rounded-[24px] border-2 border-dashed border-[#e3e7f1] bg-frost-soft p-3">
+    <Photo file={photos[index]} className="h-44 w-full rounded-2xl bg-sunken object-contain sm:h-56" />
+    {photos.length > 1 && <div className="flex items-center justify-between gap-2">
+      <button type="button" className="grid size-11 place-items-center rounded-full bg-white text-accent disabled:opacity-40" aria-label="รูปก่อนหน้า"
+        disabled={index === 0} onClick={() => setViewed(index - 1)}><ChevronLeft aria-hidden size={20} /></button>
+      <span aria-live="polite" className="text-sm text-ink-muted">รูปที่ {index + 1} จาก {photos.length}</span>
+      <button type="button" className="grid size-11 place-items-center rounded-full bg-white text-accent disabled:opacity-40" aria-label="รูปถัดไป"
+        disabled={index === photos.length - 1} onClick={() => setViewed(index + 1)}><ChevronRight aria-hidden size={20} /></button>
+    </div>}
+    {onAdd && <label className="relative flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full bg-white px-4 text-sm font-semibold text-accent-strong focus-within:outline-2 focus-within:outline-accent">
+      <Camera aria-hidden size={18} />เพิ่มรูปที่จุดคืน
+      <input aria-label="เพิ่มรูปที่จุดคืน" className="absolute inset-0 size-full cursor-pointer opacity-0" type="file" accept="image/*" capture="environment"
+        onChange={event => {
+          const file = event.target.files?.[0]
+          if (file?.type.startsWith('image/')) {
+            onAdd([file])
+            setViewed(undefined)
+          }
+          event.target.value = ''
+        }} />
+    </label>}
+  </section>
+}

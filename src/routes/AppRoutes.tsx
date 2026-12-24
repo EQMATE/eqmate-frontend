@@ -68,7 +68,8 @@ const MemberManagementPage = lazy(() => import('../pages/group-admin/MemberManag
 const BorrowPolicyPage = lazy(() => import('../pages/group-admin/BorrowPolicyPage'))
 const StaffManagementPage = lazy(() => import('../pages/group-admin/StaffManagementPage'))
 const LeadershipHandoverPage = lazy(() => import('../pages/group-admin/LeadershipHandoverPage'))
-const ClubAnalyticsPage = lazy(() => import('../pages/group-admin/ClubAnalyticsPage'))
+const ClubInfoPage = lazy(() => import('../pages/group-admin/ClubInfoPage'))
+const JoinRequestsPage = lazy(() => import('../pages/group-admin/JoinRequestsPage'))
 const ClubRequestFlowProvider = lazy(() => import('../features/group-admin/components/ClubRequestFlowContext').then(module => ({ default: module.ClubRequestFlowProvider })))
 const CreateClubIntroPage = lazy(() => import('../pages/group-admin/club-request/CreateClubIntroPage'))
 const SubmitClubRequestPage = lazy(() => import('../pages/group-admin/club-request/SubmitClubRequestPage'))
@@ -179,10 +180,13 @@ export default function AppRoutes() {
             <Route path="result" element={<RequestResultPage />} />
           </Route>
           <Route path="members" element={<MemberManagementPage />} />
+          <Route path="join-requests" element={<JoinRequestsPage />} />
+          <Route path="club-info" element={<ClubInfoPage />} />
           <Route path="staff" element={<StaffManagementPage />} />
           <Route path="policy" element={<BorrowPolicyPage />} />
-          <Route path="handover" element={<LeadershipHandoverPage />} />
-          <Route path="analytics" element={<ClubAnalyticsPage />} />
+          <Route path="leadership" element={<LeadershipHandoverPage />} />
+          <Route path="handover" element={<Navigate to="/group-admin/leadership" replace />} />
+          <Route path="analytics" element={<Navigate to="/group-admin/leadership" replace />} />
         </Route>
       </Route>
       <Route path="*" element={

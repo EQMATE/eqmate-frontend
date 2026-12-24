@@ -1,7 +1,10 @@
+import RejectedRequestTicket from '../../features/borrowing/components/RejectedRequestTicket'
 import MemberOriginLink from '../../components/member/MemberOriginLink'
 import MemberFlowHeading from '../../components/common/MemberFlowHeading'
 import { Link, Navigate, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import RequestCancelDialog from '../../features/borrowing/components/RequestCancelDialog'
+import PendingRequestFlow from '../../features/borrowing/components/PendingRequestFlow'
+import CancellationReceipt from '../../features/borrowing/components/CancellationReceipt'
 import ActivePickupLoan from '../../features/borrowing/components/ActivePickupLoan'
 import HistoricalPickup from '../../features/borrowing/components/HistoricalPickup'
 import ReducedRequestReceipt from '../../features/borrowing/components/ReducedRequestReceipt'
@@ -10,11 +13,11 @@ import PickupEquipmentCard from '../../features/borrowing/components/PickupEquip
 import RequestCard, { RequestLocation } from '../../features/borrowing/components/RequestCard'
 import pendingClock from '../../assets/member/transactions/request-pending-clock.svg'
 import RequestActions from '../../features/borrowing/components/RequestActions'
-import { bookingCapacity, reapplicationCase } from '../../features/borrowing/booking'
 import { borrowingCaseQuery, readBorrowingCase } from '../../features/borrowing/booking-policy'
 import { readSubmissions } from '../../features/borrowing/submission'
+import { readRequestChanges } from '../../features/borrowing/request-changes'
 import { canChangeRequest, approvedQuantity, formatRequestPeriod, getActivities, getRequestExample, getRequestLocation } from '../../features/borrowing/tracking'
-import type { TrackedActivity, TrackedRequest } from '../../features/borrowing/tracking'
+import type { TrackedRequest } from '../../features/borrowing/tracking'
 import { getNoShowCase } from '../../features/reliability-score/review-outcomes'
 import { getEquipment } from '../../features/equipment/catalog'
 import { cancellationHistoryFilter } from '../../features/returns/return-history'
@@ -51,6 +54,16 @@ export default function BorrowDetailPage({ cancel = false }: { cancel?: boolean 
   const purpose = request?.purpose ?? activity?.reason
   const canChange = !example && request && canChangeRequest(request)
 
+  if (!noShow && !example && activity && request && first && !cancelDemo) {
+    const lastChange = request.cancellation?.state === 'settled' ? readRequestChanges()[request.id]?.at(-1) : undefined
+    const cancelledAt = lastChange?.kind === 'cancel' ? lastChange.pendingCancelledAt : undefined
+    if (cancelledAt !== undefined || (waiting && approvedQuantity(request) === 0 && (!cancel || params.get('sheet') === '1'))) {
+      return <PendingRequestFlow key={request.id} request={request} activityTitle={activity.title}
+        backTo={activityBack || submission ? backTo : '/member?tab=pending'}
+        canChange={Boolean(canChange)} showSheet={cancel && Boolean(canChange)} cancelledAt={cancelledAt} />
+    }
+  }
+
   if (!noShow && activity && request?.cancellation?.state === 'settled') {
     return <CancellationReceipt request={request} cancellation={request.cancellation} activity={activity} backTo={backTo} backLabel={backLabel} />
   }
@@ -69,46 +82,31 @@ export default function BorrowDetailPage({ cancel = false }: { cancel?: boolean 
   const readyToCollect = request?.status === 'รอรับอุปกรณ์' && !request.pickupIssue && approvedQuantity(request) === 1
   const pendingSingle = request?.id === 'TX-MU-001' && waiting && !submission
   const rejected = request?.status === 'ถูกปฏิเสธ'
-  const rejectedReapplication = rejected && request.id === reapplicationCase.originalId
-  if (activity && request && first && (rejected || (request.items.length === 1 && (readyToCollect || pendingSingle)))) {
+  if (activity && request && first && rejected) {
+    return <RejectedRequestTicket request={{ ...request, purpose }} activityTitle={activity.title}
+      backTo={activityBack ?? '/member?tab=rejected'} backLabel="กลับไปรายการของฉัน" scenario={readBorrowingCase(scenario)} />
+  }
+  if (activity && request && first && request.items.length === 1 && (readyToCollect || pendingSingle)) {
     const base = `/member/borrowings/${request.id}`
-    const variant = readyToCollect ? 'ready' : rejected ? 'rejected' : 'pending'
-    const total = request.items.reduce((sum, item) => sum + item.quantity, 0)
-    const multipleRejected = rejected && request.items.length > 1
+    const variant = readyToCollect ? 'ready' : 'pending'
     const itemCards = request.items.map(item => <PickupEquipmentCard key={item.equipmentId} equipmentId={item.equipmentId} equipmentCode={`#${item.equipmentId}`}
       requested={item.quantity} approved={readyToCollect ? 1 : 0}
-      summary={multipleRejected ? `ขอ ${item.quantity} ชิ้น · อนุมัติ 0 ชิ้น` : `จำนวนที่ขอ ${item.quantity} ชิ้น${pendingSingle ? '' : `\nอนุมัติ ${readyToCollect ? 1 : 0} ชิ้น`}`}
-      badgeLabel={readyToCollect ? 'อนุมัติแล้ว' : rejected ? 'ไม่อนุมัติ' : request.status} />)
+      summary={`จำนวนที่ขอ ${item.quantity} ชิ้น${pendingSingle ? '' : `\nอนุมัติ ${readyToCollect ? 1 : 0} ชิ้น`}`}
+      badgeLabel={readyToCollect ? 'อนุมัติแล้ว' : request.status} />)
     return <>
-      <MemberFlowHeading title={multipleRejected ? 'รายละเอียดคำขอที่ถูกปฏิเสธ' : 'รายละเอียดคำขอยืม'} subtitle={pendingSingle || multipleRejected ? undefined : activity.id}
-        backTo={activityBack ?? (rejected ? '/member?tab=rejected' : `/member/activities/${activity.id}?tab=${readyToCollect ? 'approved' : 'pending'}`)}
-        backLabel={rejected ? 'กลับไปรายการของฉัน' : 'กลับกิจกรรม'} />
+      <MemberFlowHeading title="รายละเอียดคำขอยืม" subtitle={pendingSingle ? undefined : activity.id}
+        backTo={activityBack ?? `/member/activities/${activity.id}?tab=${readyToCollect ? 'approved' : 'pending'}`}
+        backLabel="กลับกิจกรรม" />
       <div className={`member-booking-content member-pickup-content member-active-pickup member-partial-approval-detail member-single-request-detail member-${variant}-detail`}>
         <RequestCard request={request} statusLabel={readyToCollect ? 'พร้อมรับอุปกรณ์' : undefined}
-          overview={{ activityTitle: activity.title, summary: readyToCollect ? '1 รายการ · 1 ชิ้น' : rejected ? `ขอ ${total} ชิ้น · อนุมัติ 0 ชิ้น` : `${first.quantity} ชิ้น`, static: true }} />
-        <h2 className="member-partial-approval-heading">{multipleRejected ? 'รายการที่ไม่ได้รับอนุมัติ' : 'อุปกรณ์ที่ขอยืม'}</h2>
-        {rejected ? itemCards : <Link className="member-partial-approval-item-link" to={`/member/equipment/${first.equipmentId}`}>{itemCards}</Link>}
+          overview={{ activityTitle: activity.title, summary: readyToCollect ? '1 รายการ · 1 ชิ้น' : `${first.quantity} ชิ้น`, static: true }} />
+        <h2 className="member-partial-approval-heading">อุปกรณ์ที่ขอยืม</h2>
+        <Link className="member-partial-approval-item-link" to={`/member/equipment/${first.equipmentId}`}>{itemCards}</Link>
         {readyToCollect && <section className="member-booking-panel member-pickup-reminder">
           <h2>รับอุปกรณ์ด้วยตนเอง</h2>
           <p>รับเองที่จุดรับ{request.club}<br />ตรวจของและถ่ายภาพก่อนยืนยันรับ</p>
         </section>}
-        {rejected && !rejectedReapplication && <section className="member-booking-panel member-pickup-reminder">
-          <h2>เหตุผลที่ไม่อนุมัติ</h2>
-          <p>{request.rejectionReason}<br />เลือกช่วงเวลาใหม่แล้วส่งคำขออีกครั้งได้</p>
-        </section>}
-        {rejectedReapplication && <>
-          <section className="member-booking-panel member-pickup-reminder">
-            <h2>เหตุผลที่ปฏิเสธ</h2>
-            <p>{request.rejectionReason}<br />กรุณาเลือกช่วงเวลาว่างแล้วส่งคำขอใหม่</p>
-          </section>
-          <section className="member-booking-panel member-pickup-reminder">
-            <h2>ช่วงเวลาที่อุปกรณ์กลับมาว่าง</h2>
-            <p>{reapplicationCase.availableDay} พ.ย. 2026 · {first.start}–{first.end} น.<br />
-              พร้อมให้ยืม {bookingCapacity(first.equipmentId, reapplicationCase.availableDay, request.id)} ชิ้น<br />จำนวนว่างอาจเปลี่ยนก่อนส่งคำขอ</p>
-          </section>
-        </>}
-        <BookingSchedule pickupLocation={request.location} items={request.items} returnDay={request.returnDay} pickupUntil={request.pickupUntil}
-          title={rejectedReapplication ? 'ช่วงเวลาที่ขอเดิม (ถูกปฏิเสธ)' : undefined} />
+        <BookingSchedule pickupLocation={request.location} items={request.items} returnDay={request.returnDay} pickupUntil={request.pickupUntil} />
         {pendingSingle && request.purpose && <section className="member-booking-panel member-pickup-reminder">
           <h2>วัตถุประสงค์</h2><p>{request.purpose}</p>
         </section>}
@@ -116,12 +114,7 @@ export default function BorrowDetailPage({ cancel = false }: { cancel?: boolean 
           <Link to={`${base}/pickup?mode=issue`}>แจ้งปัญหา</Link>
           <Link className="member-flow-primary" to={`${base}/pickup`}>รับอุปกรณ์</Link>
         </div>
-        <RequestActions request={request} /></> : rejected ? <div className="member-flow-actions member-active-pickup-primary">
-          <Link to="/member?tab=rejected">กลับหน้าก่อนหน้า</Link>
-          {rejectedReapplication
-            ? <Link className="member-flow-primary" to={`/member/equipment/${first.equipmentId}/availability?reapply=${request.id}`}>เปลี่ยนวัน–เวลาแล้วขอใหม่</Link>
-            : <Link className="member-flow-primary" to="/member/equipment">เลือกอุปกรณ์เพื่อขอใหม่</Link>}
-        </div> : !example && <RequestActions request={request} />}
+        <RequestActions request={request} /></> : !example && <RequestActions request={request} />}
         {cancel && canChange && <RequestCancelDialog key={request.id} request={request} demoCase={cancelDemo} />}
       </div>
     </>
@@ -194,9 +187,6 @@ export default function BorrowDetailPage({ cancel = false }: { cancel?: boolean 
               <h2>ลดจำนวนสำเร็จ</h2>
               <p>อนุมัติเดิม {request.reduction.previous} · จำนวนล่าสุด {request.reduction.remaining} · คืนยอดสำรอง {request.reduction.released} ชิ้น</p>
             </section>}
-            {request.id === reapplicationCase.originalId && request.status === 'ถูกปฏิเสธ' && (
-              <div className="member-flow-actions"><Link className="member-flow-primary" to={`/member/equipment/${reapplicationCase.equipmentId}/availability?reapply=${request.id}`}>เปลี่ยนเวลาและส่งคำขอใหม่</Link></div>
-            )}
             {noShow && <section className="member-booking-panel">
               <h2>{noShow.title}</h2><p>ครบ 24 ชม. และตรวจสอบแล้ว</p><p>{noShow.detail}</p>
               <div className="member-flow-actions"><MemberOriginLink to={`/member/reliability-score/events/${noShow.event}?case=${noShow.scoreCase}`}>ดูรายละเอียดคะแนน</MemberOriginLink></div>
@@ -228,58 +218,4 @@ export default function BorrowDetailPage({ cancel = false }: { cancel?: boolean 
       </div>
     </>
   )
-}
-
-function CancellationReceipt({ request, cancellation, activity, backTo, backLabel }: {
-  request: TrackedRequest
-  cancellation: Extract<NonNullable<TrackedRequest['cancellation']>, { state: 'settled' }>
-  activity: TrackedActivity
-  backTo: string
-  backLabel: string
-}) {
-  const requested = request.items.reduce((sum, item) => sum + item.quantity, 0)
-  const originalApproval = approvedQuantity(request)
-  const firstItem = getEquipment(request.items[0]?.equipmentId)
-
-  return <>
-    <MemberFlowHeading title="รายละเอียดคำขอยืม" backTo={backTo} backLabel={backLabel} />
-    <div className="member-booking-content member-cancel-receipt">
-      <section className="member-booking-panel member-cancel-receipt-summary">
-        {firstItem && <img src={firstItem.image} alt="" />}
-        <div><h2 className="member-request-id">{request.id}</h2><p>{request.club}</p>
-          <strong>ขอ {requested} · อนุมัติ {originalApproval} · สำรอง 0</strong><p>{activity.title}</p></div>
-        <strong className="member-request-status" data-status={request.status}>{request.status}</strong>
-      </section>
-      <h2>รายการอุปกรณ์เดิม</h2>
-      {request.items.map((line) => {
-        const item = getEquipment(line.equipmentId)
-        const approved = request.approved?.[line.equipmentId] ?? 0
-        return <section className="member-booking-panel member-cancel-receipt-item" key={line.equipmentId}>
-          {item && <img src={item.image} alt="" />}
-          <div>
-            <div className="member-detail-name"><h3>{item?.name ?? line.equipmentId}</h3><span>ข้อมูลเดิม</span></div>
-            <p>#{line.equipmentId}</p>
-            <strong>ขอ {line.quantity} · อนุมัติ {approved} · สำรอง 0</strong>
-          </div>
-        </section>
-      })}
-      <section className="member-booking-panel member-cancel-receipt-note">
-        <h2>ผลการยกเลิกและยอดสำรอง</h2>
-        <div>
-          {cancellation.releasedQuantity === 0 && <p>คำขอนี้ยังไม่ได้สำรองอุปกรณ์</p>}
-          <p>จำนวนสำรองที่คืนกลับ: {cancellation.releasedQuantity} ชิ้น</p>
-        </div>
-      </section>
-      <BookingSchedule pickupLocation={request.location} items={request.items} returnDay={request.returnDay} />
-      <section className="member-booking-panel member-cancel-receipt-note">
-        <h2>เหตุผลในการยกเลิก</h2>
-        <div><p>{cancellation.reason}</p></div>
-      </section>
-      <div className="member-flow-actions">
-        <Link to="/member">กลับหน้าแรก</Link>
-        <Link className="member-flow-primary" to={`/member/activities/${activity.id}`}>ดูกิจกรรม</Link>
-      </div>
-      <Link className="member-cancel-history-link" to={`/member/history?filter=${encodeURIComponent(cancellationHistoryFilter)}`}>{cancellationHistoryFilter}</Link>
-    </div>
-  </>
 }

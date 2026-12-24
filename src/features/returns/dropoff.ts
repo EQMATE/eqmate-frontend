@@ -1,3 +1,5 @@
+const dropoffKeyPrefix = 'eqmate-dropoff:'
+
 export type UnitEvidence = {
   name: string
   code: string
@@ -52,7 +54,7 @@ export async function submitDropoff(dropoff: Dropoff) {
       tx.onabort = () => reject(tx.error)
     })
     try {
-      localStorage.setItem('eqmate-dropoff:' + dropoff.requestId, dropoff.id)
+      localStorage.setItem(dropoffKeyPrefix + dropoff.requestId, dropoff.id)
     } catch {
       // The proof and receipt remain available in IndexedDB.
     }
@@ -63,8 +65,18 @@ export async function submitDropoff(dropoff: Dropoff) {
 
 export function pendingDropoffReceipt(requestId: string) {
   try {
-    return localStorage.getItem('eqmate-dropoff:' + requestId) ?? undefined
+    return localStorage.getItem(dropoffKeyPrefix + requestId) ?? undefined
   } catch {
     return undefined
+  }
+}
+
+export function clearMissingDropoffReceipt(id: string) {
+  try {
+    for (const key of Object.keys(localStorage)) {
+      if (key.startsWith(dropoffKeyPrefix) && localStorage.getItem(key) === id) localStorage.removeItem(key)
+    }
+  } catch {
+    // The storage index may be unavailable.
   }
 }
