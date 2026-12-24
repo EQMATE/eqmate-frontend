@@ -7,7 +7,7 @@ import { borrowingAccess } from '../../borrowing/guest-policy'
 import { getActivities } from '../../borrowing/tracking'
 import { getEquipment } from '../../equipment/catalog'
 import { getScoreCase } from '../../reliability-score/score-data'
-import { findDropoff, pendingDropoffReceipt, type Dropoff } from '../dropoff'
+import { clearMissingDropoffReceipt, findDropoff, pendingDropoffReceipt, type Dropoff } from '../dropoff'
 import { currentLoans, getReturnHistory } from '../return-history'
 import { receiptPath, time, timeSpan } from '../dropoff-display'
 import { action, ActionArrow, card, frame, ReturnFooter, ReturnHeader, ReturnTicket, Steps } from './ReturnDropoffLayout'
@@ -22,12 +22,23 @@ export default function DropoffReceipt({ id }: { id: string }) {
     findDropoff(id).then(result => {
       if (!active) return
       setRecord(result)
-      if (!result) setMessage('ไม่พบหลักฐานการวางของ')
+      if (!result) {
+        clearMissingDropoffReceipt(id)
+        setMessage('ไม่พบหลักฐานการวางของในเบราว์เซอร์นี้')
+      }
     }).catch(() => { if (active) setMessage('เปิดหลักฐานการวางของไม่ได้') })
     return () => { active = false }
   }, [id])
   const backTo = '/member/borrowings'
-  if (!record) return <><ReturnHeader backTo={backTo} /><p className="p-5" role="status">{message}</p></>
+  if (!record) return <>
+    <ReturnHeader backTo={backTo} />
+    <div className={frame}>
+      <section className={`${card} grid gap-3 p-4`}>
+        <p role="status">{message}</p>
+        <Link className="w-fit font-semibold text-accent-strong" to={backTo}>กลับรายการที่กำลังยืม</Link>
+      </section>
+    </div>
+  </>
 
   const activities = getActivities()
   const request = activities.flatMap(activity => activity.requests).find(entry => entry.id === record.requestId)
