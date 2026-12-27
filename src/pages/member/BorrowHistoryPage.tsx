@@ -1,4 +1,4 @@
-import BorrowTimeline from './BorrowTimeline'
+import BorrowTimeline from '../../components/member/borrow-timeline/BorrowTimeline'
 import SearchSuggestions from '../../components/common/SearchSuggestions'
 import MemberFlowHeading from '../../components/common/MemberFlowHeading'
 import { useState } from 'react'

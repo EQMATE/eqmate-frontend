@@ -1,6 +1,9 @@
 import MemberOriginLink from '../../components/member/MemberOriginLink'
-import { ArrowRight, Check, Search, ShieldAlert, User, UserPlus, Users } from 'lucide-react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Check, Search, ShieldAlert, SlidersHorizontal, User, UserPlus, Users } from 'lucide-react'
+import { useRef, useState } from 'react'
+import ClubFilterSheet from '../../components/member/ClubFilterSheet'
+import { Link, useMatch, useSearchParams } from 'react-router-dom'
+import RoleSwitcher from '../../features/auth/components/RoleSwitcher'
 import {
   clubs,
   getClubApplicationDate,
@@ -31,22 +34,125 @@ const tab =
   'tap flex h-12 min-w-0 items-center justify-center gap-1.5 rounded-full whitespace-nowrap text-sm font-semibold'
 const heading = 'mb-[5px] text-[17px] leading-[25px] font-semibold'
 
+const lendingOptions = [
+  ['all', 'ทั้งหมด'],
+  ['open', 'คนนอกยืมได้'],
+  ['member', 'เฉพาะสมาชิก'],
+] as const
+const statusOptions = [
+  ['all', 'ทั้งหมด'],
+  ['guest', 'ยังไม่เข้าร่วม'],
+  ['pending', 'รอตอบรับ'],
+  ['joined', 'เป็นสมาชิกแล้ว'],
+] as const
+const categories = [
+  { id: 'camera', label: 'กล้อง/ถ่ายภาพ', catalog: ['กล้องและถ่ายภาพ'] },
+  { id: 'audio', label: 'เครื่องเสียง/ดนตรี', catalog: ['เครื่องเสียง'] },
+  { id: 'tools', label: 'เครื่องมือช่าง', catalog: ['งานประดิษฐ์'] },
+  { id: 'computer', label: 'คอมพิวเตอร์', catalog: ['หุ่นยนต์', 'คอมพิวเตอร์'] },
+  { id: 'camp', label: 'แคมป์/กิจกรรม', catalog: ['แคมป์', 'กิจกรรม', 'อุปกรณ์แคมป์'] },
+] as const
+const sortOptions = [
+  ['equipment', 'อุปกรณ์มากสุด'],
+  ['name', 'ชื่อ ก–ฮ'],
+] as const
+type ClubFilters = {
+  lending: (typeof lendingOptions)[number][0]
+  status: (typeof statusOptions)[number][0]
+  categories: string[]
+  sort: (typeof sortOptions)[number][0]
+}
+const defaults: ClubFilters = { lending: 'all', status: 'all', categories: [], sort: 'equipment' }
+const thaiNames = new Intl.Collator('th')
+
 export default function ClubsPage() {
   const [params, setParams] = useSearchParams()
+  const isJoinClubsPage = useMatch('/member/guest')
   const query = params.get('q') ?? ''
   const mine = params.get('mine') === '1'
   const showAll = params.get('all') === '1' || Boolean(query.trim())
-  const joined = clubs.filter((club) => membershipStatus(club) === 'สมาชิก')
-  const matches = clubs.filter((club) => (club.name + club.category).includes(query.trim()))
-  const nonMembers = matches.filter((club) => !joined.includes(club))
+  const active: ClubFilters = {
+    lending: lendingOptions.find(([id]) => id === params.get('lending'))?.[0] ?? defaults.lending,
+    status: statusOptions.find(([id]) => id === params.get('membership'))?.[0] ?? defaults.status,
+    categories: categories
+      .map(({ id }) => id)
+      .filter((id) => params.getAll('equipment').includes(id)),
+    sort: params.get('sort') === 'name' ? 'name' : 'equipment',
+  }
+  const activeCount =
+    Number(active.lending !== 'all') +
+    Number(active.status !== 'all') +
+    active.categories.length +
+    Number(active.sort === 'name')
+  const [draft, setDraft] = useState<ClubFilters>(defaults)
+  const dialog = useRef<HTMLDialogElement>(null)
+  const clubRows = clubs.map((club) => {
+    const status = membershipStatus(club)
+    const inventory = searchableEquipment.filter(
+      (item) => (item.club ?? photographyClub) === club.name,
+    )
+    const equipmentCount = inventory.reduce((total, item) => total + item.total, 0)
+    const open = inventory.some((item) => item.permission !== 'members-only')
+    return { club, status, inventory, equipmentCount, open }
+  })
+  const joined = clubRows.filter(({ status }) => status === 'สมาชิก')
+  const matches = clubRows.filter(
+    ({ club, status }) =>
+      (!mine || status === 'สมาชิก') && (club.name + club.category).includes(query.trim()),
+  )
+
+  function filterRows(filters: ClubFilters) {
+    return matches.filter((row) => {
+      if (
+        filters.lending !== 'all' &&
+        (!row.inventory.length ||
+          row.status === 'รอเปิดใช้' ||
+          row.open !== (filters.lending === 'open'))
+      )
+        return false
+      if (filters.status === 'joined' && row.status !== 'สมาชิก') return false
+      if (filters.status === 'pending' && row.status !== 'รออนุมัติ') return false
+      if (filters.status === 'guest' && !['Guest', 'ถูกปฏิเสธ'].includes(row.status)) return false
+      return (
+        !filters.categories.length ||
+        categories.some(
+          ({ id, catalog }) =>
+            filters.categories.includes(id) &&
+            row.inventory.some((item) => catalog.some((category) => category === item.category)),
+        )
+      )
+    })
+  }
+
+  const filtered = filterRows(active)
+  if (activeCount || params.has('sort')) {
+    filtered.sort((first, second) =>
+      active.sort === 'name'
+        ? thaiNames.compare(first.club.name, second.club.name)
+        : second.equipmentCount - first.equipmentCount,
+    )
+  }
+  const nonMembers = filtered.filter(({ status }) => status !== 'สมาชิก')
   const featured = featuredClubIds
-    .flatMap((id) => nonMembers.filter((club) => club.id === id))
+    .flatMap((id) => nonMembers.filter(({ club }) => club.id === id))
     .slice(0, 4)
-  const discoverable = showAll || !featured.length ? nonMembers : featured
+  const discoverable =
+    showAll || activeCount || params.has('sort') || !featured.length ? nonMembers : featured
   const groups = [
-    { title: 'ชมรมที่ยังไม่ได้เป็นสมาชิก', list: mine ? [] : discoverable, member: false },
-    { title: 'ชมรมของฉัน', list: matches.filter((club) => joined.includes(club)), member: true },
+    { title: 'ชมรมที่ยังไม่ได้เป็นสมาชิก', list: discoverable, member: false },
+    { title: 'ชมรมของฉัน', list: filtered.filter(({ status }) => status === 'สมาชิก'), member: true },
   ]
+
+  function applyFilters() {
+    const next = new URLSearchParams(params)
+    for (const key of ['lending', 'membership', 'equipment', 'sort']) next.delete(key)
+    if (draft.lending !== 'all') next.set('lending', draft.lending)
+    if (draft.status !== 'all') next.set('membership', draft.status)
+    for (const category of draft.categories) next.append('equipment', category)
+    next.set('sort', draft.sort)
+    setParams(next, { replace: true })
+    dialog.current?.close()
+  }
 
   function searchWith(key: string, value: string) {
     const next = new URLSearchParams(params)
@@ -57,26 +163,30 @@ export default function ClubsPage() {
 
   return (
     <div className="px-4 pt-2.5 text-ink">
-      <nav
-        aria-label="สำรวจและจัดการสมาชิกชมรม"
-        className="grid grid-cols-2 gap-1 rounded-full bg-frost-soft p-1"
-      >
-        <Link
-          className={cn(tab, mine && 'bg-accent text-white')}
-          aria-current={mine ? 'page' : undefined}
-          to={{ search: searchWith('mine', '1').toString() }}
+      {isJoinClubsPage ? (
+        <RoleSwitcher className="" />
+      ) : (
+        <nav
+          aria-label="สำรวจและจัดการสมาชิกชมรม"
+          className="grid grid-cols-2 gap-1 rounded-full bg-frost-soft p-1"
         >
-          <Users aria-hidden size={17} strokeWidth={2.2} /> สมาชิก{' '}
-          <span className="text-xs font-medium opacity-75">{joined.length} ชมรม</span>
-        </Link>
-        <Link
-          className={cn(tab, !mine && 'bg-accent font-bold text-white')}
-          aria-current={!mine ? 'page' : undefined}
-          to={{ search: searchWith('mine', '').toString() }}
-        >
-          <UserPlus aria-hidden size={17} strokeWidth={2.2} /> ขอเข้าร่วมชมรม
-        </Link>
-      </nav>
+          <Link
+            className={cn(tab, mine && 'bg-accent text-white')}
+            aria-current={mine ? 'page' : undefined}
+            to={{ search: searchWith('mine', '1').toString() }}
+          >
+            <Users aria-hidden size={17} strokeWidth={2.2} /> สมาชิก{' '}
+            <span className="text-xs font-medium opacity-75">{joined.length} ชมรม</span>
+          </Link>
+          <Link
+            className={cn(tab, !mine && 'bg-accent font-bold text-white')}
+            aria-current={!mine ? 'page' : undefined}
+            to={{ search: searchWith('mine', '').toString() }}
+          >
+            <UserPlus aria-hidden size={17} strokeWidth={2.2} /> ขอเข้าร่วมชมรม
+          </Link>
+        </nav>
+      )}
       <div className="mt-5 grid gap-3">
         <div className="px-1">
           <h1 className="text-[28px] leading-9 font-semibold tracking-[-0.02em]">สำรวจชมรม</h1>
@@ -86,7 +196,7 @@ export default function ClubsPage() {
         </div>
         <form
           role="search"
-          className="flex min-h-11 items-center gap-2.5 rounded-full bg-white pr-1.5 pl-[18px] text-ink-muted"
+          className="flex min-h-14 items-center gap-2.5 rounded-full bg-white pr-1.5 pl-[18px] text-ink-muted"
           onSubmit={(event) => {
             event.preventDefault()
             setParams(searchWith('q', query.trim()), { replace: true })
@@ -102,11 +212,16 @@ export default function ClubsPage() {
             onChange={(event) => setParams(searchWith('q', event.target.value), { replace: true })}
           />
           <button
-            type="submit"
-            aria-label="ค้นหาชมรม"
+            type="button"
+            aria-label="ตัวกรองชมรม"
+            aria-haspopup="dialog"
+            onClick={() => {
+              setDraft(active)
+              dialog.current?.showModal()
+            }}
             className="tap grid size-11 shrink-0 place-items-center rounded-full bg-accent text-white"
           >
-            <ArrowRight aria-hidden size={18} />
+            <SlidersHorizontal aria-hidden size={18} />
           </button>
         </form>
         <div className="mt-2 grid gap-3">
@@ -123,17 +238,8 @@ export default function ClubsPage() {
                     {member && <span className="text-xs text-ink-muted">{list.length} ชมรม</span>}
                   </div>
                   <ul>
-                    {list.map((club) => {
-                      const status = membershipStatus(club)
+                    {list.map(({ club, status, inventory, equipmentCount, open }) => {
                       const application = getClubApplicationDate(club.id)
-                      const inventory = searchableEquipment.filter(
-                        (item) => (item.club ?? photographyClub) === club.name,
-                      )
-                      const equipmentCount = inventory.reduce(
-                        (total, item) => total + item.total,
-                        0,
-                      )
-                      const open = inventory.some((item) => item.permission !== 'members-only')
                       const BadgeIcon = member ? User : open ? Check : ShieldAlert
                       const badge = member
                         ? 'บทบาท · สมาชิก'
@@ -223,24 +329,81 @@ export default function ClubsPage() {
           )}
           {groups.every((group) => !group.list.length) && (
             <p role="status" className="rounded-[24px] bg-white p-4 text-ink-muted">
-              {query.trim() ? 'ไม่พบชมรมที่ตรงกับคำค้น' : 'ยังไม่มีชมรมในรายการ'}
+              {activeCount
+                ? 'ไม่พบชมรมที่ตรงกับตัวกรอง'
+                : query.trim()
+                  ? 'ไม่พบชมรมที่ตรงกับคำค้น'
+                  : 'ยังไม่มีชมรมในรายการ'}
             </p>
           )}
         </div>
         <div className="flex flex-wrap justify-center gap-x-4 text-sm font-semibold text-accent">
-          {!mine && !showAll && featured.length > 0 && nonMembers.length > featured.length && (
-            <Link
-              className="inline-flex min-h-11 items-center"
-              to={{ search: searchWith('all', '1').toString() }}
-            >
-              ดูชมรมทั้งหมด
-            </Link>
-          )}
+          {!mine &&
+            !showAll &&
+            !params.has('sort') &&
+            featured.length > 0 &&
+            nonMembers.length > featured.length && (
+              <Link
+                className="inline-flex min-h-11 items-center"
+                to={{ search: searchWith('all', '1').toString() }}
+              >
+                ดูชมรมทั้งหมด
+              </Link>
+            )}
           <MemberOriginLink className="inline-flex min-h-11 items-center" to="/member/clubs/new">
             ขอเปิดใช้งานชมรม
           </MemberOriginLink>
         </div>
       </div>
+      <ClubFilterSheet
+        dialogRef={dialog}
+        subtitle={`สำรวจชมรม · ${activeCount ? `ใช้ตัวกรอง ${activeCount} รายการ` : 'ยังไม่ได้กรอง'}`}
+        groups={[
+          {
+            title: 'การให้ยืม',
+            description: 'ดูว่าชมรมไหนยืมได้เลย ไม่ต้องสมัครก่อน',
+            options: lendingOptions.map(([id, label]) => ({
+              label,
+              selected: draft.lending === id,
+              count: filterRows({ ...defaults, lending: id }).length,
+              onClick: () => setDraft({ ...draft, lending: id }),
+            })),
+          },
+          {
+            title: 'สถานะของฉัน',
+            options: statusOptions.map(([id, label]) => ({
+              label,
+              selected: draft.status === id,
+              count: filterRows({ ...defaults, status: id }).length,
+              onClick: () => setDraft({ ...draft, status: id }),
+            })),
+          },
+          {
+            title: 'มีอุปกรณ์ประเภท',
+            description: 'เลือกได้หลายอย่าง',
+            options: categories.map(({ id, label }) => ({
+              label,
+              selected: draft.categories.includes(id),
+              count: filterRows({ ...defaults, categories: [id] }).length,
+              onClick: () =>
+                setDraft({
+                  ...draft,
+                  categories: draft.categories.includes(id)
+                    ? draft.categories.filter((category) => category !== id)
+                    : [...draft.categories, id],
+                }),
+            })),
+          },
+        ]}
+        sort={sortOptions.map(([id, label]) => ({
+          label,
+          selected: draft.sort === id,
+          onClick: () => setDraft({ ...draft, sort: id }),
+        }))}
+        resultCount={filterRows(draft).length}
+        onReset={() => setDraft(defaults)}
+        onApply={applyFilters}
+      />
     </div>
   )
 }

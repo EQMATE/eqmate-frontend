@@ -1,6 +1,6 @@
 import { Check, ChevronDown, UserPlus, Users } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, NavLink, useMatch, useNavigate } from 'react-router-dom'
 import { clubs, membershipStatus } from '../../clubs/club-directory'
 import { clubOptions, signIn, type Account } from '../session'
 import { cn } from '../../../utils/cn'
@@ -49,6 +49,7 @@ export default function RoleSwitcher({ className = 'mx-4 mt-2.5' }: { className?
   const trigger = useRef<HTMLButtonElement>(null)
   const menuId = useId()
   const navigate = useNavigate()
+  const isJoinClubsPage = useMatch('/member/guest')
   const options = roleOptions()
 
   useEffect(() => {
@@ -85,31 +86,43 @@ export default function RoleSwitcher({ className = 'mx-4 mt-2.5' }: { className?
         aria-label="สลับบทบาท"
         className="grid grid-cols-2 gap-1 rounded-full bg-frost-soft p-1"
       >
-        <button
-          ref={trigger}
-          type="button"
-          aria-pressed="true"
-          aria-haspopup="menu"
-          aria-expanded={open}
-          aria-controls={open ? menuId : undefined}
-          onClick={() => setOpen((value) => !value)}
-          className={cn(segment, 'bg-accent text-white')}
+        {isJoinClubsPage ? (
+          <Link to="/member" className={cn(segment, 'text-ink')}>
+            <Users aria-hidden className="size-[17px] shrink-0" strokeWidth={2.2} />
+            <span className="truncate">สมาชิก</span>
+          </Link>
+        ) : (
+          <button
+            ref={trigger}
+            type="button"
+            aria-haspopup="menu"
+            aria-expanded={open}
+            aria-controls={open ? menuId : undefined}
+            onClick={() => setOpen((value) => !value)}
+            className={cn(segment, 'bg-accent text-white')}
+          >
+            <Users aria-hidden className="size-[17px] shrink-0" strokeWidth={2.2} />
+            <span className="truncate">สมาชิก</span>
+            <ChevronDown
+              aria-hidden
+              className={cn(
+                'size-[15px] shrink-0 transition-transform motion-reduce:transition-none',
+                open && 'rotate-180',
+              )}
+              strokeWidth={2.2}
+            />
+          </button>
+        )}
+        <NavLink
+          to="/member/guest"
+          end
+          className={({ isActive }) =>
+            cn(segment, isActive ? 'bg-accent text-white' : 'text-ink')
+          }
         >
-          <Users aria-hidden className="size-[17px] shrink-0" strokeWidth={2.2} />
-          <span className="truncate">สมาชิก</span>
-          <ChevronDown
-            aria-hidden
-            className={cn(
-              'size-[15px] shrink-0 transition-transform motion-reduce:transition-none',
-              open && 'rotate-180',
-            )}
-            strokeWidth={2.2}
-          />
-        </button>
-        <Link to="/member/guest" className={cn(segment, 'text-ink')}>
           <UserPlus aria-hidden className="size-[17px] shrink-0" strokeWidth={2.2} />
           <span className="truncate">ขอเข้าร่วมชมรม</span>
-        </Link>
+        </NavLink>
       </div>
       {open && (
         <div

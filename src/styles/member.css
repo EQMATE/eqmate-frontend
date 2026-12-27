@@ -72,94 +72,10 @@
   --member-gradient-height: 2567.242px;
   --member-gradient-top: -526px;
 }
-.member-shell:is([data-section='home'], [data-section='current-loans']) .member-header {
-  --member-header-inset: clamp(10px, 3.75vw, 16px);
-  padding-inline: var(--member-header-inset);
-  padding-block: 34px 8px;
-  box-shadow: 0 1px 0 #0000000d;
-}
-.member-shell:is([data-section='home'], [data-section='current-loans']) .member-user {
-  gap: 12px;
-  color: #0f172a;
-  font:
-    600 16px/22px Sarabun,
-    Prompt,
-    sans-serif;
-}
-.member-shell:is([data-section='home'], [data-section='current-loans']) .member-user small {
-  color: #64748b;
-  font: inherit;
-  font-size: 12px;
-  line-height: 16px;
-}
-.member-shell:is([data-section='home'], [data-section='current-loans']) .member-avatar {
-  width: clamp(34px, 11.2vw, 48px);
-  box-shadow: 0 1px 1px #0000000d;
-}
-.member-shell:is([data-section='home'], [data-section='current-loans']) .member-quick-link {
-  border-color: #e5e5e5;
-  background: #fafafa;
-}
-.member-shell:is([data-section='home'], [data-section='current-loans'])
-  .member-quick-link:last-child {
-  width: 30px;
-}
-.member-shell:is([data-section='home'], [data-section='current-loans']) .member-clubs-menu summary {
-  width: 134px;
-  justify-content: center;
-  padding-block: 8px;
-  background: #5056e6;
-  font-weight: 500;
-  line-height: 20px;
-}
-@media (max-width: 360px) {
-  .member-shell:is([data-section='home'], [data-section='current-loans']) .member-header {
-    gap: 5px;
-    --member-header-inset: 10px;
-  }
-  .member-shell:is([data-section='home'], [data-section='current-loans']) .member-user {
-    gap: 8px;
-    font-size: 14px;
-  }
-  .member-shell:is([data-section='home'], [data-section='current-loans'])
-    .member-clubs-menu
-    summary {
-    width: auto;
-    padding-inline: 8px;
-  }
-}
 .member-main {
   flex: 1;
   width: min(100%, 960px);
   margin-inline: auto;
-}
-.member-nav :is([aria-current='page'], [data-parent-active='true']) {
-  color: #5e6bdc;
-}
-.member-shell:not(:is([data-section='home'], [data-section='current-loans']))
-  .member-nav-symbol[data-tab='equipment'] {
-  transform: scaleX(-1);
-}
-.member-nav :is([aria-current='page'], [data-parent-active='true'])::after {
-  content: '';
-  width: 42px;
-  height: 7px;
-  border-radius: 0 0 8px 8px;
-  background: #5964df;
-}
-.member-shell:is([data-section='home'], [data-section='current-loans']) .member-nav {
-  border-radius: 28px;
-}
-.member-shell:is([data-section='home'], [data-section='current-loans']) .member-nav a {
-  justify-self: stretch;
-}
-.member-shell:is([data-section='home'], [data-section='current-loans'])
-  .member-nav
-  :is([aria-current='page'], [data-parent-active='true'])::after {
-  width: 45px;
-  height: 8px;
-  background: #5e6bdc;
-  box-shadow: 0 2px 4px #2633751a;
 }
 .member-search {
   flex: 1;
@@ -196,17 +112,6 @@
   color: var(--member-muted);
   font-size: 13px;
 }
-@media (max-width: 539px) {
-  .member-catalog-filters:not(.member-empty-filters) button {
-    grid-column: 1 / -1;
-  }
-}
-.member-catalog-permission strong:has(img) {
-  display: flex;
-  gap: 14px;
-  align-items: center;
-  margin-bottom: 4px;
-}
 .member-catalog-empty {
   background: white;
   border-radius: 18px;
@@ -219,13 +124,25 @@
   margin: 0 auto;
   max-width: 480px;
   width: 100%;
+  overflow: clip;
+  max-height: 86dvh;
+  border-radius: 32px 32px 0 0;
+  padding: 0;
+  color: var(--member-ink, #1f2b43);
+  font:
+    400 13px/1.45 Prompt,
+    sans-serif;
 }
 .member-filter-dialog::backdrop {
   background: #17243975;
+  backdrop-filter: blur(3px);
 }
 .member-filter-dialog form {
   display: grid;
-  gap: 14px;
+  grid-template-rows: 4px auto minmax(0, 1fr) auto;
+  gap: 12px;
+  max-height: 86dvh;
+  padding: 12px 20px calc(14px + env(safe-area-inset-bottom));
 }
 .member-filter-dialog select {
   border: 1px solid #d5dbe6;
@@ -237,12 +154,6 @@
   color: var(--member-accent);
   padding: 8px;
   border-radius: 12px;
-}
-
-@media (min-width: 720px) {
-  .member-shell:is([data-section='home'], [data-section='current-loans']) .member-header {
-    --member-header-inset: max(24px, calc((100% - 920px) / 2));
-  }
 }
 
 .member-flow-heading {
@@ -835,18 +746,6 @@
 .member-booking-terms input {
   margin-top: 4px;
 }
-
-.member-shell:has(.member-cart-page) {
-  --member-gradient: url('../assets/member/cart/background.webp');
-  --member-gradient-height: 2155.909px;
-  --member-gradient-top: -500px;
-}
-.member-cart-content:has(.member-cart-warning) .member-cart-overview {
-  min-height: 37px;
-}
-.member-cart-content:has(.member-cart-warning) .member-cart-overview a {
-  min-height: 32px;
-}
 .member-cart-stepper {
   display: flex;
   align-items: center;
@@ -872,13 +771,6 @@
   text-align: center;
   font-weight: 600;
 }
-.member-cart-stock-actions > * {
-  min-height: 48px;
-  margin-top: 4px;
-}
-.member-cart-stock-actions > .member-flow-primary {
-  background: #6366f1;
-}
 .member-cart-warning > span {
   display: grid;
   width: 40px;
@@ -891,11 +783,6 @@
   --member-gradient: url('../assets/member/review/review-background.webp');
   --member-gradient-height: 3199.947px;
   --member-gradient-top: -611px;
-}
-.member-shell:has(.member-cart-request-form) {
-  --member-gradient: url('../assets/member/review/form-background.webp');
-  --member-gradient-height: 3395.892px;
-  --member-gradient-top: -631px;
 }
 .member-shell:has(.member-borrow-success) {
   --member-gradient: url('../assets/member/review/success-background.webp');
@@ -1073,9 +960,6 @@
   border-top: 1px solid #edf0f7;
   padding-top: 8px;
   font-size: 11px;
-}
-.member-cart-request-form :is(.member-booking-calendar, .member-booking-fields) {
-  margin-block: 5px;
 }
 .member-borrow-success {
   gap: 14px;
@@ -2170,9 +2054,6 @@
   color: #925500;
   background: #fff2d7;
 }
-.member-recorded-return > :is(h2, p, b, strong, small) {
-  padding-inline-end: 28px;
-}
 .member-history-arrow {
   position: absolute;
   inset-inline-end: 16px;
@@ -2548,20 +2429,8 @@
   gap: 10px;
   line-height: 18px;
 }
-.member-ready-detail .member-request-card .member-detail-name [data-status='พร้อมรับอุปกรณ์'],
-.member-ready-detail .member-pickup-item [data-complete] {
-  background: #e0f5ef;
-  color: #007b61;
-}
 .member-single-request-detail .member-pickup-item .member-booking-item > div {
   padding-inline-start: 8px;
-}
-.member-ready-detail .member-pickup-item .member-booking-item > div {
-  justify-content: flex-start;
-  gap: 12px;
-}
-.member-ready-detail .member-pickup-reminder p {
-  padding-block: 9px;
 }
 .member-single-request-detail .member-review-times {
   grid-template-columns: minmax(0, 43%) minmax(0, 1fr);
@@ -2573,9 +2442,6 @@
 .member-single-request-detail .member-review-times dd time {
   font-weight: 500;
 }
-.member-ready-detail .member-ready-cancel > a {
-  flex: 0 0 calc((100% - 10px) / 2);
-}
 .member-single-request-detail .member-active-pickup-primary > :not(.member-flow-primary) {
   border: 1px solid #dde2f0;
 }
@@ -2585,37 +2451,6 @@
 }
 .member-shell:has(.member-single-request-detail) .member-flow-heading h1 {
   font-weight: 500;
-}
-.member-pending-detail .member-active-pickup-primary > :first-child {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-}
-.member-rejected-detail .member-request-card .member-detail-name [data-status='ถูกปฏิเสธ'],
-.member-rejected-detail .member-pickup-item [data-complete] {
-  background: #fef0f1;
-  color: #a12642;
-}
-.member-rejected-detail .member-pickup-reminder p {
-  padding-block: 9px;
-}
-.member-rejected-detail:has(.member-pickup-item + .member-pickup-item)
-  .member-request-card
-  [data-status] {
-  background: #fff5df;
-  color: #975600;
-}
-.member-rejected-detail:has(.member-pickup-item + .member-pickup-item)
-  .member-pickup-item
-  .member-booking-item
-  > div {
-  justify-content: space-between;
-  padding-block: 8px 24px;
-}
-.member-rejected-detail .member-pickup-item .member-booking-item > div {
-  justify-content: flex-start;
-  gap: 12px;
 }
 .member-historical-pickup .member-request-card .member-detail-name [data-status='กำลังยืม'] {
   background: #eef0ff;
@@ -2905,6 +2740,9 @@
 }
 .member-club-application {
   font-family: Sarabun, Prompt, sans-serif;
+  width: min(100%, 460px);
+  padding: 37px clamp(20px, 10.25vw, 44px) 32px;
+  gap: 0;
 }
 .member-club-application .member-flow-primary {
   min-height: 48px;
@@ -2920,11 +2758,6 @@
   align-items: center;
   justify-content: center;
   gap: 7px;
-}
-.member-club-application {
-  width: min(100%, 460px);
-  padding: 37px clamp(20px, 10.25vw, 44px) 32px;
-  gap: 0;
 }
 .member-club-pending {
   text-align: center;
@@ -3051,26 +2884,6 @@
   font-weight: 600;
   font-display: swap;
 }
-
-.member-filter-dialog {
-  overflow: clip;
-  max-height: 86dvh;
-  border-radius: 32px 32px 0 0;
-  padding: 0;
-  color: var(--member-ink, #1f2b43);
-  font:
-    400 13px/1.45 Prompt,
-    sans-serif;
-}
-.member-filter-dialog::backdrop {
-  backdrop-filter: blur(3px);
-}
-.member-filter-dialog form {
-  grid-template-rows: 4px auto minmax(0, 1fr) auto;
-  gap: 12px;
-  max-height: 86dvh;
-  padding: 12px 20px calc(14px + env(safe-area-inset-bottom));
-}
 .member-sheet-grip {
   width: 40px;
   height: 4px;
@@ -3164,9 +2977,6 @@
   src: url('../assets/member/fonts/Sarabun-Bold.ttf') format('truetype');
   font-weight: 700;
   font-display: swap;
-}
-.member-score {
-  font-family: Sarabun, Prompt, sans-serif;
 }
 .member-score .member-booking-panel h2,
 .member-score .member-booking-panel h3 {
@@ -3282,7 +3092,7 @@
 .member-shell.member-r3[data-section='history'] {
   background: var(--gradient-member) scroll;
 }
-.member-shell.member-r3:has(.member-notifications) {
+.member-shell.member-r3:has(.member-notifications, .member-notification-settings, .member-cart-r3) {
   background-attachment: scroll;
 }
 .member-r3 > header,
@@ -3322,4 +3132,12 @@
 
 .member-shell:has(.member-catalog-cart-feedback) > nav[aria-label='เมนูหลัก'] {
   display: none;
+}
+
+html:has(.member-notification-settings dialog[open]) {
+  overflow: hidden;
+}
+
+html:has(.member-cart-sheet[open]) {
+  overflow: hidden;
 }

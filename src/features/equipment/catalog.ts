@@ -201,6 +201,28 @@ const equipmentVariants: Equipment[] = [
     club: 'ชมรมอาสาพัฒนาและบำเพ็ญประโยชน์',
     location: 'ยังไม่ระบุจุดรับ–คืน (ข้อมูลจำลอง)',
   },
+  {
+    id: 'EQ-TRI-210',
+    name: 'Manfrotto Compact',
+    image: tripod,
+    available: 2,
+    total: 4,
+    status: 'พร้อมให้ยืม',
+    category: 'อุปกรณ์เสริม',
+    club: 'ชมรมดนตรี',
+    searchTerms: ['ขาตั้งกล้อง'],
+  },
+  {
+    id: 'EQ-TRI-310',
+    name: 'Benro T880',
+    image: tripod,
+    available: 1,
+    total: 3,
+    status: 'พร้อมให้ยืม',
+    category: 'อุปกรณ์เสริม',
+    club: 'ชมรมวรรณศิลป์',
+    searchTerms: ['ขาตั้งกล้อง'],
+  },
 ]
 
 export const searchableEquipment = [...equipment, ...equipmentVariants]

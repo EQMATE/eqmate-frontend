@@ -16,7 +16,7 @@ export type Notice = {
   to: string
   action: string
   kind: NoticeKind
-  todo?: { title: string; time?: string; badge: string; note: string; context: string }
+  todo?: { title: string; time?: string; badge: string; note: string; quantity?: number }
   verified?: boolean
   date?: string
 }
@@ -40,11 +40,11 @@ export function getMemberNotices(scenario: string | null = null): Notice[] {
         to: loan.returnTo,
         action: 'คืนของ',
         todo: {
-          title: overdue ? 'เกินกำหนดคืนอุปกรณ์แล้ว' : `คืนอุปกรณ์ภายใน${due}`,
+          title: loan.title,
           time: loan.time,
           badge: overdue ? 'เกินกำหนด' : due,
           note: loan.countdown.label,
-          context: `${loan.club} · อุปกรณ์ ${quantity} ชิ้น`,
+          quantity,
         },
       }
     })
@@ -82,7 +82,7 @@ export function getMemberNotices(scenario: string | null = null): Notice[] {
               time: request.pickupUntil,
               badge: 'ไปรับได้',
               note: getRequestLocation(request),
-              context: `${request.club} · ${request.status}`,
+              quantity: request.items.reduce((total, item) => total + item.quantity, 0),
             }
           : undefined,
       }

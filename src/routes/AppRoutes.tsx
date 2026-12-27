@@ -12,6 +12,7 @@ import EquipmentDetailPage from '../pages/member/EquipmentDetailPage'
 import MyBorrowingsPage from '../pages/member/MyBorrowingsPage'
 import ClubsPage from '../pages/member/ClubsPage'
 import ClubDetailPage from '../pages/member/ClubDetailPage'
+import NotificationSettingsPage from '../pages/member/NotificationSettingsPage'
 import NotificationsPage from '../pages/member/NotificationsPage'
 import ProfilePage from '../pages/member/ProfilePage'
 
@@ -201,6 +202,7 @@ export default function AppRoutes() {
           <Route path="clubs/new" element={<ClubActivationPage />} />
           <Route path="clubs/:clubId" element={<ClubDetailPage />} />
           <Route path="notifications" element={<NotificationsPage />} />
+          <Route path="notifications/settings" element={<NotificationSettingsPage />} />
           <Route path="profile" element={<ProfilePage />} />
         </Route>
       </Route>

@@ -64,6 +64,7 @@ export function bookingCapacity(equipmentId: string, day: number, reapplicationO
     return day === reapplicationCase.availableDay ? 1 : 0
   const item = getEquipment(equipmentId)
   if (!item || day < 1 || day > 30) return 0
+  if (equipmentId === 'EQ-TRI-102' && day >= 29) return 3
   if (equipmentId === 'EQ-CAM-442' && day === 21) return 0
   // The 26 November snapshot includes TX-PH-003. Its approval is deducted dynamically.
   if (equipmentId === 'EQ-CAM-442' && day === 26) return item.available + 1

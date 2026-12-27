@@ -3,16 +3,18 @@ import MemberOriginLink from '../../components/member/MemberOriginLink'
 import {
   ArrowRight,
   Bell,
+  Box,
+  House,
   Camera,
   Check,
   ChevronLeft,
   ChevronRight,
   CircleX,
   Clock,
-  Hourglass,
-  ShieldAlert,
+  Settings,
   ShoppingBag,
   Sparkles,
+  Star,
   TriangleAlert,
 } from 'lucide-react'
 import { useRef, useState } from 'react'
@@ -31,7 +33,7 @@ const noticeIcons = {
   return: { Icon: Clock, color: 'bg-accent-soft text-accent-strong' },
   overdue: { Icon: TriangleAlert, color: 'bg-[#ffe3e1] text-[#a8231e]' },
   pickup: { Icon: Check, color: 'bg-[#e2f3e6] text-[#1c6b36]' },
-  partial: { Icon: Hourglass, color: 'bg-[#fff0d4] text-[#8a5300]' },
+  partial: { Icon: TriangleAlert, color: 'bg-[#fff0d4] text-[#8a5300]' },
   request: { Icon: ShoppingBag, color: 'bg-accent-soft text-accent-strong' },
   rejected: { Icon: CircleX, color: 'bg-[#e8ebf2] text-[#4b5468]' },
   score: { Icon: Sparkles, color: 'bg-[#e2f3e6] text-[#1c6b36]' },
@@ -40,6 +42,8 @@ const noticeIcons = {
 const headerButton = 'tap grid size-12 shrink-0 place-items-center rounded-full bg-frost'
 const carouselButton =
   'tap grid size-11 shrink-0 place-items-center rounded-full bg-accent text-white disabled:bg-frost disabled:text-ink disabled:opacity-45'
+const taskTag =
+  'inline-flex min-h-7 items-center gap-[5px] rounded-full px-2.5 text-[13px] font-semibold'
 const listCard = 'tap flex w-full items-start gap-3 rounded-[22px] px-3.5 py-4 text-left'
 
 export default function NotificationsPage() {
@@ -55,6 +59,7 @@ export default function NotificationsPage() {
   const track = useRef<HTMLDivElement>(null)
   const urgent = notices.flatMap((notice) => (notice.todo ? [{ notice, task: notice.todo }] : []))
   const unread = notices.filter((notice) => !read.includes(notice.id))
+  const hasUnreadScores = unread.some((notice) => notice.category === 'คะแนน')
   const visible = notices.filter((notice) => category === 'ทั้งหมด' || category === notice.category)
   const groups = [
     { label: 'วันนี้', entries: visible.filter((notice) => notice.category === 'ยืม–คืน') },
@@ -82,10 +87,10 @@ export default function NotificationsPage() {
         <h1 className="flex-1 text-center text-2xl leading-8 font-semibold">แจ้งเตือน</h1>
         <MemberOriginLink
           className={headerButton}
-          to="/member/reliability-score/rules"
-          aria-label="กติกาคะแนนการยืม"
+          to={`/member/notifications/settings${params.size ? `?${params}` : ''}`}
+          aria-label="ตั้งค่าการแจ้งเตือน"
         >
-          <ShieldAlert aria-hidden size={21} />
+          <Settings aria-hidden size={21} />
         </MemberOriginLink>
       </header>
       <div className="grid gap-4 px-4 pt-2.5 pb-10">
@@ -96,7 +101,7 @@ export default function NotificationsPage() {
             </h2>
             <div
               ref={track}
-              className="flex min-w-0 snap-x snap-mandatory overflow-x-auto overscroll-x-contain scroll-smooth pb-1 [scrollbar-width:none] motion-reduce:scroll-auto"
+              className="flex min-w-0 snap-x snap-mandatory overflow-x-auto overscroll-x-contain scroll-smooth [scrollbar-width:none] motion-reduce:scroll-auto"
               onScroll={(event) => {
                 const carousel = event.currentTarget
                 setSlide(
@@ -114,16 +119,25 @@ export default function NotificationsPage() {
                   <article
                     key={notice.id}
                     className={cn(
-                      'flex min-h-[174px] w-full shrink-0 snap-start snap-always flex-col gap-1.5 rounded-[26px] p-4',
+                      'flex w-full shrink-0 snap-start snap-always flex-col gap-3 rounded-[30px] p-[18px]',
                       overdue ? 'bg-[#fff1f0]' : 'bg-white',
-                      !pickup && 'shadow-[0_8px_24px_#1e286414]',
                     )}
                   >
-                    <div className="flex items-center gap-1.5 text-[13px] text-ink-muted">
-                      <span className="flex-1">{task.context}</span>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className={cn(taskTag, 'bg-[#f2f4fa] text-[#4b5468]')}>
+                        <House aria-hidden size={14} />
+                        {notice.meta}
+                      </span>
+                      {task.quantity !== undefined && (
+                        <span className={cn(taskTag, 'bg-[#f2f4fa] text-[#4b5468]')}>
+                          <Box aria-hidden size={14} />
+                          {task.quantity} ชิ้น
+                        </span>
+                      )}
                       <span
                         className={cn(
-                          'inline-flex min-h-6 shrink-0 items-center rounded-full px-2 text-xs font-semibold',
+                          taskTag,
+                          'ml-auto shrink-0 px-3',
                           overdue
                             ? 'bg-[#ffe3e1] text-[#a8231e]'
                             : pickup
@@ -134,10 +148,10 @@ export default function NotificationsPage() {
                         {task.badge}
                       </span>
                     </div>
-                    <h3 className="text-[17px] leading-6 font-semibold">{task.title}</h3>
-                    <div className="flex flex-wrap items-end justify-between gap-2">
+                    <h3 className="text-[22px] leading-[30px] font-semibold">{task.title}</h3>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       {task.time && (
-                        <span className="text-[40px] leading-[44px] font-semibold tracking-[-0.03em]">
+                        <span className="text-[52px] leading-[56px] font-bold tracking-[-0.04em]">
                           {task.time}
                         </span>
                       )}
@@ -145,24 +159,42 @@ export default function NotificationsPage() {
                         to={notice.to}
                         onClick={() => mark([notice.id])}
                         className={cn(
-                          'tap ml-auto flex h-12 items-center gap-2.5 rounded-full font-semibold',
+                          'tap ml-auto flex h-14 items-center gap-3 rounded-full font-semibold',
                           pickup
                             ? 'bg-sunken px-4 text-sm text-ink'
-                            : 'bg-accent pr-1.5 pl-[18px] text-[15px] text-white',
+                            : 'bg-accent pr-1.5 pl-5 text-[15px] text-white',
                         )}
                       >
                         {notice.action}
                         <span
                           className={cn(
                             'grid place-items-center',
-                            !pickup && 'size-9 rounded-full bg-white text-accent',
+                            !pickup && 'size-11 rounded-full bg-white text-accent',
                           )}
                         >
                           <ArrowRight aria-hidden size={18} />
                         </span>
                       </MemberOriginLink>
                     </div>
-                    <p className="text-xs leading-[18px] text-ink-muted">{task.note}</p>
+                    <div className="flex flex-wrap gap-1.5">
+                      <span
+                        className={cn(
+                          taskTag,
+                          overdue
+                            ? 'bg-[#ffe3e1] text-[#a8231e]'
+                            : 'bg-accent-soft text-accent-strong',
+                        )}
+                      >
+                        <Clock aria-hidden size={13} />
+                        {task.note}
+                      </span>
+                      {!pickup && !overdue && (
+                        <span className={cn(taskTag, 'bg-[#e2f3e6] text-[#1c6b36]')}>
+                          <Star aria-hidden size={13} />
+                          +0.1 ถ้าตรงเวลา
+                        </span>
+                      )}
+                    </div>
                   </article>
                 )
               })}
@@ -228,14 +260,17 @@ export default function NotificationsPage() {
                 key={name}
                 aria-pressed={name === category}
                 onClick={() => setCategory(name)}
-                className="tap inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-frost px-3 text-sm font-semibold aria-pressed:bg-accent aria-pressed:text-white"
+                className={cn(
+                  'tap inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-frost text-sm font-semibold aria-pressed:bg-accent aria-pressed:text-white',
+                  hasUnreadScores ? 'px-2 min-[420px]:px-3' : 'px-3',
+                )}
               >
                 {name}
                 {count > 0 && (
                   <span
                     className={cn(
                       'inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px]',
-                      name !== category && 'bg-accent-soft text-accent-strong',
+                      name === category ? 'bg-white/15' : 'bg-accent-soft text-accent-strong',
                     )}
                   >
                     {count}
@@ -262,14 +297,16 @@ export default function NotificationsPage() {
           ({ label, entries }) =>
             entries.length > 0 && (
               <section key={label} className="grid gap-2">
-                <h2 className="px-1 text-sm font-semibold text-ink-muted">{label}</h2>
+                <h2 className="px-1 text-sm leading-6 font-semibold text-ink-muted">{label}</h2>
                 <div className="grid gap-2">
                   {entries.map((notice) => {
                     const { Icon, color } = noticeIcons[notice.kind]
                     const isUnread = !read.includes(notice.id)
+                    const showAction =
+                      notice.kind === 'return' || notice.kind === 'overdue' || notice.verified
                     const style = cn(
                       listCard,
-                      isUnread ? 'bg-white shadow-[0_8px_24px_#1e286414]' : 'bg-white/50',
+                      isUnread ? 'bg-[#f4f5ff] ring-1 ring-inset ring-[#e0e4fb]' : 'bg-white',
                     )
                     const contents = (
                       <>
@@ -283,10 +320,13 @@ export default function NotificationsPage() {
                         </span>
                         <span className="flex min-w-0 flex-1 flex-col items-start gap-1">
                           <span className="flex w-full items-center gap-1.5 text-xs text-ink-muted">
-                            <span className="flex-1">
-                              {notice.category} · {notice.meta}
+                            <span className="flex min-w-0 flex-1 items-center gap-1.5">
+                              <span className="inline-flex h-[22px] shrink-0 items-center rounded-full bg-[#eef0f6] px-2 text-[11px] font-bold text-[#3f4759]">
+                                {notice.category}
+                              </span>
+                              <span className="truncate">{notice.meta}</span>
                             </span>
-                            {notice.date && <span>{notice.date}</span>}
+                            {notice.date && <span className="shrink-0">{notice.date}</span>}
                             {isUnread && (
                               <span
                                 aria-label="ยังไม่อ่าน"
@@ -300,17 +340,27 @@ export default function NotificationsPage() {
                           <span className="text-[13px] leading-5 text-ink-muted">
                             {notice.body}
                           </span>
-                          <span
-                            className={cn(
-                              'mt-1.5 inline-flex min-h-[34px] items-center rounded-full px-3.5 text-[13px] font-semibold',
-                              notice.category === 'ยืม–คืน'
-                                ? 'bg-accent text-white'
-                                : 'bg-sunken text-ink',
-                            )}
-                          >
-                            {notice.action}
-                          </span>
+                          {showAction && (
+                            <span
+                              className={cn(
+                                'mt-1.5 inline-flex min-h-9 items-center rounded-full px-4 text-[13px] font-semibold',
+                                notice.verified
+                                  ? 'bg-white text-[#a8231e] ring-[1.5px] ring-inset ring-[#f3b4b0]'
+                                  : 'bg-accent text-white',
+                              )}
+                            >
+                              {notice.action}
+                            </span>
+                          )}
                         </span>
+                        {!showAction && (
+                          <ChevronRight
+                            aria-hidden
+                            size={18}
+                            strokeWidth={2.2}
+                            className="shrink-0 self-center text-[#a0a8ba]"
+                          />
+                        )}
                       </>
                     )
                     return notice.verified ? (
