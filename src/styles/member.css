@@ -2738,17 +2738,6 @@
   font-size: 12px;
   line-height: 16px;
 }
-.member-club-application {
-  font-family: Sarabun, Prompt, sans-serif;
-  width: min(100%, 460px);
-  padding: 37px clamp(20px, 10.25vw, 44px) 32px;
-  gap: 0;
-}
-.member-club-application .member-flow-primary {
-  min-height: 48px;
-  border-radius: 12px;
-  background: #6366f1;
-}
 .member-flow-actions img {
   width: auto;
   height: auto;
@@ -2759,116 +2748,6 @@
   justify-content: center;
   gap: 7px;
 }
-.member-club-pending {
-  text-align: center;
-  margin-bottom: 49px;
-}
-.member-club-pending > span {
-  margin: 0 auto 22px;
-  width: 192px;
-  height: 192px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: #eef3f7;
-}
-.member-club-application .member-club-pending h2 {
-  color: inherit;
-  font-size: 18px;
-  font-weight: 700;
-  line-height: 24px;
-}
-.member-club-pending p {
-  padding-top: 10px;
-  color: var(--member-muted);
-  font-size: 14px;
-  line-height: 20px;
-}
-.member-club-application .member-booking-panel {
-  padding: 20px;
-  gap: 14px;
-  border: 1px solid #dde2f0;
-}
-.member-club-application h2 {
-  color: var(--member-muted);
-  font-size: 18px;
-}
-.member-club-application .member-stacked-actions {
-  flex-direction: column;
-  gap: 12px;
-  margin: 56px 0 0;
-}
-.member-club-application .member-danger-button {
-  min-height: 48px;
-  border-radius: 12px;
-  background: #e55669;
-}
-.member-club-policy {
-  position: fixed;
-  inset: auto 0 0;
-  width: min(100%, 480px);
-  max-width: none;
-  max-height: 86dvh;
-  margin: 0 auto;
-  padding: 12px clamp(20px, 10vw, 42px) 24px;
-  overflow: auto;
-  border-radius: 32px 32px 0 0;
-  background: white;
-  color: var(--member-ink);
-  font:
-    400 14px/20px Sarabun,
-    Prompt,
-    sans-serif;
-}
-.member-club-policy::backdrop {
-  background: #0006;
-  backdrop-filter: blur(4px);
-}
-.member-club-policy > .member-sheet-grip {
-  display: block;
-  margin-inline: auto;
-  width: 48px;
-  height: 6px;
-  background: #e5e7eb;
-}
-.member-club-policy-icon {
-  display: grid;
-  place-items: center;
-  width: 64px;
-  height: 64px;
-  margin: 32px auto 24px;
-  border-radius: 50%;
-  background: #f3f4f6;
-}
-.member-club-policy-heading {
-  text-align: center;
-}
-.member-club-policy-heading h2 {
-  margin-bottom: 8px;
-  font-size: 18px;
-  font-weight: 700;
-  line-height: 24px;
-}
-.member-club-policy-rules {
-  list-style: decimal;
-  margin: 64px 0 56px;
-  padding-inline-start: 40px;
-}
-.member-club-policy-rules p {
-  font-size: 12px;
-  line-height: 16px;
-}
-.member-club-policy .member-stacked-actions {
-  flex-direction: column;
-  gap: 12px;
-}
-.member-club-policy .member-flow-actions > button {
-  min-height: 48px;
-}
-.member-club-policy .member-flow-primary {
-  background: #6366f1;
-}
-
 .member-cart-warning {
   background: #fff7e8;
   border: 1px solid #f6d58c;
@@ -3140,4 +3019,8 @@ html:has(.member-notification-settings dialog[open]) {
 
 html:has(.member-cart-sheet[open]) {
   overflow: hidden;
+}
+
+.member-shell[data-section='club-discovery'] {
+  background: linear-gradient(168deg, #dceef4 0%, #d6e3f9 38%, #d2dbfb 72%, #d3d9fc 100%) fixed;
 }

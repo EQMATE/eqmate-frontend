@@ -1,3 +1,4 @@
+import { clubs, getClubMembershipDecisions } from '../clubs/club-directory'
 import { getDueLoans } from '../borrowing/home-summary'
 import { getActivities, getRequestLocation } from '../borrowing/tracking'
 import { getEquipment } from '../equipment/catalog'
@@ -99,7 +100,22 @@ export function getMemberNotices(scenario: string | null = null): Notice[] {
     action: 'ดูรายละเอียดคะแนน',
     to: `/member/reliability-score/events/${event.id}${scoreCaseQuery(scenario)}`,
   }))
-  return [...loans, ...requests, ...scores]
+  const memberships: Notice[] = clubs.flatMap((club) =>
+    getClubMembershipDecisions(club.id).map(({ decision, applicationId }): Notice => ({
+      id: `membership:${club.id}:${applicationId}:${decision}`,
+      category: 'คำขอ',
+      meta: club.name,
+      kind: decision === 'approved' ? 'pickup' : 'rejected',
+      title: decision === 'approved' ? `เป็นสมาชิก${club.name}แล้ว` : `คำขอเข้า${club.name}ไม่ได้รับอนุมัติ`,
+      body:
+        decision === 'approved'
+          ? 'คุณสามารถยืมอุปกรณ์ที่เปิดให้สมาชิกชมรมได้แล้ว'
+          : 'ดูรายละเอียดชมรม หรือลองหาอุปกรณ์จากชมรมอื่น',
+      to: `/member/guest?application=${encodeURIComponent(club.id)}`,
+      action: 'ดูชมรม',
+    })),
+  )
+  return [...loans, ...memberships, ...requests, ...scores]
 }
 
 export function readNoticeIds(): string[] {

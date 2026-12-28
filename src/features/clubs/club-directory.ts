@@ -1,4 +1,6 @@
 export const inventorsClubId = 'CL-08'
+export const creativeMediaClub = { id: 'CL-26', name: 'ชมรมสื่อสร้างสรรค์' }
+export const filmClub = { id: 'CL-25', name: 'ชมรมภาพยนตร์' }
 
 type Club = {
   id: string
@@ -167,6 +169,20 @@ export const clubs: Club[] = [
     equipment: 0,
     icon: 'sports',
   },
+  {
+    ...filmClub,
+    category: 'สื่อและภาพยนตร์',
+    status: 'ทั่วไป',
+    equipment: 2,
+    icon: 'camera',
+  },
+  {
+    ...creativeMediaClub,
+    category: 'สื่อและการถ่ายภาพ',
+    status: 'ทั่วไป',
+    equipment: 3,
+    icon: 'camera',
+  },
 ]
 
 const membershipKey = 'eqmate-member-club-applications'
@@ -182,24 +198,61 @@ export function getClubApplicationDate(clubId: string): Date | null {
   }
 }
 
-export function setClubApplication(clubId: string, submitted: boolean): Date | null {
+export function getClubApplicationReason(clubId: string) {
+  return sessionStorage.getItem(`${membershipKey}:reason:${clubId}`) ?? ''
+}
+
+export function setClubApplication(
+  clubId: string,
+  submitted: boolean,
+  reason = '',
+  date = new Date(),
+): Date | null {
   const key = `${membershipKey}:${clubId}`
+  const reasonKey = `${membershipKey}:reason:${clubId}`
   if (!submitted) {
+    sessionStorage.removeItem(reasonKey)
     sessionStorage.removeItem(key)
     return null
   }
 
   const previous = getClubApplicationDate(clubId)
   if (previous) return previous
-  const date = new Date()
+  sessionStorage.setItem(reasonKey, reason)
   sessionStorage.setItem(key, date.toISOString())
   return date
+}
+
+type MembershipDecision = {
+  decision: 'approved' | 'rejected'
+  applicationId: string
+  decidedAt?: string
+}
+
+export function getClubMembershipDecisions(clubId: string): MembershipDecision[] {
+  try {
+    const saved = sessionStorage.getItem(`${membershipKey}:result:${clubId}`)
+    if (saved === 'approved' || saved === 'rejected') {
+      return [{ decision: saved, applicationId: 'legacy' }]
+    }
+    const decisions: unknown = JSON.parse(saved ?? '[]')
+    return Array.isArray(decisions)
+      ? decisions.filter(
+          (entry): entry is MembershipDecision =>
+            entry &&
+            typeof entry.applicationId === 'string' &&
+            (entry.decision === 'approved' || entry.decision === 'rejected'),
+        )
+      : []
+  } catch {
+    return []
+  }
 }
 
 export function membershipStatus(club: Club) {
   if (club.status !== 'ทั่วไป') return club.status
   if (getClubApplicationDate(club.id)) return 'รออนุมัติ'
-  const decision = sessionStorage.getItem(`${membershipKey}:result:${club.id}`)
+  const decision = getClubMembershipDecisions(club.id).at(-1)?.decision
   if (decision === 'approved') return 'สมาชิก'
   if (decision === 'rejected') return 'ถูกปฏิเสธ'
   return 'Guest'
@@ -210,8 +263,16 @@ export function isClubMember(clubName: string) {
 }
 
 export function decideMembership(clubId: string, decision: 'approved' | 'rejected') {
-  if (!getClubApplicationDate(clubId)) return
-  sessionStorage.setItem(`${membershipKey}:result:${clubId}`, decision)
+  const application = getClubApplicationDate(clubId)
+  if (!application) return
+  const applicationId = application.toISOString()
+  const previous = getClubMembershipDecisions(clubId).filter(
+    (entry) => entry.applicationId !== applicationId,
+  )
+  sessionStorage.setItem(
+    `${membershipKey}:result:${clubId}`,
+    JSON.stringify([...previous, { decision, applicationId, decidedAt: new Date().toISOString() }]),
+  )
   setClubApplication(clubId, false)
 }
 

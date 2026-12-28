@@ -1,30 +1,30 @@
 import MemberOriginLink from '../../components/member/MemberOriginLink'
-import { Check, Search, ShieldAlert, SlidersHorizontal, User, UserPlus, Users } from 'lucide-react'
-import { useRef, useState } from 'react'
+import {
+  Check,
+  ChevronRight,
+  Search,
+  ShieldAlert,
+  SlidersHorizontal,
+  User,
+  UserPlus,
+  Users,
+} from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import ClubFilterSheet from '../../components/member/ClubFilterSheet'
 import { Link, useMatch, useSearchParams } from 'react-router-dom'
-import RoleSwitcher from '../../features/auth/components/RoleSwitcher'
+import ClubApplicationSheet from '../../components/member/ClubApplicationSheet'
+import { clubArtwork } from '../../features/clubs/club-artwork'
 import {
   clubs,
   getClubApplicationDate,
+  getClubMembershipDecisions,
+  setClubApplication,
   inventorsClubId,
   membershipStatus,
 } from '../../features/clubs/club-directory'
 import { photographyClub, searchableEquipment } from '../../features/equipment/catalog'
 import { cn } from '../../utils/cn'
-import camera from '../../assets/member/account/club-camera.svg'
-import microphone from '../../assets/member/account/club-microphone.svg'
-import tent from '../../assets/member/account/club-tent.svg'
-import speaker from '../../assets/member/catalog/speaker.svg'
-
-const featuredClubIds = [inventorsClubId, 'CL-02', 'CL-04', 'CL-07', 'CL-01']
-const clubArtwork: Record<string, string> = {
-  [inventorsClubId]: microphone,
-  'CL-02': camera,
-  'CL-03': camera,
-  'CL-04': speaker,
-  'CL-07': tent,
-}
+const featuredClubIds = [inventorsClubId, 'CL-02', 'CL-07', 'CL-04', 'CL-01']
 const applicationDateFormat = new Intl.DateTimeFormat('th-TH', {
   day: 'numeric',
   month: 'short',
@@ -68,6 +68,14 @@ const thaiNames = new Intl.Collator('th')
 export default function ClubsPage() {
   const [params, setParams] = useSearchParams()
   const isJoinClubsPage = useMatch('/member/guest')
+  const [, refresh] = useState(0)
+  const [cancelled, setCancelled] = useState<{ clubId: string; date: Date; reason: string }>()
+  const [applicationError, setApplicationError] = useState('')
+  useEffect(() => {
+    if (!cancelled) return
+    const timer = window.setTimeout(() => setCancelled(undefined), 4000)
+    return () => window.clearTimeout(timer)
+  }, [cancelled])
   const query = params.get('q') ?? ''
   const mine = params.get('mine') === '1'
   const showAll = params.get('all') === '1' || Boolean(query.trim())
@@ -95,6 +103,7 @@ export default function ClubsPage() {
     const open = inventory.some((item) => item.permission !== 'members-only')
     return { club, status, inventory, equipmentCount, open }
   })
+  const selected = clubRows.find(({ club }) => club.id === params.get('application'))
   const joined = clubRows.filter(({ status }) => status === 'สมาชิก')
   const matches = clubRows.filter(
     ({ club, status }) =>
@@ -138,10 +147,17 @@ export default function ClubsPage() {
     .slice(0, 4)
   const discoverable =
     showAll || activeCount || params.has('sort') || !featured.length ? nonMembers : featured
-  const groups = [
-    { title: 'ชมรมที่ยังไม่ได้เป็นสมาชิก', list: discoverable, member: false },
-    { title: 'ชมรมของฉัน', list: filtered.filter(({ status }) => status === 'สมาชิก'), member: true },
-  ]
+  const groups =
+    mine || !isJoinClubsPage
+      ? [
+          { title: 'ชมรมที่ยังไม่ได้เป็นสมาชิก', list: discoverable, member: false },
+          {
+            title: 'ชมรมของฉัน',
+            list: filtered.filter(({ status }) => status === 'สมาชิก'),
+            member: true,
+          },
+        ]
+      : [{ title: 'ชมรมที่ยังไม่ได้เป็นสมาชิก', list: discoverable, member: false }]
 
   function applyFilters() {
     const next = new URLSearchParams(params)
@@ -162,10 +178,8 @@ export default function ClubsPage() {
   }
 
   return (
-    <div className="px-4 pt-2.5 text-ink">
-      {isJoinClubsPage ? (
-        <RoleSwitcher className="" />
-      ) : (
+    <div className="px-4 pt-2.5 font-thai text-ink">
+      {(!isJoinClubsPage || !mine || joined.length > 0) && (
         <nav
           aria-label="สำรวจและจัดการสมาชิกชมรม"
           className="grid grid-cols-2 gap-1 rounded-full bg-frost-soft p-1"
@@ -187,16 +201,13 @@ export default function ClubsPage() {
           </Link>
         </nav>
       )}
-      <div className="mt-5 grid gap-3">
+      <div className="mt-2.5 grid gap-3">
         <div className="px-1">
           <h1 className="text-[28px] leading-9 font-semibold tracking-[-0.02em]">สำรวจชมรม</h1>
-          <p className="mt-1 text-[15px] leading-[23px] text-ink-muted">
-            บางชมรมให้คนนอกยืมได้เลย บางชมรมต้องเป็นสมาชิกก่อน ดูได้จากป้ายของแต่ละชมรม
-          </p>
         </div>
         <form
           role="search"
-          className="flex min-h-14 items-center gap-2.5 rounded-full bg-white pr-1.5 pl-[18px] text-ink-muted"
+          className="mt-0.5 flex min-h-14 items-center gap-2.5 rounded-full bg-white pr-1.5 pl-[18px] text-ink-muted"
           onSubmit={(event) => {
             event.preventDefault()
             setParams(searchWith('q', query.trim()), { replace: true })
@@ -231,7 +242,7 @@ export default function ClubsPage() {
                 <section
                   key={title}
                   aria-label={title}
-                  className="rounded-[24px] bg-white px-4 pt-3.5 pb-0.5"
+                  className="rounded-[24px] bg-white px-4 pt-4 pb-0.5"
                 >
                   <div className="flex items-baseline justify-between gap-2">
                     <h2 className={heading}>{title}</h2>
@@ -256,13 +267,17 @@ export default function ClubsPage() {
                           ? 'รอตอบรับ'
                           : status === 'รอเปิดใช้'
                             ? 'รายละเอียด'
-                            : 'ขอเข้าร่วม'
+                            : status === 'ถูกปฏิเสธ'
+                              ? 'ไม่อนุมัติ'
+                              : 'ขอเข้าร่วม'
+                      const decision = getClubMembershipDecisions(club.id).at(-1)?.decision
+                      const canApply = status !== 'รอเปิดใช้' && (!member || decision === 'approved')
                       const artwork = clubArtwork[club.id]
 
                       return (
                         <li
                           key={club.id}
-                          className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 py-3 not-last:shadow-[inset_0_-1px_0_#e3e7f1]"
+                          className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 py-2 not-last:shadow-[inset_0_-1px_0_#e3e7f1]"
                         >
                           <span className="grid size-14 place-items-center rounded-2xl bg-sunken">
                             {artwork ? (
@@ -271,7 +286,7 @@ export default function ClubsPage() {
                               <Users aria-hidden size={26} className="text-ink-muted" />
                             )}
                           </span>
-                          <div className="flex min-w-0 flex-col items-start gap-1">
+                          <div className="flex min-w-0 flex-col items-start gap-0.5">
                             <h3 className="text-[15px] leading-[21px] font-semibold">
                               {club.name}
                             </h3>
@@ -306,20 +321,42 @@ export default function ClubsPage() {
                               {badge}
                             </span>
                           </div>
-                          <MemberOriginLink
-                            className={cn(
-                              'tap flex min-h-10 items-center justify-center rounded-full px-3.5 text-[13px] font-semibold whitespace-nowrap',
-                              status === 'รออนุมัติ'
-                                ? 'bg-[#e8ebf2] text-[#4d4d45]'
-                                : member || status === 'รอเปิดใช้'
-                                  ? 'bg-sunken text-ink'
-                                  : 'bg-accent text-white',
-                            )}
-                            to={{ pathname: '/member/clubs/' + club.id, search: params.toString() }}
-                            aria-label={`${action} ${club.name}`}
-                          >
-                            {action}
-                          </MemberOriginLink>
+                          {canApply ? (
+                            <button
+                              type="button"
+                              aria-haspopup="dialog"
+                              aria-label={`${action} ${club.name}`}
+                              onClick={() =>
+                                setParams(searchWith('application', club.id), { replace: true })
+                              }
+                              className={cn(
+                                'tap flex min-h-10 items-center justify-center gap-1 rounded-full px-3.5 text-[13px] font-semibold whitespace-nowrap',
+                                status === 'รออนุมัติ'
+                                  ? 'bg-[#fff0d4] text-[#8a5300]'
+                                  : status === 'ถูกปฏิเสธ'
+                                    ? 'bg-[#ffe3e1] text-[#a8231e]'
+                                    : member
+                                      ? 'bg-sunken text-ink'
+                                      : 'bg-accent text-white',
+                              )}
+                            >
+                              {action}
+                              {(status === 'รออนุมัติ' || status === 'ถูกปฏิเสธ') && (
+                                <ChevronRight aria-hidden size={13} />
+                              )}
+                            </button>
+                          ) : (
+                            <MemberOriginLink
+                              className="tap flex min-h-10 items-center rounded-full bg-sunken px-3.5 text-[13px] font-semibold"
+                              to={{
+                                pathname: '/member/clubs/' + club.id,
+                                search: params.toString(),
+                              }}
+                              aria-label={`${action} ${club.name}`}
+                            >
+                              {action}
+                            </MemberOriginLink>
+                          )}
                         </li>
                       )
                     })}
@@ -337,7 +374,12 @@ export default function ClubsPage() {
             </p>
           )}
         </div>
-        <div className="flex flex-wrap justify-center gap-x-4 text-sm font-semibold text-accent">
+        <div
+          className={cn(
+            'flex flex-wrap justify-center gap-x-4 text-sm font-semibold text-accent',
+            isJoinClubsPage && !showAll && !activeCount && 'mt-[72px]',
+          )}
+        >
           {!mine &&
             !showAll &&
             !params.has('sort') &&
@@ -355,6 +397,53 @@ export default function ClubsPage() {
           </MemberOriginLink>
         </div>
       </div>
+      {selected && selected.status !== 'รอเปิดใช้' && (
+        <ClubApplicationSheet
+          key={selected.club.id}
+          club={selected.club}
+          equipmentCount={selected.equipmentCount}
+          openLending={selected.open}
+          onClose={() => setParams(searchWith('application', ''), { replace: true })}
+          onChange={() => refresh((revision) => revision + 1)}
+          onCancel={(application) => setCancelled({ ...application, clubId: selected.club.id })}
+        />
+      )}
+      {cancelled && (
+        <div className="fixed inset-x-4 bottom-[calc(100px+env(safe-area-inset-bottom))] z-40 mx-auto flex max-w-[528px] items-center gap-3 rounded-[20px] bg-white p-2.5 shadow-[0_14px_30px_#1e28642e]">
+          {clubArtwork[cancelled.clubId] && (
+            <img
+              src={clubArtwork[cancelled.clubId]}
+              alt=""
+              className="size-10 rounded-[14px] bg-[#f2f4fa] p-1"
+            />
+          )}
+          <div role="status" className="min-w-0 flex-1 text-xs text-ink-muted">
+            <strong className="block text-sm font-semibold text-ink">ยกเลิกคำขอแล้ว</strong>
+            {clubs.find(({ id }) => id === cancelled.clubId)?.name}
+          </div>
+          <button
+            type="button"
+            className="tap h-10 rounded-full bg-accent-soft px-4 text-[13px] font-semibold text-accent-strong"
+            onClick={() => {
+              try {
+                setClubApplication(cancelled.clubId, true, cancelled.reason, cancelled.date)
+                setCancelled(undefined)
+                setApplicationError('')
+                refresh((revision) => revision + 1)
+              } catch {
+                setApplicationError('กู้คืนคำขอไม่ได้ กรุณาลองอีกครั้ง')
+              }
+            }}
+          >
+            เลิกทำ
+          </button>
+          {applicationError && (
+            <p role="alert" className="text-xs text-tone-danger">
+              {applicationError}
+            </p>
+          )}
+        </div>
+      )}
       <ClubFilterSheet
         dialogRef={dialog}
         subtitle={`สำรวจชมรม · ${activeCount ? `ใช้ตัวกรอง ${activeCount} รายการ` : 'ยังไม่ได้กรอง'}`}

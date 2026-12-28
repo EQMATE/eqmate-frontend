@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { ChevronLeft, ChevronRight, Clock, Info } from 'lucide-react'
-import { bookingTimeSlots, type Booking } from '../../../features/borrowing/booking'
+import { ChevronLeft, ChevronRight, Info } from 'lucide-react'
+import type { Booking } from '../../../features/borrowing/booking'
 import { clubBookingDays } from '../../../features/borrowing/booking-policy'
 import { demoNow } from '../../../features/borrowing/tracking'
 import { getEquipment } from '../../../features/equipment/catalog'
+import BookingTimeDropdown from '../cart-form/BookingTimeDropdown'
 import CartBookingCalendar, { calendarDays } from '../cart-form/CartBookingCalendar'
 import type { CartBlock } from './CartIssueAction'
 
@@ -115,34 +116,24 @@ export default function CartDateSheet({
         }}
       />
       <div className="grid grid-cols-2 gap-2.5">
-        {[
-          { label: 'รับ', day: pickup, time: start, onChange: setStart },
-          { label: 'คืน', day: returnDay, time: end, onChange: setEnd },
-        ].map(({ label, day, time, onChange }) => (
-          <label
-            key={label}
-            className="relative flex min-h-[66px] flex-col justify-center rounded-[18px] bg-sunken px-3.5"
-          >
-            <span className="text-xs text-ink-muted">
-              {label} · {weekdays[new Date(2026, 10, day).getDay()]} {day}
-            </span>
-            <select
-              aria-label={`เวลา${label}`}
-              className="w-full appearance-none bg-transparent pr-6 text-xl font-semibold text-ink"
-              value={time}
-              onChange={(event) => onChange(event.target.value)}
-            >
-              {bookingTimeSlots.map((option) => (
-                <option key={option}>{option}</option>
-              ))}
-            </select>
-            <Clock
-              aria-hidden
-              size={16}
-              className="pointer-events-none absolute right-3.5 top-[25px]"
-            />
-          </label>
-        ))}
+        <BookingTimeDropdown
+          label="เวลารับ"
+          caption={`รับ · ${weekdays[new Date(2026, 10, pickup).getDay()]} ${pickup}`}
+          value={start}
+          isUnavailable={(time) => pickup === returnDay && time >= end}
+          invalid={pickup === returnDay && start >= end}
+          opensUp
+          onSelect={setStart}
+        />
+        <BookingTimeDropdown
+          label="เวลาคืน"
+          caption={`คืน · ${weekdays[new Date(2026, 10, returnDay).getDay()]} ${returnDay}`}
+          value={end}
+          isUnavailable={(time) => pickup === returnDay && time <= start}
+          invalid={pickup === returnDay && start >= end}
+          opensUp
+          onSelect={setEnd}
+        />
       </div>
       <button
         type="button"

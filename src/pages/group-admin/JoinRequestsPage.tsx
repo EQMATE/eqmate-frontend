@@ -1,5 +1,12 @@
-﻿import { CalendarDays, ClipboardList, UserRoundCheck } from 'lucide-react'
+import { CalendarDays, ClipboardList, UserRoundCheck } from 'lucide-react'
 import { useState } from 'react'
+import { currentClub } from '../../features/auth/session'
+import {
+  clubs,
+  decideMembership,
+  getClubApplicationDate,
+  getClubApplicationReason,
+} from '../../features/clubs/club-directory'
 import Modal from '../../features/group-admin/components/Modal'
 
 interface JoinRequest {
@@ -11,6 +18,7 @@ interface JoinRequest {
   year: number
   appliedAt: string
   reason: string
+  clubId?: string
 }
 
 const initialRequests: JoinRequest[] = [
@@ -47,12 +55,39 @@ const initialRequests: JoinRequest[] = [
 ]
 
 export default function JoinRequestsPage() {
-  const [requests, setRequests] = useState(initialRequests)
+  const club = clubs.find(({ name }) => name === currentClub())
+  const [requests, setRequests] = useState(() => {
+    const appliedAt = club && getClubApplicationDate(club.id)
+    if (!club || !appliedAt) return initialRequests
+    return [
+      {
+        id: `${club.id}-${appliedAt.getTime()}`,
+        initials: 'สจ',
+        name: 'สมชาย ใจดี',
+        studentId: '660610999',
+        faculty: '',
+        year: 0,
+        appliedAt: appliedAt.toLocaleDateString('th-TH', { timeZone: 'Asia/Bangkok' }),
+        reason: getClubApplicationReason(club.id),
+        clubId: club.id,
+      },
+      ...initialRequests,
+    ]
+  })
   const [selected, setSelected] = useState<JoinRequest | null>(null)
   const [notice, setNotice] = useState('')
 
   const decide = (approved: boolean) => {
     if (!selected) return
+    if (selected.clubId) {
+      if (club?.id !== selected.clubId) return
+      try {
+        decideMembership(club.id, approved ? 'approved' : 'rejected')
+      } catch {
+        setNotice('บันทึกผลไม่ได้ กรุณาลองอีกครั้ง')
+        return
+      }
+    }
     setRequests((current) => current.filter((request) => request.id !== selected.id))
     setNotice(approved ? `อนุมัติคำขอของ ${selected.name} แล้ว` : `ปฏิเสธคำขอของ ${selected.name} แล้ว`)
     setSelected(null)
@@ -128,25 +163,31 @@ export default function JoinRequestsPage() {
               </span>
             </div>
 
-            <div className="grid grid-cols-3 divide-x divide-slate-100 rounded-xl bg-slate-50 py-3 text-center">
-              <div>
-                <p className="text-[10px] text-slate-500">คณะ</p>
-                <p className="mt-1 text-xs font-semibold">{selected.faculty.replace('คณะ', '')}</p>
+            {!selected.clubId && (
+              <div className="grid grid-cols-3 divide-x divide-slate-100 rounded-xl bg-slate-50 py-3 text-center">
+                <div>
+                  <p className="text-[10px] text-slate-500">คณะ</p>
+                  <p className="mt-1 text-xs font-semibold">
+                    {selected.faculty.replace('คณะ', '')}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[10px] text-slate-500">ชั้นปี</p>
+                  <p className="mt-1 text-xs font-semibold">ปี {selected.year}</p>
+                </div>
+                <div>
+                  <p className="text-[10px] text-slate-500">สมัคร</p>
+                  <p className="mt-1 text-xs font-semibold">{selected.appliedAt}</p>
+                </div>
               </div>
-              <div>
-                <p className="text-[10px] text-slate-500">ชั้นปี</p>
-                <p className="mt-1 text-xs font-semibold">ปี {selected.year}</p>
-              </div>
-              <div>
-                <p className="text-[10px] text-slate-500">สมัคร</p>
-                <p className="mt-1 text-xs font-semibold">{selected.appliedAt}</p>
-              </div>
-            </div>
+            )}
 
-            <div className="rounded-xl bg-slate-50 p-3">
-              <h3 className="text-sm font-semibold text-slate-800">เหตุผลที่อยากเข้าร่วมชมรม</h3>
-              <p className="mt-2 text-sm leading-6 text-slate-600">{selected.reason}</p>
-            </div>
+            {selected.reason && (
+              <div className="rounded-xl bg-slate-50 p-3">
+                <h3 className="text-sm font-semibold text-slate-800">เหตุผลที่อยากเข้าร่วมชมรม</h3>
+                <p className="mt-2 text-sm leading-6 text-slate-600">{selected.reason}</p>
+              </div>
+            )}
 
             <div className="grid grid-cols-2 gap-3">
               <button

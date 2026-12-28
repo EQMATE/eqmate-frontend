@@ -18,6 +18,8 @@ import {
 } from '../../features/clubs/club-directory'
 import { getPendingRequests } from '../../features/borrowing/tracking'
 import {
+  creativeMediaTripodId,
+  filmClubCameraId,
   getEquipment,
   searchableEquipment,
   photographyClub,
@@ -34,25 +36,21 @@ const tabClass =
 const tabCount =
   'inline-flex h-[22px] min-w-[22px] items-center justify-center rounded-full px-1.5 text-xs'
 
-const cartExamplesKey = 'eqmate-cart-examples-v1'
-const cartExamples: Booking[] = ['EQ-CAM-108', 'EQ-TRI-102', 'EQ-LEN-205'].map((equipmentId) => ({
-  equipmentId,
-  day: 28,
-  start: '09:00',
-  end: '15:00',
-  quantity: 1,
-}))
+const cartExamples = [
+  { key: 'eqmate-cart-examples-v1', equipmentIds: ['EQ-CAM-108', 'EQ-TRI-102', 'EQ-LEN-205'] },
+  { key: 'eqmate-cart-film-club-example-v1', equipmentIds: [filmClubCameraId] },
+  { key: 'eqmate-cart-creative-media-example-v1', equipmentIds: [creativeMediaTripodId] },
+]
 
 function readInitialCart() {
   const items = readCart()
   try {
-    if (sessionStorage.getItem(cartExamplesKey)) return items
-    return [
-      ...items,
-      ...cartExamples.filter(
-        (example) => !items.some((item) => item.equipmentId === example.equipmentId),
-      ),
-    ]
+    const pendingExamples: Booking[] = cartExamples
+      .filter(({ key }) => !sessionStorage.getItem(key))
+      .flatMap(({ equipmentIds }) => equipmentIds)
+      .filter((equipmentId) => !items.some((item) => item.equipmentId === equipmentId))
+      .map((equipmentId) => ({ equipmentId, day: 28, start: '09:00', end: '15:00', quantity: 1 }))
+    return [...items, ...pendingExamples]
   } catch {
     return items
   }
@@ -82,9 +80,10 @@ export default function CartPage() {
 
   useEffect(() => {
     try {
-      if (sessionStorage.getItem(cartExamplesKey)) return
+      const pendingExamples = cartExamples.filter(({ key }) => !sessionStorage.getItem(key))
+      if (!pendingExamples.length) return
       writeCart(initialItems)
-      sessionStorage.setItem(cartExamplesKey, '1')
+      for (const { key } of pendingExamples) sessionStorage.setItem(key, '1')
     } catch {
       // The initial cart remains available on this page if storage is unavailable.
     }
@@ -588,14 +587,27 @@ export default function CartPage() {
                     อีก {excludedQuantity} ชิ้นยังส่งไม่ได้
                   </button>
                 )}
+                {quotaError && (
+                  <p
+                    id="cart-checkout-quota"
+                    role="alert"
+                    className="rounded-xl bg-tone-warning-bg px-3 py-2 text-[13px] leading-5 text-tone-warning"
+                  >
+                    {quotaError}
+                    <span className="block">ลดจำนวนหรือเอาเครื่องหมายเลือกออกจากรายการของชมรมนี้</span>
+                  </p>
+                )}
                 <div className="flex items-center justify-between gap-3.5">
                   <div className="grid min-w-0 gap-1.5">
-                    <span className="text-[13px] text-ink-muted">พร้อมส่ง · {requestCount} คำขอ</span>
+                    <span className="text-[13px] text-ink-muted">
+                      {quotaError ? 'เลือกไว้' : `พร้อมส่ง · ${requestCount} คำขอ`}
+                    </span>
                     <strong className="text-2xl leading-[30px] font-semibold">{total} ชิ้น</strong>
                   </div>
                   <button
                     type="button"
                     disabled={!chosen.length || Boolean(quotaError)}
+                    aria-describedby={quotaError ? 'cart-checkout-quota' : undefined}
                     onClick={openBorrowingForm}
                     className="tap flex min-h-14 shrink-0 items-center gap-3 rounded-full bg-accent pr-2 pl-[22px] font-semibold text-white disabled:bg-tone-neutral-bg disabled:text-tone-neutral"
                   >

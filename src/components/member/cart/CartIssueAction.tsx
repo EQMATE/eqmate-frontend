@@ -14,13 +14,18 @@ import { itemClub } from '../../../features/borrowing/submission'
 import {
   clubs,
   getClubApplicationDate,
-  setClubApplication,
+  membershipStatus,
 } from '../../../features/clubs/club-directory'
-import { getEquipment } from '../../../features/equipment/catalog'
+import {
+  getEquipment,
+  photographyClub,
+  searchableEquipment,
+} from '../../../features/equipment/catalog'
 import { cn } from '../../../utils/cn'
 import CartDateSheet from './CartDateSheet'
-import CartJoinSheet from './CartJoinSheet'
+import ClubApplicationSheet from '../ClubApplicationSheet'
 import CartOtherClubSheet from './CartOtherClubSheet'
+import { cartIllustrations } from './shared'
 
 export type CartBlock = ReturnType<typeof getBookingBlock>
 
@@ -50,6 +55,7 @@ export default function CartIssueAction({
   reservations: ReturnType<typeof readReservations>
 }) {
   const availability = `/member/equipment/${entry.equipmentId}/availability${caseQuery}`
+  const equipment = getEquipment(entry.equipmentId)
   const clubName = itemClub(entry)
   const club = clubs.find((candidate) => candidate.name === clubName)
   const alertKey = `eqmate-cart-stock-alert:${entry.equipmentId}`
@@ -60,53 +66,46 @@ export default function CartIssueAction({
       return false
     }
   })
-  const [pending, setPending] = useState(() => Boolean(club && getClubApplicationDate(club.id)))
+  const pending = Boolean(club && getClubApplicationDate(club.id))
+  const [, refreshApplication] = useState(0)
+  const rejected = Boolean(club && membershipStatus(club) === 'ถูกปฏิเสธ')
   const [sheet, setSheet] = useState<'join' | 'date' | 'other'>()
   const [error, setError] = useState('')
   const dialog = useRef<HTMLDialogElement>(null)
 
-  const alternatives =
+  const equipmentChoices =
     entry.equipmentId === 'EQ-TRI-102'
-      ? ['EQ-TRI-210', 'EQ-TRI-310'].flatMap((equipmentId) => {
-          const equipment = getEquipment(equipmentId)
-          const replacement = { ...entry, equipmentId, reapplicationOf: undefined }
-          if (
-            !equipment ||
-            cartItems.some((item) => item.equipmentId === equipmentId) ||
-            blockFor(replacement) ||
-            guestQuotaError([replacement], reservations)
-          )
-            return []
-          return [
-            {
-              equipment,
-              capacity: currentBookingCapacity(replacement, scenario, false, reservations),
-              sameRequest: cartItems.some(
-                (item) => itemClub(item) === equipment.club && !blockFor(item),
-              ),
-            },
-          ]
-        })
-      : []
+      ? ['EQ-TRI-210', 'EQ-TRI-310']
+      : rejected && entry.equipmentId === 'EQ-CAM-108'
+        ? ['EQ-CAM-110']
+        : []
+  const alternatives = equipmentChoices.flatMap((equipmentId) => {
+    const equipment = getEquipment(equipmentId)
+    const replacement = { ...entry, equipmentId, reapplicationOf: undefined }
+    if (
+      !equipment ||
+      cartItems.some((item) => item.equipmentId === equipmentId) ||
+      blockFor(replacement) ||
+      guestQuotaError([replacement], reservations)
+    )
+      return []
+    return [
+      {
+        equipment,
+        capacity: currentBookingCapacity(replacement, scenario, false, reservations),
+        sameRequest: cartItems.some((item) => itemClub(item) === equipment.club && !blockFor(item)),
+      },
+    ]
+  })
 
   function open(next: typeof sheet) {
     setError('')
     setSheet(next)
-    dialog.current?.showModal()
+    if (next !== 'join') dialog.current?.showModal()
   }
 
   function close() {
     dialog.current?.close()
-  }
-
-  function apply(next: boolean) {
-    if (!club) return
-    try {
-      setPending(Boolean(setClubApplication(club.id, next)))
-      setError('')
-    } catch {
-      setError('บันทึกคำขอไม่ได้ กรุณาลองอีกครั้ง')
-    }
   }
 
   const date = `${entry.day}${entry.returnDay && entry.returnDay !== entry.day ? `–${entry.returnDay}` : ''} พ.ย.`
@@ -118,7 +117,7 @@ export default function CartIssueAction({
   return (
     <>
       {block.kind === 'permission' &&
-        (club && getEquipment(entry.equipmentId)?.permission === 'members-only' ? (
+        (club && equipment?.permission === 'members-only' ? (
           <button
             type="button"
             className={cn(
@@ -127,7 +126,7 @@ export default function CartIssueAction({
             )}
             onClick={() => open('join')}
           >
-            {pending ? 'รอตอบรับจากชมรม' : 'ดูวิธีเป็นสมาชิก'}
+            {pending ? 'รอตอบรับจากชมรม' : 'ขอเข้าร่วมชมรม'}
           </button>
         ) : (
           <MemberOriginLink
@@ -138,26 +137,26 @@ export default function CartIssueAction({
             เลือกช่วงเวลาใหม่
           </MemberOriginLink>
         ))}
+      {alternatives.length > 0 && (
+        <button
+          type="button"
+          className="tap flex min-h-16 items-center gap-2.5 rounded-2xl bg-tone-success-bg px-3 text-left text-ink"
+          onClick={() => open('other')}
+        >
+          <span className="grid size-8 shrink-0 place-items-center rounded-full bg-white text-tone-success">
+            <ArrowLeftRight aria-hidden size={15} />
+          </span>
+          <span className="min-w-0 flex-1">
+            <strong className="block text-sm font-semibold">
+              อีก {alternatives.length} ชมรมมีว่างวันนี้
+            </strong>
+            <span className="block text-xs text-tone-success">{date} · ยืมได้ทันที</span>
+          </span>
+          <ChevronRight aria-hidden size={16} className="text-tone-success" />
+        </button>
+      )}
       {block.kind === 'stock' && (
         <div className="grid gap-2.5">
-          {alternatives.length > 0 && (
-            <button
-              type="button"
-              className="tap flex min-h-16 items-center gap-2.5 rounded-2xl bg-tone-success-bg px-3 text-left text-ink"
-              onClick={() => open('other')}
-            >
-              <span className="grid size-8 shrink-0 place-items-center rounded-full bg-white text-tone-success">
-                <ArrowLeftRight aria-hidden size={15} />
-              </span>
-              <span className="min-w-0 flex-1">
-                <strong className="block text-sm font-semibold">
-                  อีก {alternatives.length} ชมรมมีว่างวันนี้
-                </strong>
-                <span className="block text-xs text-tone-success">{date} · ยืมได้ทันที</span>
-              </span>
-              <ChevronRight aria-hidden size={16} className="text-tone-success" />
-            </button>
-          )}
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
@@ -254,15 +253,6 @@ export default function CartIssueAction({
             </button>
           </div>
         )}
-        {sheet === 'join' && club && (
-          <CartJoinSheet
-            entry={entry}
-            club={club}
-            pending={pending}
-            onApply={apply}
-            onClose={close}
-          />
-        )}
         {sheet === 'date' && (
           <CartDateSheet
             entry={entry}
@@ -298,6 +288,26 @@ export default function CartIssueAction({
           </p>
         )}
       </dialog>
+      {sheet === 'join' && club && equipment && (
+        <ClubApplicationSheet
+          club={club}
+          cartEquipment={{
+            name: equipment.name,
+            image: cartIllustrations[equipment.id] ?? equipment.image,
+          }}
+          equipmentCount={searchableEquipment.reduce(
+            (count, item) =>
+              (item.club ?? photographyClub) === club.name ? count + item.total : count,
+            0,
+          )}
+          openLending={searchableEquipment.some(
+            (item) =>
+              (item.club ?? photographyClub) === club.name && item.permission !== 'members-only',
+          )}
+          onChange={() => refreshApplication((revision) => revision + 1)}
+          onClose={() => setSheet(undefined)}
+        />
+      )}
     </>
   )
 }

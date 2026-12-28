@@ -1,3 +1,5 @@
+import { creativeMediaClub, filmClub } from '../clubs/club-directory'
+import filmCamera from '../../assets/member/account/club-camera.svg'
 import microphone from '../../assets/member/transactions/microphone.jpg'
 import projector from '../../assets/member/detail/projector.png'
 import printer from '../../assets/member/detail/printer.png'
@@ -105,7 +107,32 @@ const cameraItem: Equipment = {
   location: 'ยังไม่ระบุจุดรับ–คืน (ข้อมูลจำลอง)',
 }
 
+export const creativeMediaTripodId = 'EQ-TRI-320'
+export const filmClubCameraId = 'EQ-CAM-250'
+
 const equipmentVariants: Equipment[] = [
+  {
+    id: creativeMediaTripodId,
+    name: 'ขาตั้งกล้อง Manfrotto Befree',
+    image: tripod,
+    available: 3,
+    total: 3,
+    status: 'พร้อมให้ยืม',
+    category: 'อุปกรณ์เสริม',
+    club: creativeMediaClub.name,
+    permission: 'members-only',
+  },
+  {
+    id: filmClubCameraId,
+    name: 'กล้อง DSLR Canon EOS 80D',
+    image: filmCamera,
+    available: 2,
+    total: 2,
+    status: 'พร้อมให้ยืม',
+    category: 'กล้องและถ่ายภาพ',
+    club: filmClub.name,
+    permission: 'members-only',
+  },
   {
     id: 'EQ-AUD-122',
     name: 'ไมโครโฟนไร้สาย',

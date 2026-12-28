@@ -40,8 +40,10 @@ export default function MemberLayout() {
     matchPath('/member/returns/:receiptId', pathname) ||
     matchPath('/member/reliability-score/*', pathname)
 
-  const section =
-    pathname === '/member'
+  const isGuestDirectory = pathname === '/member/guest'
+  const section = isGuestDirectory
+    ? 'club-discovery'
+    : pathname === '/member'
       ? 'home'
       : pathname === '/member/profile' || pathname.startsWith('/member/reliability-score')
         ? 'account'
@@ -65,7 +67,8 @@ export default function MemberLayout() {
     section === 'home' && (params.get('view') === 'requests' || params.has('tab'))
   const showBottomNav =
     !isHomeRequestList &&
-    (['home', 'catalog', 'history'].includes(section) || pathname === '/member/profile')
+    (['home', 'catalog', 'history', 'club-discovery'].includes(section) ||
+      pathname === '/member/profile')
   const isClubDirectory = Boolean(
     matchPath('/member/clubs', pathname) || matchPath('/member/guest', pathname),
   )
@@ -82,7 +85,13 @@ export default function MemberLayout() {
           notifications={unreadNotificationCount()}
           cartItems={readCart().reduce((sum, item) => sum + item.quantity, 0)}
           cartQuery={caseQuery}
-          title={section === 'catalog' ? 'ค้นหาอุปกรณ์' : isClubDirectory ? 'ชมรม' : undefined}
+          title={
+            section === 'catalog'
+              ? 'ค้นหาอุปกรณ์'
+              : isClubDirectory && !isGuestDirectory
+                ? 'ชมรม'
+                : undefined
+          }
           backTo={myClubs ? `/member/profile${scoreQuery}` : undefined}
           backLabel={myClubs ? 'กลับบัญชีผู้ใช้' : undefined}
         />
@@ -103,6 +112,7 @@ export default function MemberLayout() {
           <BottomNavSpacer />
           <MemberBottomNav
             solid={section === 'history'}
+            discovery={isGuestDirectory}
             query={(to) => (to === '/member/equipment' ? caseQuery : scoreQuery)}
           />
         </>

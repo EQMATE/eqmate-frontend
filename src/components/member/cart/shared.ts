@@ -4,6 +4,8 @@ import battery from '../../../assets/member/cart/battery.svg'
 import memory from '../../../assets/member/cart/memory.svg'
 import tripod from '../../../assets/member/cart/tripod.svg'
 
+import { creativeMediaTripodId } from '../../../features/equipment/catalog'
+
 export const cartIllustrations: Record<string, string> = {
   'EQ-CAM-108': camera,
   'EQ-CAM-110': camera,
@@ -13,4 +15,5 @@ export const cartIllustrations: Record<string, string> = {
   'EQ-TRI-102': tripod,
   'EQ-TRI-210': tripod,
   'EQ-TRI-310': tripod,
+  [creativeMediaTripodId]: tripod,
 }

@@ -9,6 +9,7 @@ export default function BookingTimeDropdown({
   value,
   isUnavailable,
   invalid,
+  opensUp = false,
   onSelect,
 }: {
   label: string
@@ -16,6 +17,7 @@ export default function BookingTimeDropdown({
   value: string
   isUnavailable: (time: string) => boolean
   invalid: boolean
+  opensUp?: boolean
   onSelect: (time: string) => void
 }) {
   const [open, setOpen] = useState(false)
@@ -70,7 +72,10 @@ export default function BookingTimeDropdown({
           id={menuId}
           role="group"
           aria-label={`เลือก${label}`}
-          className="absolute inset-x-0 top-full z-20 mt-2 max-h-60 overflow-y-auto overscroll-y-contain rounded-[20px] border border-[#e3e7f1] bg-white p-1.5 shadow-[0_12px_30px_#1e28642e]"
+          className={cn(
+            'absolute inset-x-0 z-20 max-h-60 overflow-y-auto overscroll-y-contain rounded-[20px] border border-[#e3e7f1] bg-white p-1.5 shadow-[0_12px_30px_#1e28642e]',
+            opensUp ? 'bottom-full mb-2' : 'top-full mt-2',
+          )}
         >
           {bookingTimeSlots.map((time) => (
             <button
