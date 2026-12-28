@@ -5,7 +5,8 @@ import GroupAdminBottomNav from '../features/group-admin/components/GroupAdminBo
 export default function GroupAdminLayout() {
   const { pathname } = useLocation()
   const flow = pathname.startsWith('/group-admin/club-request')
-  const hideBottomNav = flow && ['/submit', '/policy', '/review'].some((path) => pathname.endsWith(path))
+  const hideBottomNav =
+    flow && ['/submit', '/policy', '/review'].some((path) => pathname.endsWith(path))
 
   return (
     <div className="min-h-screen overflow-x-hidden bg-gradient-to-b from-[#F4F6FF] via-[#E8ECFF] to-[#D6DCFF] text-slate-900">
@@ -27,11 +28,14 @@ export default function GroupAdminLayout() {
             </div>
           </header>
         )}
-        <main className={hideBottomNav
-          ? 'relative mx-auto w-full px-4 pt-[calc(env(safe-area-inset-top)+1rem)] pb-4'
-          : flow
-            ? 'relative mx-auto w-full px-4 pt-[calc(env(safe-area-inset-top)+1rem)] pb-24'
-            : 'relative mx-auto w-full px-4 pt-5 pb-24'}
+        <main
+          className={
+            hideBottomNav
+              ? 'relative mx-auto w-full px-4 pt-[calc(env(safe-area-inset-top)+1rem)] pb-4'
+              : flow
+                ? 'relative mx-auto w-full px-4 pt-[calc(env(safe-area-inset-top)+1rem)] pb-24'
+                : 'relative mx-auto w-full px-4 pt-5 pb-24'
+          }
         >
           <Outlet />
         </main>

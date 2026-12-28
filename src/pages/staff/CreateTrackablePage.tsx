@@ -1,5 +1,3 @@
 export default function CreateTrackablePage() {
-  return (
-    <div>CreateTrackablePage</div>
-  )
+  return <div>CreateTrackablePage</div>
 }

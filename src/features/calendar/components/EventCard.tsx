@@ -8,9 +8,15 @@ const MIN_TARGET = 44
 const kindClass: Record<CalendarEventKind, { box: string; title: string }> = {
   pickup: { box: 'border-brand-primary bg-brand-primary/16', title: 'text-brand-primary' },
   return: { box: 'border-status-success bg-status-success/16', title: 'text-status-success' },
-  overdue: { box: 'border-status-danger-text bg-status-danger-text/16', title: 'text-status-danger-text' },
+  overdue: {
+    box: 'border-status-danger-text bg-status-danger-text/16',
+    title: 'text-status-danger-text',
+  },
   // The yellow (#f4cc1a) is the border and tint only: as text it is about 1.6:1, so the title uses tone-warning.
-  'no-show': { box: 'border-status-warning-label bg-status-warning-label/16', title: 'text-tone-warning' },
+  'no-show': {
+    box: 'border-status-warning-label bg-status-warning-label/16',
+    title: 'text-tone-warning',
+  },
   busy: { box: 'border-timeline-pending bg-timeline-pending/16', title: 'text-text-muted' },
 }
 
@@ -28,9 +34,13 @@ export default function EventCard({ positioned }: { positioned: PositionedEvent 
         style.box,
       )}
     >
-      <p className={cn('truncate text-micro leading-[normal] font-bold', style.title)}>{event.title}</p>
+      <p className={cn('truncate text-micro leading-[normal] font-bold', style.title)}>
+        {event.title}
+      </p>
       {event.detail && !short && (
-        <p className="truncate text-micro-xs leading-[normal] font-normal text-text-card-title">{event.detail}</p>
+        <p className="truncate text-micro-xs leading-[normal] font-normal text-text-card-title">
+          {event.detail}
+        </p>
       )}
     </div>
   )
@@ -58,7 +68,11 @@ export default function EventCard({ positioned }: { positioned: PositionedEvent 
       data-kind={event.kind}
     >
       {hitPad > 0 && (
-        <span aria-hidden="true" className="absolute inset-x-0" style={{ top: -hitPad, bottom: -hitPad }} />
+        <span
+          aria-hidden="true"
+          className="absolute inset-x-0"
+          style={{ top: -hitPad, bottom: -hitPad }}
+        />
       )}
       {body}
     </Link>

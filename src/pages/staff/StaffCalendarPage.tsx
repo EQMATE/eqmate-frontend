@@ -11,8 +11,14 @@ import { buildCalendarEvents } from '../../services/calendarEvents'
 export default function StaffCalendarPage() {
   const handovers = useHandovers()
   const equipment = useEquipmentList()
-  const events = useMemo(() => (handovers.data ? buildCalendarEvents(handovers.data) : []), [handovers.data])
-  const items = useMemo(() => (equipment.data ?? []).map(({ id, name }) => ({ id, name })), [equipment.data])
+  const events = useMemo(
+    () => (handovers.data ? buildCalendarEvents(handovers.data) : []),
+    [handovers.data],
+  )
+  const items = useMemo(
+    () => (equipment.data ?? []).map(({ id, name }) => ({ id, name })),
+    [equipment.data],
+  )
 
   return (
     <CalendarView

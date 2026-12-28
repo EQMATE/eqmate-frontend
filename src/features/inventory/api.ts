@@ -1,6 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { mockDelay } from '../../services/mockDelay'
-import { decorateItem, readEquipment, readEquipmentList, sweepNoShows } from '../../services/staffWorkflow'
+import {
+  decorateItem,
+  readEquipment,
+  readEquipmentList,
+  sweepNoShows,
+} from '../../services/staffWorkflow'
 import {
   addUnits,
   createEquipment,
@@ -66,7 +71,8 @@ export function useEquipmentDetail(id: string, trackingType: TrackingType) {
   return useQuery({
     queryKey: inventoryKeys.detail(id),
     queryFn: () => read(() => readEquipment(id)),
-    select: (item): EquipmentDetail | null => (item && item.trackingType === trackingType ? item : null),
+    select: (item): EquipmentDetail | null =>
+      item && item.trackingType === trackingType ? item : null,
   })
 }
 

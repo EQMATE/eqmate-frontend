@@ -7,12 +7,19 @@ import { cn } from '../../../utils/cn'
 import { useHandover } from '../handoverApi'
 import type { Handover } from '../handoverTypes'
 import { dueText } from '../returnDisplay'
-import { CONDITION_LABEL, POOL_CONDITIONS, RETURNS_LIST, type LineProgress, type Tally } from '../returns'
+import {
+  CONDITION_LABEL,
+  POOL_CONDITIONS,
+  RETURNS_LIST,
+  type LineProgress,
+  type Tally,
+} from '../returns'
 import BorrowerSummaryCard from './BorrowerSummaryCard'
 
 export const sectionTitle = 'text-caption font-bold text-text-label'
 /** Item card of the return screens (`1:1639`, `1:1765`): white 75 %, neumorphic shadow, radius 15. */
-export const itemCard = 'flex w-full flex-col gap-2.5 rounded-lg bg-surface-card-strong px-[17px] py-3.5 shadow-neu-card'
+export const itemCard =
+  'flex w-full flex-col gap-2.5 rounded-lg bg-surface-card-strong px-[17px] py-3.5 shadow-neu-card'
 
 /** ข้อมูลผู้ยืม card of the return screens (`1:1617`): borrower, กำหนดคืน, วัตถุประสงค์. */
 export function ReturnBorrowerCard({ handover }: { handover: Handover }) {
@@ -51,7 +58,10 @@ export function ReturnScreen({ id, subtitle, children }: ReturnScreenProps) {
           children(handover)
         ) : (
           // PROPOSAL (new UI text): unknown return id.
-          <EmptyState message="ไม่พบรายการคืนนี้" action={{ label: 'กลับรายการคืน', onClick: () => navigate(RETURNS_LIST) }} />
+          <EmptyState
+            message="ไม่พบรายการคืนนี้"
+            action={{ label: 'กลับรายการคืน', onClick: () => navigate(RETURNS_LIST) }}
+          />
         )}
       </main>
     </>
@@ -84,7 +94,10 @@ export function TallyLines({ tally, label }: { tally: Tally; label: string }) {
   return (
     <ul aria-label={label} className="flex flex-col gap-1 pl-2">
       {conditions.map((condition) => (
-        <li key={condition} className="flex items-center gap-[3px] text-meta font-semibold text-brand-indigo">
+        <li
+          key={condition}
+          className="flex items-center gap-[3px] text-meta font-semibold text-brand-indigo"
+        >
           <span aria-hidden="true" className="size-[5px] rounded-full bg-brand-indigo" />
           <span className="ml-0.5 min-w-[34px]">{CONDITION_LABEL[condition]}</span>
           <span>x{tally[condition]}</span>

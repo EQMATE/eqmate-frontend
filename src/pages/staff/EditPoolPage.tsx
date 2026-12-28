@@ -7,5 +7,12 @@ export default function EditPoolPage() {
   const { poolId = '' } = useParams()
   const { data: staff } = useCurrentStaff()
   // The history shows the first name only ("มะละกอ", `1:6091`).
-  return <EditEquipmentView key={poolId} id={poolId} trackingType="pool" actor={staff?.name.split(' ')[0]} />
+  return (
+    <EditEquipmentView
+      key={poolId}
+      id={poolId}
+      trackingType="pool"
+      actor={staff?.name.split(' ')[0]}
+    />
+  )
 }

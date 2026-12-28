@@ -1,6 +1,13 @@
 // Rules of the "สภาพอุปกรณ์" card (`1:5744`, `1:6235`): which buckets a condition may take from,
 // the resulting counts and the movement-log wording. Pure functions.
-import type { Condition, ConditionChange, ConditionSource, EquipmentDetail, EquipmentInfo, Movement } from './types'
+import type {
+  Condition,
+  ConditionChange,
+  ConditionSource,
+  EquipmentDetail,
+  EquipmentInfo,
+  Movement,
+} from './types'
 
 export const CONDITION_LABELS: Record<Condition, string> = {
   good: 'ดี',
@@ -29,7 +36,10 @@ export const CONDITION_ERRORS = {
   unit: 'เปลี่ยนสภาพชิ้นนี้ไม่ได้',
 }
 
-type Counts = Pick<EquipmentDetail, 'totalUnits' | 'availableUnits' | 'damagedUnits' | 'repairUnits'>
+type Counts = Pick<
+  EquipmentDetail,
+  'totalUnits' | 'availableUnits' | 'damagedUnits' | 'repairUnits'
+>
 
 const bucket = {
   available: 'availableUnits',
@@ -46,7 +56,11 @@ function isSource(status: string): status is ConditionSource {
 }
 
 /** Sources that currently have stock for `condition`; for trackables only the unit's own status. */
-export function sourcesFor(item: EquipmentDetail, condition: Condition, unitId?: string): ConditionSource[] {
+export function sourcesFor(
+  item: EquipmentDetail,
+  condition: Condition,
+  unitId?: string,
+): ConditionSource[] {
   if (item.trackingType === 'trackable') {
     const status = item.units?.find((unit) => unit.id === unitId)?.status
     return status && isSource(status) && SOURCES[condition].includes(status) ? [status] : []

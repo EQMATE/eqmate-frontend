@@ -60,13 +60,18 @@ function NoShowContent({ handover }: { handover: Handover }) {
   }
 
   const windowEnd = formatNumericDateTime(pickupWindowEnd(handover.borrowDate))
-  const equipment = handover.items.map((item) => `${item.name} ×${item.approvedQuantity}`).join(', ')
+  const equipment = handover.items
+    .map((item) => `${item.name} ×${item.approvedQuantity}`)
+    .join(', ')
   // "ติดต่อ" has no designed target: opens the mail app. MOCK address (no contact data yet).
   const contact = `mailto:${borrower.studentId}@example.com?subject=${encodeURIComponent(`#${handover.code} ไม่มารับอุปกรณ์`)}`
 
   return (
     <>
-      <section aria-label="เกินกำหนดรับ" className="flex w-full flex-col gap-1.5 rounded-lg bg-overdue-surface p-4 shadow-neu-card">
+      <section
+        aria-label="เกินกำหนดรับ"
+        className="flex w-full flex-col gap-1.5 rounded-lg bg-overdue-surface p-4 shadow-neu-card"
+      >
         <h2 className="flex items-center gap-2 text-headline text-status-danger-text">
           <Icon name="clock" className="size-[22px]" />
           {/* PROPOSAL: `1:3679` says "เกิน 24 ชั่วโมงแล้ว", but the 24 h have not passed here. */}
@@ -94,7 +99,13 @@ function NoShowContent({ handover }: { handover: Handover }) {
             { title: 'อนุมัติแล้ว', detail: handover.approvedLabel, tone: 'done' },
             // Only a recorded reminder is shown.
             ...(handover.remindedAtLabel
-              ? [{ title: 'แจ้งเตือนผู้ยืมให้มารับ', detail: handover.remindedAtLabel, tone: 'done' as const }]
+              ? [
+                  {
+                    title: 'แจ้งเตือนผู้ยืมให้มารับ',
+                    detail: handover.remindedAtLabel,
+                    tone: 'done' as const,
+                  },
+                ]
               : []),
             { title: 'ครบกำหนดรับ', detail: windowEnd, tone: 'done' },
             // Still ahead. `1:3679` adds "· แจ้ง Staff อัตโนมัติ": left out, no push exists.
@@ -109,7 +120,9 @@ function NoShowContent({ handover }: { handover: Handover }) {
 
       <p className="flex w-full items-center gap-1.5 rounded-[8px] bg-status-warning-tint px-2.5 py-2 text-meta font-medium text-status-warning-deep">
         <Icon name="alertThin" className="size-3.5" />
-        <span className="min-w-0 flex-1">เมื่อยกเลิก ระบบจะคืนยอดจองเข้าคลัง และบันทึก “ไม่มารับ” ในประวัติผู้ยืม</span>
+        <span className="min-w-0 flex-1">
+          เมื่อยกเลิก ระบบจะคืนยอดจองเข้าคลัง และบันทึก “ไม่มารับ” ในประวัติผู้ยืม
+        </span>
       </p>
 
       {/* ติดต่อ has its own row so ยกเลิก and ส่งมอบ → sit side by side without overflowing at 360 px. */}
@@ -132,7 +145,11 @@ function NoShowContent({ handover }: { handover: Handover }) {
           >
             ยกเลิกคำขอ
           </Button>
-          <Button variant="success" className="flex-1" to={`${HANDOVER_LIST}/${handover.id}/confirm`}>
+          <Button
+            variant="success"
+            className="flex-1"
+            to={`${HANDOVER_LIST}/${handover.id}/confirm`}
+          >
             ส่งมอบ →
           </Button>
         </div>
@@ -146,7 +163,9 @@ function NoShowContent({ handover }: { handover: Handover }) {
           cancel.reset()
         }}
         onConfirm={() =>
-          cancel.mutate(undefined, { onSuccess: () => navigate(handoverListPath('no-show'), { replace: true }) })
+          cancel.mutate(undefined, {
+            onSuccess: () => navigate(handoverListPath('no-show'), { replace: true }),
+          })
         }
         submitting={cancel.isPending}
         error={cancel.isError ? cancel.error.message : null}

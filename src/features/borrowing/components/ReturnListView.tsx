@@ -13,17 +13,37 @@ import { formatNumericDate } from '../../../utils/date'
 import { useRequestList } from '../api'
 import { applyRequestFilters, DEFAULT_REQUEST_FILTERS } from '../requestFilters'
 import { daysPastDue, dueLabel, type RequestListItem } from '../requestList'
-import { parseReturnStatus, RETURN_CHIPS, returnDetailPath, returnDonePath, RETURNS_LIST } from '../returns'
+import {
+  parseReturnStatus,
+  RETURN_CHIPS,
+  returnDetailPath,
+  returnDonePath,
+  RETURNS_LIST,
+} from '../returns'
 
-const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary'
+const focusRing =
+  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary'
 /** Status pill (`1:2019`, `1:2041`): 18 px, 11/600, 1 px border. */
-const pill = 'inline-flex h-[18px] shrink-0 items-center rounded-pill border px-3 text-meta whitespace-nowrap'
+const pill =
+  'inline-flex h-[18px] shrink-0 items-center rounded-pill border px-3 text-meta whitespace-nowrap'
 
 type ReturnTab = 'open' | 'history'
 
-const TABS: Array<{ value: ReturnTab; label: string; to: string; subtitle: string; empty: string }> = [
+const TABS: Array<{
+  value: ReturnTab
+  label: string
+  to: string
+  subtitle: string
+  empty: string
+}> = [
   // PROPOSAL (new UI text): the empty message of ค้างคืน.
-  { value: 'open', label: 'ค้างคืน', to: RETURNS_LIST, subtitle: 'รายการอุปกรณ์ที่รอส่งคืน', empty: 'ไม่มีรายการรอคืน' },
+  {
+    value: 'open',
+    label: 'ค้างคืน',
+    to: RETURNS_LIST,
+    subtitle: 'รายการอุปกรณ์ที่รอส่งคืน',
+    empty: 'ไม่มีรายการรอคืน',
+  },
   {
     value: 'history',
     label: 'ประวัติคืน',
@@ -60,11 +80,17 @@ export default function ReturnListView() {
       },
       { replace: true },
     )
-  const [search, setSearch] = useDebouncedSync(params.get('q') ?? '', (value) => setParam('q', value))
+  const [search, setSearch] = useDebouncedSync(params.get('q') ?? '', (value) =>
+    setParam('q', value),
+  )
   const status = tab.value === 'open' ? parseReturnStatus(params.get('status')) : null
   const query = useRequestList()
   // ค้างคืน is the whole tab (R3-O2); only เลยกำหนด narrows it, with the request list's 'overdue' rule.
-  const filters = { ...DEFAULT_REQUEST_FILTERS, q: search, status: status === 'overdue' ? 'overdue' : null }
+  const filters = {
+    ...DEFAULT_REQUEST_FILTERS,
+    q: search,
+    status: status === 'overdue' ? 'overdue' : null,
+  }
   const visible = !query.data
     ? []
     : tab.value === 'open'
@@ -103,7 +129,10 @@ export default function ReturnListView() {
           <ErrorState onRetry={() => query.refetch()} />
         ) : visible.length === 0 ? (
           search.trim() ? (
-            <EmptyState message="ไม่พบรายการที่ค้นหา" action={{ label: 'ล้างการค้นหา', onClick: () => setSearch('') }} />
+            <EmptyState
+              message="ไม่พบรายการที่ค้นหา"
+              action={{ label: 'ล้างการค้นหา', onClick: () => setSearch('') }}
+            />
           ) : status === 'overdue' ? (
             // PROPOSAL (new UI text): the empty message of the เลยกำหนด chip.
             <EmptyState message="ไม่มีรายการเลยกำหนด" />
@@ -111,7 +140,10 @@ export default function ReturnListView() {
             <EmptyState message={tab.empty} />
           )
         ) : (
-          <ul aria-label={tab.value === 'open' ? 'รายการรอคืน' : 'ประวัติคืน'} className="flex w-full flex-col gap-4">
+          <ul
+            aria-label={tab.value === 'open' ? 'รายการรอคืน' : 'ประวัติคืน'}
+            className="flex w-full flex-col gap-4"
+          >
             {visible.map((item) => (
               <li key={item.id}>
                 {tab.value === 'open' ? <ReturnCard item={item} /> : <ReturnedCard item={item} />}
@@ -125,9 +157,14 @@ export default function ReturnListView() {
 }
 
 /** Same words as the done screen and the request ประวัติ badge. */
-function returnedBadge(status: RequestListItem['historyStatus']): { label: string; tone: BadgeTone } {
+function returnedBadge(status: RequestListItem['historyStatus']): {
+  label: string
+  tone: BadgeTone
+} {
   if (status === 'completed') return { label: 'เสร็จสิ้น', tone: 'brand' }
-  return status === 'returned-late' ? { label: 'เกินกำหนด', tone: 'warning' } : { label: 'คืนแล้ว', tone: 'success' }
+  return status === 'returned-late'
+    ? { label: 'เกินกำหนด', tone: 'warning' }
+    : { label: 'คืนแล้ว', tone: 'success' }
 }
 
 /** PROPOSAL (no Figma frame): closed loan in the loan card's layout; opens the done screen. */
@@ -160,7 +197,9 @@ function ReturnedCard({ item }: { item: RequestListItem }) {
           <span className="shrink-0 font-bold text-brand-primary">×{first.quantity}</span>
         </span>
       )}
-      {rest.length > 0 && <span className="mt-1 text-meta text-text-card-more">+{rest.length} รายการเพิ่มเติม</span>}
+      {rest.length > 0 && (
+        <span className="mt-1 text-meta text-text-card-more">+{rest.length} รายการเพิ่มเติม</span>
+      )}
       <span className="mt-2 flex items-end justify-between gap-2">
         <span className="min-w-0 text-micro text-text-date-soft">
           #{item.code}
@@ -190,7 +229,9 @@ function ReturnCard({ item }: { item: RequestListItem }) {
       aria-label={`ตรวจสอบ ${item.code} ของ${item.borrower.name}`}
       className={cn(
         'flex w-full flex-col rounded-lg border-2 px-4 pt-[9px] pb-[11px] shadow-neu-card',
-        overdue ? 'border-overdue-card-border bg-overdue-card' : 'border-border-loan-card bg-surface-card-strong',
+        overdue
+          ? 'border-overdue-card-border bg-overdue-card'
+          : 'border-border-loan-card bg-surface-card-strong',
         focusRing,
       )}
     >
@@ -220,7 +261,9 @@ function ReturnCard({ item }: { item: RequestListItem }) {
           <span className="shrink-0 font-bold text-brand-primary">×{first.quantity}</span>
         </span>
       )}
-      {rest.length > 0 && <span className="mt-1 text-meta text-text-card-more">+{rest.length} รายการเพิ่มเติม</span>}
+      {rest.length > 0 && (
+        <span className="mt-1 text-meta text-text-card-more">+{rest.length} รายการเพิ่มเติม</span>
+      )}
       {item.borrowedTotal !== undefined && (
         // PROPOSAL (new UI text): the remainder after a partial return.
         <span className="mt-1 text-micro font-semibold text-brand-primary">
@@ -229,7 +272,12 @@ function ReturnCard({ item }: { item: RequestListItem }) {
       )}
       <span className="mt-2 flex items-end justify-between gap-2">
         {/* PROPOSAL: the due date line (not in `1:1973`), the request-list wording. */}
-        <span className={cn('min-w-0 text-micro', overdue ? 'text-chip-danger-fg' : 'text-text-date-soft')}>
+        <span
+          className={cn(
+            'min-w-0 text-micro',
+            overdue ? 'text-chip-danger-fg' : 'text-text-date-soft',
+          )}
+        >
           ครบกำหนด {formatNumericDate(item.returnDate)} · {due.text}
         </span>
         <span

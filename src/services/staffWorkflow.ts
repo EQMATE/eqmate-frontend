@@ -40,17 +40,45 @@ import { commit, listEquipment, type NewMovement } from '../features/inventory/s
 import type { AssetUnit, EquipmentDetail } from '../features/inventory/types'
 import { formatNumericDate, formatNumericDateTime } from '../utils/date'
 import { MOCK_NOW, MOCK_NOW_TIME, MOCK_TODAY } from './mockToday'
-import { APPROVAL_WINDOW_ENDED, pickupPhase, pickupWindowEnded, releaseDeadline } from './pickupRule'
+import {
+  APPROVAL_WINDOW_ENDED,
+  pickupPhase,
+  pickupWindowEnded,
+  releaseDeadline,
+} from './pickupRule'
 import { mockStaffNotifier, type StaffNotifier } from './staffNotifier'
-import { inventoryIdOf, lotStock, numericLotDate, shortThaiDate, withLiveStock, withPickupLots } from './staffWorkflowStock'
+import {
+  inventoryIdOf,
+  lotStock,
+  numericLotDate,
+  shortThaiDate,
+  withLiveStock,
+  withPickupLots,
+} from './staffWorkflowStock'
 
 export {
-  checkHolds, decorateItem, inventoryIdOf, lotOnHand, lotStock, numericLotDate, readEquipment,
-  readEquipmentList, withLiveStock, withNextAvailable, withPickupLots, type LotStock,
+  checkHolds,
+  decorateItem,
+  inventoryIdOf,
+  lotOnHand,
+  lotStock,
+  numericLotDate,
+  readEquipment,
+  readEquipmentList,
+  withLiveStock,
+  withNextAvailable,
+  withPickupLots,
+  type LotStock,
 } from './staffWorkflowStock'
 
 // Pure return-state helpers live with the borrowing feature (the request list reads them too).
-export { isLateReturn, outstandingOf, recordedFromLot, recordedUnitIds, type Outstanding } from '../features/borrowing/returns'
+export {
+  isLateReturn,
+  outstandingOf,
+  recordedFromLot,
+  recordedUnitIds,
+  type Outstanding,
+} from '../features/borrowing/returns'
 
 /** Query-key root of the inventory feature (= `inventoryKeys.all`), so borrowing hooks can drop its caches. */
 export const INVENTORY_QUERY_ROOT = ['inventory'] as const
@@ -104,12 +132,17 @@ const fail = (message: string): never => {
   throw new Error(message)
 }
 
-const isCount = (value: unknown): value is number => Number.isInteger(value) && (value as number) >= 0
+const isCount = (value: unknown): value is number =>
+  Number.isInteger(value) && (value as number) >= 0
 
 const sum = (values: number[]) => values.reduce((total, value) => total + value, 0)
 
 function copyItem(item: EquipmentDetail): EquipmentDetail {
-  return { ...item, units: item.units?.map((unit) => ({ ...unit })), lots: item.lots?.map((lot) => ({ ...lot })) }
+  return {
+    ...item,
+    units: item.units?.map((unit) => ({ ...unit })),
+    lots: item.lots?.map((lot) => ({ ...lot })),
+  }
 }
 
 /** Working copies of the items a plan changes, so a plan never touches the store until it is valid. */
@@ -159,7 +192,10 @@ const join = (...parts: Array<string | false | undefined>) => parts.filter(Boole
 /** "ว่าง 14 มี.ค." on a reserved / borrowed unit (as the seeded units). */
 const freeAgainNote = (returnDate: string) => `ว่าง ${shortThaiDate(returnDate)}`
 
-const figures = (item: EquipmentDetail): StockFigures => ({ available: item.availableUnits, reserved: item.reservedUnits })
+const figures = (item: EquipmentDetail): StockFigures => ({
+  available: item.availableUnits,
+  reserved: item.reservedUnits,
+})
 
 /** The counts approval leaves unchanged, stored on the snapshot line (ชำรุด includes ส่งซ่อม, as on the review page). */
 const fixedCounts = (item: EquipmentDetail) => ({
@@ -174,18 +210,31 @@ const fixedCounts = (item: EquipmentDetail) => ({
 export type ApprovalPlan = { request: BorrowRequest; handover: Handover; writes: ItemWrite[] }
 
 function nextTxNumber(handovers: Handover[]): number {
-  return Math.max(0, ...handovers.map((handover) => Number(/^TX(\d+)$/.exec(handover.code)?.[1] ?? 0))) + 1
+  return (
+    Math.max(0, ...handovers.map((handover) => Number(/^TX(\d+)$/.exec(handover.code)?.[1] ?? 0))) +
+    1
+  )
 }
 
 /** Oldest lot first, each up to its free stock. Throws when the lots cannot cover the quantity (held). */
-function allocateLots(item: EquipmentDetail, quantity: number, handovers: Handover[], name: string): HandoverLot[] {
+function allocateLots(
+  item: EquipmentDetail,
+  quantity: number,
+  handovers: Handover[],
+  name: string,
+): HandoverLot[] {
   let left = quantity
   const lots: HandoverLot[] = []
   for (const lot of item.lots ?? []) {
     if (left === 0) break
     const taken = Math.min(left, lotStock(item, lot, handovers).free)
     if (taken === 0) continue
-    lots.push({ id: lot.id, name: lot.name, receivedLabel: numericLotDate(lot.receivedLabel), quantity: taken })
+    lots.push({
+      id: lot.id,
+      name: lot.name,
+      receivedLabel: numericLotDate(lot.receivedLabel),
+      quantity: taken,
+    })
     left -= taken
   }
   return left > 0 ? fail(WORKFLOW_ERRORS.noLots(name)) : lots
@@ -202,14 +251,20 @@ export function planApproval(
   context: { items: EquipmentDetail[]; handovers: Handover[]; at: string },
 ): ApprovalPlan {
   if (request.status !== 'pending') fail(WORKFLOW_ERRORS.requestProcessed)
-  if (context.handovers.some((handover) => handover.id === request.id || handover.requestCode === request.code)) {
+  if (
+    context.handovers.some(
+      (handover) => handover.id === request.id || handover.requestCode === request.code,
+    )
+  ) {
     fail(WORKFLOW_ERRORS.requestProcessed)
   }
   // E2b-Q7: nothing is reserved for a pickup that can no longer happen (rejecting stays possible).
   if (pickupWindowEnded(request.borrowDate, context.at)) fail(WORKFLOW_ERRORS.windowEnded)
   const lineIds = new Set(request.items.map((line) => line.id))
   if (Object.keys(quantities).some((id) => !lineIds.has(id))) fail(WORKFLOW_ERRORS.quantity)
-  const approved = Object.fromEntries(request.items.map((line) => [line.id, quantities[line.id] ?? 0]))
+  const approved = Object.fromEntries(
+    request.items.map((line) => [line.id, quantities[line.id] ?? 0]),
+  )
   for (const line of request.items) {
     const quantity = approved[line.id]
     if (!isCount(quantity) || quantity > line.requestedQuantity) fail(WORKFLOW_ERRORS.quantity)
@@ -225,19 +280,35 @@ export function planApproval(
 
   for (const line of request.items) {
     const quantity = approved[line.id]
-    const base = { id: line.id, code: line.code, name: line.name, trackingType: line.trackingType, requested: line.requestedQuantity, approved: quantity }
+    const base = {
+      id: line.id,
+      code: line.code,
+      name: line.name,
+      trackingType: line.trackingType,
+      requested: line.requestedQuantity,
+      approved: quantity,
+    }
     if (quantity === 0) {
-      const item = inventoryIdOf(line.code) ? context.items.find((entry) => entry.id === inventoryIdOf(line.code)) : undefined
-      const now = item ? figures(item) : { available: line.availableQuantity, reserved: line.reservedQuantity }
+      const item = inventoryIdOf(line.code)
+        ? context.items.find((entry) => entry.id === inventoryIdOf(line.code))
+        : undefined
+      const now = item
+        ? figures(item)
+        : { available: line.availableQuantity, reserved: line.reservedQuantity }
       const counts = item
         ? fixedCounts(item)
-        : { total: line.availableQuantity + line.reservedQuantity + line.damagedQuantity, borrowed: 0, damaged: line.damagedQuantity }
+        : {
+            total: line.availableQuantity + line.reservedQuantity + line.damagedQuantity,
+            borrowed: 0,
+            damaged: line.damagedQuantity,
+          }
       snapshot.push({ ...base, before: now, after: now, ...counts })
       continue
     }
     const item = work.item(line.code)
     if (item.trackingType !== line.trackingType) fail(WORKFLOW_ERRORS.itemMissing(line.code))
-    if (quantity > item.availableUnits) fail(WORKFLOW_ERRORS.short(line.name, item.availableUnits, quantity))
+    if (quantity > item.availableUnits)
+      fail(WORKFLOW_ERRORS.short(line.name, item.availableUnits, quantity))
 
     const next: EquipmentDetail = {
       ...item,
@@ -247,10 +318,15 @@ export function planApproval(
     }
     let parts: string
     if (item.trackingType === 'trackable') {
-      const ids = (item.units ?? []).filter((unit) => unit.status === 'available').slice(0, quantity).map((unit) => unit.id)
+      const ids = (item.units ?? [])
+        .filter((unit) => unit.status === 'available')
+        .slice(0, quantity)
+        .map((unit) => unit.id)
       if (ids.length < quantity) fail(WORKFLOW_ERRORS.short(line.name, ids.length, quantity))
       next.units = item.units!.map((unit) =>
-        ids.includes(unit.id) ? { ...unit, status: 'reserved', note: freeAgainNote(request.returnDate) } : unit,
+        ids.includes(unit.id)
+          ? { ...unit, status: 'reserved', note: freeAgainNote(request.returnDate) }
+          : unit,
       )
       parts = ids.join(' · ')
       handoverItems.push({
@@ -263,7 +339,13 @@ export function planApproval(
     } else {
       const lots = allocateLots(item, quantity, context.handovers, line.name)
       parts = lotsText(lots)
-      handoverItems.push({ code: line.code, name: line.name, approvedQuantity: quantity, trackingType: 'pool', lots })
+      handoverItems.push({
+        code: line.code,
+        name: line.name,
+        approvedQuantity: quantity,
+        trackingType: 'pool',
+        lots,
+      })
     }
     work.set(next, {
       type: 'reserve',
@@ -319,7 +401,12 @@ export function planApproval(
       status: 'approved',
       decidedAt: context.at,
       approvedQuantities: approved,
-      approval: { handoverId: handover.id, approvedAt: context.at, approvedByName: ACTOR_FULL_NAME, lines: snapshot },
+      approval: {
+        handoverId: handover.id,
+        approvedAt: context.at,
+        approvedByName: ACTOR_FULL_NAME,
+        lines: snapshot,
+      },
     },
     handover,
     writes: work.writes(),
@@ -362,19 +449,31 @@ export function planHandover(
     if (line.trackingType === 'trackable') {
       const ids = line.units.map((unit) => unit.id)
       for (const id of ids) {
-        if (item.units?.find((unit) => unit.id === id)?.status !== 'reserved') fail(WORKFLOW_ERRORS.unitNotReserved(id))
+        if (item.units?.find((unit) => unit.id === id)?.status !== 'reserved')
+          fail(WORKFLOW_ERRORS.unitNotReserved(id))
       }
-      next.units = item.units!.map((unit) => (ids.includes(unit.id) ? { ...unit, status: 'borrowed' } : unit))
+      next.units = item.units!.map((unit) =>
+        ids.includes(unit.id) ? { ...unit, status: 'borrowed' } : unit,
+      )
       parts = ids.join(' · ')
       result = line
     } else {
-      const chosen = Object.entries(payload.lotQuantities[line.code] ?? {}).filter(([, value]) => value !== 0)
+      const chosen = Object.entries(payload.lotQuantities[line.code] ?? {}).filter(
+        ([, value]) => value !== 0,
+      )
       const lots = chosen.map(([lotId, value]): HandoverLot => {
-        const lot = item.lots?.find((entry) => entry.id === lotId) ?? fail(WORKFLOW_ERRORS.lotMissing(line.name))
+        const lot =
+          item.lots?.find((entry) => entry.id === lotId) ??
+          fail(WORKFLOW_ERRORS.lotMissing(line.name))
         if (!isCount(value)) fail(WORKFLOW_ERRORS.quantity)
         const free = lotStock(item, lot, context.handovers, handover.id).free
         if (value > free) fail(WORKFLOW_ERRORS.lotShort(lot.name, free))
-        return { id: lot.id, name: lot.name, receivedLabel: numericLotDate(lot.receivedLabel), quantity: value }
+        return {
+          id: lot.id,
+          name: lot.name,
+          receivedLabel: numericLotDate(lot.receivedLabel),
+          quantity: value,
+        }
       })
       parts = lotsText(lots)
       result = { ...line, lots }
@@ -422,7 +521,13 @@ export type CancelPlan = { handover: Handover; request?: BorrowRequest; writes: 
  */
 function planRelease(
   handover: Handover,
-  context: { items: EquipmentDetail[]; requests: BorrowRequest[]; at: string; actor: string; auto?: boolean },
+  context: {
+    items: EquipmentDetail[]
+    requests: BorrowRequest[]
+    at: string
+    actor: string
+    auto?: boolean
+  },
 ): CancelPlan {
   const work = new Workspace(context.items)
   const title = `ยกเลิกการจอง #${handover.code} · ไม่มารับ`
@@ -432,9 +537,14 @@ function planRelease(
     const item = work.item(line.code)
     const ids =
       line.trackingType === 'trackable'
-        ? line.units.map((unit) => unit.id).filter((id) => item.units?.find((unit) => unit.id === id)?.status === 'reserved')
+        ? line.units
+            .map((unit) => unit.id)
+            .filter((id) => item.units?.find((unit) => unit.id === id)?.status === 'reserved')
         : []
-    const quantity = Math.min(line.trackingType === 'trackable' ? ids.length : line.approvedQuantity, item.reservedUnits)
+    const quantity = Math.min(
+      line.trackingType === 'trackable' ? ids.length : line.approvedQuantity,
+      item.reservedUnits,
+    )
     if (quantity === 0) continue
     const next: EquipmentDetail = {
       ...item,
@@ -444,7 +554,9 @@ function planRelease(
     }
     let parts: string
     if (line.trackingType === 'trackable') {
-      next.units = item.units!.map((unit) => (ids.includes(unit.id) ? { ...unit, status: 'available', note: undefined } : unit))
+      next.units = item.units!.map((unit) =>
+        ids.includes(unit.id) ? { ...unit, status: 'available', note: undefined } : unit,
+      )
       parts = ids.join(' · ')
     } else {
       parts = lotsText(line.lots.filter((lot) => lot.quantity > 0))
@@ -463,7 +575,11 @@ function planRelease(
     })
   }
   const request = context.requests.find((entry) => entry.code === handover.requestCode)
-  const released = { status: 'cancelled', cancelReason: 'no-show', ...(context.auto ? { autoReleased: true } : {}) } as const
+  const released = {
+    status: 'cancelled',
+    cancelReason: 'no-show',
+    ...(context.auto ? { autoReleased: true } : {}),
+  } as const
   return {
     handover: { ...handover, ...released, cancelledAt: context.at.slice(0, 10) },
     request: request && { ...request, ...released, decidedAt: context.at },
@@ -478,7 +594,8 @@ export function planNoShowCancel(
 ): CancelPlan {
   if (handover.status !== 'waiting') fail(WORKFLOW_ERRORS.processed)
   const phase = pickupPhase(handover.borrowDate, context.at)
-  if (phase !== 'grace') fail(phase === 'expired' ? WORKFLOW_ERRORS.expired : WORKFLOW_ERRORS.processed)
+  if (phase !== 'grace')
+    fail(phase === 'expired' ? WORKFLOW_ERRORS.expired : WORKFLOW_ERRORS.processed)
   return planRelease(handover, { ...context, actor: ACTOR })
 }
 
@@ -495,7 +612,11 @@ export function planNoShowSweep(context: {
 }): CancelPlan[] {
   let items = context.items
   return context.handovers
-    .filter((handover) => handover.status === 'waiting' && pickupPhase(handover.borrowDate, context.now) === 'expired')
+    .filter(
+      (handover) =>
+        handover.status === 'waiting' &&
+        pickupPhase(handover.borrowDate, context.now) === 'expired',
+    )
     .map((handover) => {
       const plan = planRelease(handover, {
         items,
@@ -505,7 +626,9 @@ export function planNoShowSweep(context: {
         auto: true,
       })
       // The next plan starts from the stock this one leaves behind.
-      items = items.map((item) => plan.writes.find((write) => write.item.id === item.id)?.item ?? item)
+      items = items.map(
+        (item) => plan.writes.find((write) => write.item.id === item.id)?.item ?? item,
+      )
       return plan
     })
 }
@@ -553,10 +676,14 @@ export function planReturn(
     const line = handover.items.find((item) => item.code === entry.code)
     if (entry.condition === 'used-up') fail(WORKFLOW_ERRORS.usedUpTrackable)
     if (!UNIT_CONDITIONS.includes(entry.condition)) fail(WORKFLOW_ERRORS.quantity)
-    if (line?.trackingType !== 'trackable' || !line.units.some((unit) => unit.id === entry.unitId)) {
+    if (
+      line?.trackingType !== 'trackable' ||
+      !line.units.some((unit) => unit.id === entry.unitId)
+    ) {
       fail(WORKFLOW_ERRORS.unitNotOut(entry.unitId))
     }
-    if (done.has(entry.unitId) || seenUnits.has(entry.unitId)) fail(WORKFLOW_ERRORS.unitNotOut(entry.unitId))
+    if (done.has(entry.unitId) || seenUnits.has(entry.unitId))
+      fail(WORKFLOW_ERRORS.unitNotOut(entry.unitId))
     seenUnits.add(entry.unitId)
     units.push({ code: entry.code, unitId: entry.unitId, condition: entry.condition })
   }
@@ -571,7 +698,8 @@ export function planReturn(
     if (seenLots.has(key)) fail(WORKFLOW_ERRORS.quantity)
     seenLots.add(key)
     const keys = Object.keys(entry.quantities)
-    if (keys.some((condition) => !POOL_CONDITIONS.includes(condition as ReturnCondition))) fail(WORKFLOW_ERRORS.quantity)
+    if (keys.some((condition) => !POOL_CONDITIONS.includes(condition as ReturnCondition)))
+      fail(WORKFLOW_ERRORS.quantity)
     const quantities = emptyTally()
     for (const condition of POOL_CONDITIONS) {
       const value = entry.quantities[condition] ?? 0
@@ -579,20 +707,29 @@ export function planReturn(
       quantities[condition] = value
     }
     const outstanding = source!.quantity - recordedFromLot(handover, entry.code, entry.lotId)
-    if (sum(Object.values(quantities)) > outstanding) fail(WORKFLOW_ERRORS.overReturn(source!.name, outstanding))
-    if (sum(Object.values(quantities)) > 0) lots.push({ code: entry.code, lotId: entry.lotId, quantities })
+    if (sum(Object.values(quantities)) > outstanding)
+      fail(WORKFLOW_ERRORS.overReturn(source!.name, outstanding))
+    if (sum(Object.values(quantities)) > 0)
+      lots.push({ code: entry.code, lotId: entry.lotId, quantities })
   }
   if (units.length + lots.length === 0) fail(WORKFLOW_ERRORS.emptyReturn)
 
   // Apply to working copies, one item at a time (an item may have units / lots in several entries).
   const work = new Workspace(context.items)
-  const codes = [...new Set([...units.map((entry) => entry.code), ...lots.map((entry) => entry.code)])]
+  const codes = [
+    ...new Set([...units.map((entry) => entry.code), ...lots.map((entry) => entry.code)]),
+  ]
   for (const code of codes) {
     const item = work.item(code)
     const line = handover.items.find((entry) => entry.code === code)!
     if (item.trackingType !== line.trackingType) fail(WORKFLOW_ERRORS.itemMissing(code))
     const tally = emptyTally()
-    const touched: Record<ReturnCondition, string[]> = { normal: [], damaged: [], lost: [], 'used-up': [] }
+    const touched: Record<ReturnCondition, string[]> = {
+      normal: [],
+      damaged: [],
+      lost: [],
+      'used-up': [],
+    }
     const next: EquipmentDetail = copyItem(item)
 
     if (item.trackingType === 'trackable') {
@@ -605,8 +742,10 @@ export function planReturn(
       next.units = (next.units ?? [])
         .filter((unit) => !touched.lost.includes(unit.id))
         .map((unit): AssetUnit => {
-          if (touched.normal.includes(unit.id)) return { ...unit, status: 'available', note: undefined }
-          if (touched.damaged.includes(unit.id)) return { ...unit, status: 'damaged', note: 'ยังไม่ทราบ' }
+          if (touched.normal.includes(unit.id))
+            return { ...unit, status: 'available', note: undefined }
+          if (touched.damaged.includes(unit.id))
+            return { ...unit, status: 'damaged', note: 'ยังไม่ทราบ' }
           return unit
         })
     } else {
@@ -638,16 +777,47 @@ export function planReturn(
 
     const who = `#${handover.code} · ${handover.borrower.name}`
     const rows: NewMovement[] = []
-    const row = (condition: ReturnCondition, type: NewMovement['type'], title: string, counts: string, delta: number) => {
+    const row = (
+      condition: ReturnCondition,
+      type: NewMovement['type'],
+      title: string,
+      counts: string,
+      delta: number,
+    ) => {
       if (tally[condition] === 0) return
-      rows.push({ type, title, detail: join(touched[condition].join(' · '), counts), actor: ACTOR, quantity: tally[condition], delta })
+      rows.push({
+        type,
+        title,
+        detail: join(touched[condition].join(' · '), counts),
+        actor: ACTOR,
+        quantity: tally[condition],
+        delta,
+      })
     }
     const afterLost = item.totalUnits - tally.lost
-    row('normal', 'return', `คืน ${who}`, change('พร้อมใช้', item.availableUnits, next.availableUnits), tally.normal)
+    row(
+      'normal',
+      'return',
+      `คืน ${who}`,
+      change('พร้อมใช้', item.availableUnits, next.availableUnits),
+      tally.normal,
+    )
     // ชำรุด comes back but is not available: the row shows the unsigned quantity.
-    row('damaged', 'damage', `ชำรุด · คืน ${who}`, change('ชำรุด', item.damagedUnits, next.damagedUnits), 0)
+    row(
+      'damaged',
+      'damage',
+      `ชำรุด · คืน ${who}`,
+      change('ชำรุด', item.damagedUnits, next.damagedUnits),
+      0,
+    )
     row('lost', 'lost', `สูญหาย · ${who}`, change('ทั้งหมด', item.totalUnits, afterLost), -tally.lost)
-    row('used-up', 'used-up', `ใช้หมด · ${who}`, change('ทั้งหมด', afterLost, next.totalUnits), -tally['used-up'])
+    row(
+      'used-up',
+      'used-up',
+      `ใช้หมด · ${who}`,
+      change('ทั้งหมด', afterLost, next.totalUnits),
+      -tally['used-up'],
+    )
     work.set(next)
     for (const movement of rows) work.set(next, movement)
   }
@@ -667,7 +837,9 @@ export function planReturn(
   const all = batchesOf(recorded)
   const anyGone =
     all.some((entry) => entry.units.some((unit) => unit.condition === 'lost')) ||
-    all.some((entry) => entry.lots.some((lot) => (lot.quantities.lost ?? 0) + (lot.quantities['used-up'] ?? 0) > 0))
+    all.some((entry) =>
+      entry.lots.some((lot) => (lot.quantities.lost ?? 0) + (lot.quantities['used-up'] ?? 0) > 0),
+    )
   const outcome: ReturnOutcome = anyGone ? 'completed' : 'returned'
   return {
     handover: { ...recorded, status: 'returned', returned: { date: context.date, outcome } },
@@ -718,8 +890,16 @@ function notifyReleased(notifier: StaffNotifier, handover: Handover) {
  * MOCK stand-in for the backend scheduler: runs the sweep on the in-memory stores, then queues the staff
  * notices. The mock reads below (and the inventory queries) call it first, so every screen agrees.
  */
-export function sweepNoShows(now: string = MOCK_NOW, notifier: StaffNotifier = mockStaffNotifier): Handover[] {
-  const plans = planNoShowSweep({ handovers: mockHandovers, items: listEquipment(), requests: mockRequests, now })
+export function sweepNoShows(
+  now: string = MOCK_NOW,
+  notifier: StaffNotifier = mockStaffNotifier,
+): Handover[] {
+  const plans = planNoShowSweep({
+    handovers: mockHandovers,
+    items: listEquipment(),
+    requests: mockRequests,
+    now,
+  })
   for (const plan of plans) applyRelease(plan, new Date())
   for (const plan of plans) notifyReleased(notifier, plan.handover)
   return plans.map((plan) => structuredClone(plan.handover))
@@ -791,7 +971,11 @@ export function confirmHandover(
 
 export function cancelNoShow(id: string, now = new Date(), at: string = decisionTime()): Handover {
   const index = handoverIndex(id)
-  const plan = planNoShowCancel(mockHandovers[index], { items: listEquipment(), requests: mockRequests, at })
+  const plan = planNoShowCancel(mockHandovers[index], {
+    items: listEquipment(),
+    requests: mockRequests,
+    at,
+  })
   applyRelease(plan, now)
   return structuredClone(plan.handover)
 }
@@ -799,7 +983,11 @@ export function cancelNoShow(id: string, now = new Date(), at: string = decision
 export function recordReturn(id: string, input: ReturnInput, now = new Date()): Handover {
   const index = handoverIndex(id)
   const time = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
-  const plan = planReturn(mockHandovers[index], input, { items: listEquipment(), date: MOCK_TODAY, time })
+  const plan = planReturn(mockHandovers[index], input, {
+    items: listEquipment(),
+    date: MOCK_TODAY,
+    time,
+  })
   applyWrites(plan.writes, now)
   mockHandovers[index] = plan.handover
   return structuredClone(plan.handover)

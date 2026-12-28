@@ -33,7 +33,12 @@ function ItemSummary({ item, tone }: { item: RequestListItem; tone: 'brand' | 'p
   return (
     <div className="flex flex-col gap-1">
       <p className="flex items-center justify-between gap-2 text-card-title">
-        <span className={cn('min-w-0 truncate font-medium', tone === 'brand' ? 'text-brand-primary' : 'text-text-card-title')}>
+        <span
+          className={cn(
+            'min-w-0 truncate font-medium',
+            tone === 'brand' ? 'text-brand-primary' : 'text-text-card-title',
+          )}
+        >
           {first.name}
         </span>
         <span className="shrink-0 font-bold text-brand-primary">×{first.quantity}</span>
@@ -65,28 +70,44 @@ type PendingCardProps = {
  * one-tap confirm when every line is available, else the review page (D-Q2). The buttons sit above the card
  * link, so they never trigger it.
  */
-export function PendingRequestCard({ item, from, onReject, rejectDisabled, onApprove }: PendingCardProps) {
+export function PendingRequestCard({
+  item,
+  from,
+  onReject,
+  rejectDisabled,
+  onApprove,
+}: PendingCardProps) {
   const reviewPath = `${REQUEST_LIST}/${item.id}`
   const state = { from }
   return (
-    <article aria-label={`${item.code} ${item.borrower.name}`} className={cn(cardBase, 'bg-surface-card-strong px-4 pt-[13px] pb-3.5')}>
+    <article
+      aria-label={`${item.code} ${item.borrower.name}`}
+      className={cn(cardBase, 'bg-surface-card-strong px-4 pt-[13px] pb-3.5')}
+    >
       <Link
         to={reviewPath}
         state={state}
         aria-label={`ตรวจคำขอ ${item.code} ของ${item.borrower.name}`}
         className={cn('absolute inset-0 rounded-lg', focusRing)}
       />
-      <Icon name="chevronRight" className="absolute top-[9.5px] right-[17px] h-[18px] w-[15px] text-status-neutral" />
+      <Icon
+        name="chevronRight"
+        className="absolute top-[9.5px] right-[17px] h-[18px] w-[15px] text-status-neutral"
+      />
       <div className="flex items-center gap-[7px] pr-6">
         <Avatar name={item.borrower.name} tone="brand" />
         <div className="flex min-w-0 flex-col gap-[5px]">
           <span className="flex gap-2">
             {item.crossClub ? (
-              <span className={cn(cardPill, 'bg-ring-warning text-status-warning')}>cross-club</span>
+              <span className={cn(cardPill, 'bg-ring-warning text-status-warning')}>
+                cross-club
+              </span>
             ) : (
               <span className={cn(cardPill, 'bg-badge-member-bg text-badge-member')}>สมาชิก</span>
             )}
-            {item.urgent && <span className={cn(cardPill, 'bg-chip-danger-bg text-chip-danger-fg')}>ด่วน</span>}
+            {item.urgent && (
+              <span className={cn(cardPill, 'bg-chip-danger-bg text-chip-danger-fg')}>ด่วน</span>
+            )}
           </span>
           <Borrower item={item} />
           <span className="flex gap-3 text-micro font-normal whitespace-nowrap text-text-date-soft">
@@ -98,7 +119,10 @@ export function PendingRequestCard({ item, from, onReject, rejectDisabled, onApp
       <div className="mt-2.5">
         <ItemSummary item={item} tone="brand" />
       </div>
-      <span aria-hidden="true" className="mt-2.5 block h-[1.5px] w-full rounded-full bg-border-chip" />
+      <span
+        aria-hidden="true"
+        className="mt-2.5 block h-[1.5px] w-full rounded-full bg-border-chip"
+      />
       {/* Above the card link (`relative`), so a tap here never opens the card. */}
       <div className="relative mt-2.5 flex gap-[5px]">
         <button
@@ -128,7 +152,12 @@ export function PendingRequestCard({ item, from, onReject, rejectDisabled, onApp
             อนุมัติ
           </button>
         ) : (
-          <Link to={reviewPath} state={state} aria-label={`อนุมัติ ${item.code}`} className={approveClass}>
+          <Link
+            to={reviewPath}
+            state={state}
+            aria-label={`อนุมัติ ${item.code}`}
+            className={approveClass}
+          >
             <Icon name="check" className="size-[15px]" />
             อนุมัติ
           </Link>
@@ -150,7 +179,9 @@ export function LoanCard({ item, today }: { item: RequestListItem; today: string
       className={cn(
         cardBase,
         'border-2 px-4 pt-3 pb-3',
-        due.overdue ? 'border-overdue-card-border bg-overdue-card' : 'border-border-loan-card bg-surface-card-strong',
+        due.overdue
+          ? 'border-overdue-card-border bg-overdue-card'
+          : 'border-border-loan-card bg-surface-card-strong',
       )}
     >
       <div className="flex items-center gap-2.5">
@@ -168,18 +199,23 @@ export function LoanCard({ item, today }: { item: RequestListItem; today: string
       </div>
       <div className="mt-1.5 flex items-center gap-3">
         <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-0.5">
-        <span className={cn('text-micro whitespace-nowrap', due.overdue ? 'text-chip-danger-fg' : 'text-text-date-soft')}>
-          ครบกำหนด {formatNumericDate(item.returnDate)}
-        </span>
-        <span
-          className={cn(
-            'flex items-center gap-1 text-micro whitespace-nowrap',
-            due.overdue ? 'text-chip-danger-fg' : 'text-text-date-soft',
-          )}
-        >
-          {due.overdue && <Icon name="errorFilled" className="h-4 w-[15px]" />}
-          {due.text}
-        </span>
+          <span
+            className={cn(
+              'text-micro whitespace-nowrap',
+              due.overdue ? 'text-chip-danger-fg' : 'text-text-date-soft',
+            )}
+          >
+            ครบกำหนด {formatNumericDate(item.returnDate)}
+          </span>
+          <span
+            className={cn(
+              'flex items-center gap-1 text-micro whitespace-nowrap',
+              due.overdue ? 'text-chip-danger-fg' : 'text-text-date-soft',
+            )}
+          >
+            {due.overdue && <Icon name="errorFilled" className="h-4 w-[15px]" />}
+            {due.text}
+          </span>
         </span>
         <Link
           to={returnDetailPath(item.id)}
@@ -217,7 +253,9 @@ export function HistoryCard({ item }: { item: RequestListItem }) {
         <Avatar name={item.borrower.name} tone="brand" />
         <span className="flex min-w-0 flex-1 flex-col gap-1">
           <span className="truncate text-body text-text-card-title">{item.borrower.name}</span>
-          <span className="text-micro font-medium text-text-card-title">รหัสรายการ: {item.code}</span>
+          <span className="text-micro font-medium text-text-card-title">
+            รหัสรายการ: {item.code}
+          </span>
         </span>
         <HistoryStatusBadge status={item.historyStatus ?? 'returned'} />
       </div>

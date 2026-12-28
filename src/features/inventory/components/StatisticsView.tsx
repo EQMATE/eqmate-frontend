@@ -63,7 +63,11 @@ function KpiCards({ totalDelta }: { totalDelta: string }) {
       <div role="status" aria-live="polite" className="grid grid-cols-2 gap-3">
         <span className="sr-only">กำลังโหลด</span>
         {Array.from({ length: 4 }, (_, index) => (
-          <div key={index} aria-hidden="true" className={cardClass('glass', 'h-[98px] animate-pulse')} />
+          <div
+            key={index}
+            aria-hidden="true"
+            className={cardClass('glass', 'h-[98px] animate-pulse')}
+          />
         ))}
       </div>
     )
@@ -73,14 +77,32 @@ function KpiCards({ totalDelta }: { totalDelta: string }) {
   const kpis: StockKpis = deriveKpis(summary.data)
   const cards = [
     { value: kpis.total, label: 'อุปกรณ์ทั้งหมด', note: totalDelta, color: 'text-brand-primary' },
-    { value: kpis.available, label: 'พร้อมใช้', note: kpis.availableRate, color: 'text-status-success-deep' },
-    { value: kpis.borrowed, label: 'ถูกยืม', note: kpis.reservedNote, color: 'text-status-warning-deep' },
-    { value: kpis.damaged, label: 'ชำรุด', note: `อัตราชำรุด ${kpis.damagedRate}`, color: 'text-status-danger-text' },
+    {
+      value: kpis.available,
+      label: 'พร้อมใช้',
+      note: kpis.availableRate,
+      color: 'text-status-success-deep',
+    },
+    {
+      value: kpis.borrowed,
+      label: 'ถูกยืม',
+      note: kpis.reservedNote,
+      color: 'text-status-warning-deep',
+    },
+    {
+      value: kpis.damaged,
+      label: 'ชำรุด',
+      note: `อัตราชำรุด ${kpis.damagedRate}`,
+      color: 'text-status-danger-text',
+    },
   ]
   return (
     <ul className="grid grid-cols-2 gap-3">
       {cards.map((card) => (
-        <li key={card.label} className={cn(surface, 'flex min-w-0 flex-col gap-0.5 p-3.5 leading-[normal]')}>
+        <li
+          key={card.label}
+          className={cn(surface, 'flex min-w-0 flex-col gap-0.5 p-3.5 leading-[normal]')}
+        >
           <p className={cn('text-[34px] font-semibold', card.color)}>{card.value}</p>
           <p className="text-meta text-text-card-title">{card.label}</p>
           <p className="text-micro font-normal text-text-muted">{card.note}</p>
@@ -121,15 +143,24 @@ function WeeklyChart({ period, title }: { period: StatsPeriod; title: string }) 
                 aria-label={`${bar.rangeLabel} ${bar.value} ครั้ง`}
                 className="flex min-w-0 flex-1 flex-col items-center gap-1 text-center leading-[normal]"
               >
-                <span aria-hidden="true" className={cn('text-micro', peak ? 'text-brand-primary' : 'text-text-muted')}>
+                <span
+                  aria-hidden="true"
+                  className={cn('text-micro', peak ? 'text-brand-primary' : 'text-text-muted')}
+                >
                   {bar.value}
                 </span>
                 <span
                   aria-hidden="true"
-                  className={cn('w-[34px] max-w-full rounded-t-[6px]', peak ? 'bg-brand-primary' : 'bg-brand-primary-light/45')}
+                  className={cn(
+                    'w-[34px] max-w-full rounded-t-[6px]',
+                    peak ? 'bg-brand-primary' : 'bg-brand-primary-light/45',
+                  )}
                   style={{ height: barHeight(bar.value, max) }}
                 />
-                <span aria-hidden="true" className="flex flex-col text-micro font-medium whitespace-nowrap text-text-muted">
+                <span
+                  aria-hidden="true"
+                  className="flex flex-col text-micro font-medium whitespace-nowrap text-text-muted"
+                >
                   {bar.lines.map((line) => (
                     <span key={line}>{line}</span>
                   ))}
@@ -171,7 +202,9 @@ function TopItems({ stats }: { stats: PeriodStats }) {
             key={row.name}
             className="flex items-center gap-2.5 leading-[normal] not-first:mt-2 not-first:border-t not-first:border-border-chip not-first:pt-2"
           >
-            <span className="rounded-pill bg-brand-tint px-[9px] py-[3px] text-micro text-brand-primary">{index + 1}</span>
+            <span className="rounded-pill bg-brand-tint px-[9px] py-[3px] text-micro text-brand-primary">
+              {index + 1}
+            </span>
             <span className="min-w-0 flex-1 text-caption text-text-card-title">{row.name}</span>
             <span className="shrink-0 text-meta text-text-muted">{row.detail}</span>
           </li>

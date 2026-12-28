@@ -28,7 +28,12 @@ function inTab(handover: Handover, tab: HandoverTab, now: string): boolean {
 }
 
 /** One tab's records, filtered by borrower name, student id or transaction code. */
-export function filterHandovers(handovers: Handover[], tab: HandoverTab, query: string, now = MOCK_NOW): Handover[] {
+export function filterHandovers(
+  handovers: Handover[],
+  tab: HandoverTab,
+  query: string,
+  now = MOCK_NOW,
+): Handover[] {
   const needle = query.trim().toLowerCase()
   return handovers.filter(
     (handover) =>
@@ -71,7 +76,9 @@ export function buildDashboard(
     pickupsToday: handovers
       .filter(
         (handover) =>
-          handover.status === 'waiting' && handover.borrowDate === today && pickupPhase(today, now) === 'open',
+          handover.status === 'waiting' &&
+          handover.borrowDate === today &&
+          pickupPhase(today, now) === 'open',
       )
       .sort((a, b) => a.pickupTime.localeCompare(b.pickupTime))
       .map((handover) => ({
@@ -92,7 +99,20 @@ export function buildDashboard(
   }
 }
 
-const MONTHS = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.']
+const MONTHS = [
+  'ม.ค.',
+  'ก.พ.',
+  'มี.ค.',
+  'เม.ย.',
+  'พ.ค.',
+  'มิ.ย.',
+  'ก.ค.',
+  'ส.ค.',
+  'ก.ย.',
+  'ต.ค.',
+  'พ.ย.',
+  'ธ.ค.',
+]
 
 /** "11/3/2569" → "11 มี.ค." */
 export function shortDate(label: string): string {
@@ -113,16 +133,22 @@ export function lotTotal(quantities: Record<string, number> | undefined): number
   return Object.values(quantities ?? {}).reduce((sum, value) => sum + value, 0)
 }
 
-export function initialLotQuantities(items: HandoverItem[]): ConfirmHandoverPayload['lotQuantities'] {
+export function initialLotQuantities(
+  items: HandoverItem[],
+): ConfirmHandoverPayload['lotQuantities'] {
   return Object.fromEntries(
     items.flatMap((item) =>
-      item.trackingType === 'pool' ? [[item.code, Object.fromEntries(item.lots.map((lot) => [lot.id, lot.quantity]))]] : [],
+      item.trackingType === 'pool'
+        ? [[item.code, Object.fromEntries(item.lots.map((lot) => [lot.id, lot.quantity]))]]
+        : [],
     ),
   )
 }
 
 export function allUnitIds(items: HandoverItem[]): string[] {
-  return items.flatMap((item) => (item.trackingType === 'trackable' ? item.units.map((unit) => unit.id) : []))
+  return items.flatMap((item) =>
+    item.trackingType === 'trackable' ? item.units.map((unit) => unit.id) : [],
+  )
 }
 
 /** Whether staff changed the ticked IDs or lot quantities, or added a photo (leave warning, BP-5). */
@@ -142,12 +168,19 @@ export function handoverChanged(
 }
 
 /** The first thing that blocks the handover, or `null` when it can be confirmed. */
-export function validateHandover(items: HandoverItem[], payload: ConfirmHandoverPayload): string | null {
+export function validateHandover(
+  items: HandoverItem[],
+  payload: ConfirmHandoverPayload,
+): string | null {
   if (allUnitIds(items).some((id) => !payload.verifiedUnitIds.includes(id))) {
     return 'กรุณาตรวจยืนยัน ID อุปกรณ์ให้ครบทุกชิ้น'
   }
   const mismatch = items.find(
-    (item) => item.trackingType === 'pool' && lotTotal(payload.lotQuantities[item.code]) !== item.approvedQuantity,
+    (item) =>
+      item.trackingType === 'pool' &&
+      lotTotal(payload.lotQuantities[item.code]) !== item.approvedQuantity,
   )
-  return mismatch ? `จำนวนจาก lot ของ${mismatch.name} ต้องรวมเท่ากับ ${mismatch.approvedQuantity}` : null
+  return mismatch
+    ? `จำนวนจาก lot ของ${mismatch.name} ต้องรวมเท่ากับ ${mismatch.approvedQuantity}`
+    : null
 }

@@ -7,7 +7,11 @@ const FOCUSABLE =
  * Shared modal behaviour for BottomSheet and Dialog: locks body scroll, moves focus into the
  * panel, traps Tab inside it, closes on Escape and restores focus to the opener on close.
  */
-export function useModalBehavior(open: boolean, onClose: () => void, panelRef: RefObject<HTMLElement | null>) {
+export function useModalBehavior(
+  open: boolean,
+  onClose: () => void,
+  panelRef: RefObject<HTMLElement | null>,
+) {
   const onCloseRef = useRef(onClose)
 
   useEffect(() => {

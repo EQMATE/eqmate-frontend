@@ -21,7 +21,9 @@ export function parseTab(value: string | null): StatsTab {
 }
 
 export function parsePeriod(value: string | null): StatsPeriod {
-  return PERIOD_OPTIONS.some((option) => option.value === value) ? (value as StatsPeriod) : DEFAULT_PERIOD
+  return PERIOD_OPTIONS.some((option) => option.value === value)
+    ? (value as StatsPeriod)
+    : DEFAULT_PERIOD
 }
 
 export type StockKpis = {

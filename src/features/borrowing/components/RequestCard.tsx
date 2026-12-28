@@ -11,15 +11,33 @@ type CurrentLoan = { title: string; due: string; to: string }
 
 export function RequestLocation({ location }: { location: string }) {
   return (
-    <a className="member-request-location" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(location)}`} target="_blank" rel="noreferrer">
+    <a
+      className="member-request-location"
+      href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(location)}`}
+      target="_blank"
+      rel="noreferrer"
+    >
       <img src={locationIcon} alt="" />
-      <span><strong>จุดรับ–คืน</strong><br />{location}</span>
+      <span>
+        <strong>จุดรับ–คืน</strong>
+        <br />
+        {location}
+      </span>
       <img src={externalIcon} alt="" />
     </a>
   )
 }
 
-export default function RequestCard({ request, loan, linkLabel, statusLabel, summary, overview, thumbnail, clubChoice }: {
+export default function RequestCard({
+  request,
+  loan,
+  linkLabel,
+  statusLabel,
+  summary,
+  overview,
+  thumbnail,
+  clubChoice,
+}: {
   request: TrackedRequest
   loan?: CurrentLoan
   linkLabel?: string
@@ -31,24 +49,52 @@ export default function RequestCard({ request, loan, linkLabel, statusLabel, sum
 }) {
   const first = request.items[0]
   const image = thumbnail ?? getEquipment(first?.equipmentId)?.image
-  const content = <>
-    <div className="member-detail-name"><strong>{request.id}</strong><span className={overview ? 'member-request-status' : undefined} data-status={statusLabel ?? request.status}>{statusLabel ?? request.status}</span></div>
-    <p>{request.club}</p>
-    <strong>{summary ?? overview?.summary ?? request.detail ?? `${request.items.length} รายการ · ขอ ${request.items.reduce((sum, item) => sum + item.quantity, 0)} ชิ้น`}</strong>
-    {overview && <p className="member-request-activity">{overview.activityTitle}</p>}
-    {loan && <p className="member-request-activity">{loan.title}</p>}
-    {first && !overview && !clubChoice && <p className="member-request-card-timing">
-      {loan && <img src={schedule} alt="" />}
-      {loan ? `กำหนดคืน ${loan.due}` : linkLabel ?? `${first.day}/11/26 · ${first.start}–${first.end} น.`}
-      <img src={chevron} alt="" />
-    </p>}
-  </>
+  const content = (
+    <>
+      <div className="member-detail-name">
+        <strong>{request.id}</strong>
+        <span
+          className={overview ? 'member-request-status' : undefined}
+          data-status={statusLabel ?? request.status}
+        >
+          {statusLabel ?? request.status}
+        </span>
+      </div>
+      <p>{request.club}</p>
+      <strong>
+        {summary ??
+          overview?.summary ??
+          request.detail ??
+          `${request.items.length} รายการ · ขอ ${request.items.reduce((sum, item) => sum + item.quantity, 0)} ชิ้น`}
+      </strong>
+      {overview && <p className="member-request-activity">{overview.activityTitle}</p>}
+      {loan && <p className="member-request-activity">{loan.title}</p>}
+      {first && !overview && !clubChoice && (
+        <p className="member-request-card-timing">
+          {loan && <img src={schedule} alt="" />}
+          {loan
+            ? `กำหนดคืน ${loan.due}`
+            : (linkLabel ?? `${first.day}/11/26 · ${first.start}–${first.end} น.`)}
+          <img src={chevron} alt="" />
+        </p>
+      )}
+    </>
+  )
   return (
     <article className="member-booking-panel member-request-card">
       {image && <img src={image} alt="" />}
       <div>
-        {overview?.static ? <div className="member-request-card-link">{content}</div>
-          : <Link className="member-request-card-link" state={clubChoice ? { fromActivity: request.activityId } : undefined} to={loan?.to ?? `/member/borrowings/${request.id}`}>{content}</Link>}
+        {overview?.static ? (
+          <div className="member-request-card-link">{content}</div>
+        ) : (
+          <Link
+            className="member-request-card-link"
+            state={clubChoice ? { fromActivity: request.activityId } : undefined}
+            to={loan?.to ?? `/member/borrowings/${request.id}`}
+          >
+            {content}
+          </Link>
+        )}
         {loan && <RequestLocation location={getRequestLocation(request)} />}
       </div>
     </article>

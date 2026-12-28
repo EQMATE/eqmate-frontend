@@ -47,7 +47,13 @@ const variants = {
  * Segmented control. Tabs share the width equally whatever their number, and one pill slides
  * behind the selected tab, so it sits the same distance from the track on every option.
  */
-export default function SegmentedTabs({ label, tabs, value, variant = 'solid', replace = true }: SegmentedTabsProps) {
+export default function SegmentedTabs({
+  label,
+  tabs,
+  value,
+  variant = 'solid',
+  replace = true,
+}: SegmentedTabsProps) {
   const style = variants[variant]
   const selectedIndex = tabs.findIndex((tab) => tab.value === value)
   const links = tabs.every((tab) => tab.to !== undefined)
@@ -90,11 +96,23 @@ export default function SegmentedTabs({ label, tabs, value, variant = 'solid', r
           </>
         )
         return tab.to !== undefined ? (
-          <Link key={tab.value} to={tab.to} replace={replace} aria-current={active ? 'page' : undefined} className={className}>
+          <Link
+            key={tab.value}
+            to={tab.to}
+            replace={replace}
+            aria-current={active ? 'page' : undefined}
+            className={className}
+          >
             {content}
           </Link>
         ) : (
-          <button key={tab.value} type="button" aria-pressed={active} onClick={tab.onSelect} className={className}>
+          <button
+            key={tab.value}
+            type="button"
+            aria-pressed={active}
+            onClick={tab.onSelect}
+            className={className}
+          >
             {content}
           </button>
         )

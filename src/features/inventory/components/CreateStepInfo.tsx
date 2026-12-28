@@ -53,20 +53,35 @@ type CreateStepInfoProps = {
 /** Step 1 (`1:4640`): tracking method, general info and borrowing rules. */
 export default function CreateStepInfo(props: CreateStepInfoProps) {
   const { draft, type, errors, locked, duplicate, onType, onChange } = props
-  const sources = SOURCE_OPTIONS.includes(draft.source) ? SOURCE_OPTIONS : [draft.source, ...SOURCE_OPTIONS]
+  const sources = SOURCE_OPTIONS.includes(draft.source)
+    ? SOURCE_OPTIONS
+    : [draft.source, ...SOURCE_OPTIONS]
 
   return (
     <>
       <SectionTitle>เลือกวิธีติดตามอุปกรณ์</SectionTitle>
       <fieldset disabled={locked} className="contents">
-        <div role="radiogroup" aria-label="วิธีติดตามอุปกรณ์" className="flex w-full items-stretch gap-2.5">
+        <div
+          role="radiogroup"
+          aria-label="วิธีติดตามอุปกรณ์"
+          className="flex w-full items-stretch gap-2.5"
+        >
           {TYPES.map((option) => (
-            <TypeCard key={option.value} option={option} selected={type === option.value} onSelect={onType} />
+            <TypeCard
+              key={option.value}
+              option={option}
+              selected={type === option.value}
+              onSelect={onType}
+            />
           ))}
         </div>
 
         <div className={wizardCard}>
-          <ImageUpload value={draft.imageUrl} locked={locked} onChange={(imageUrl) => onChange({ imageUrl })} />
+          <ImageUpload
+            value={draft.imageUrl}
+            locked={locked}
+            onChange={(imageUrl) => onChange({ imageUrl })}
+          />
           <TextField
             name="name"
             label="ชื่ออุปกรณ์"
@@ -79,7 +94,11 @@ export default function CreateStepInfo(props: CreateStepInfoProps) {
           {duplicate && (
             <p className="text-meta text-status-warning-deep">
               มีอุปกรณ์ชื่อนี้อยู่แล้ว ({duplicate.code}){' '}
-              <button type="button" onClick={props.onOpenDuplicate} className="hit-area font-bold underline">
+              <button
+                type="button"
+                onClick={props.onOpenDuplicate}
+                className="hit-area font-bold underline"
+              >
                 ดูรายการ
               </button>
             </p>
@@ -93,7 +112,9 @@ export default function CreateStepInfo(props: CreateStepInfoProps) {
               value={draft.category}
               options={CATEGORY_OPTIONS}
               // The asset prefix typed for another category does not carry over.
-              onChange={(category) => onChange({ category: category as EquipmentCategory, assetPrefix: null })}
+              onChange={(category) =>
+                onChange({ category: category as EquipmentCategory, assetPrefix: null })
+              }
               error={errors.category}
             />
             <SelectField
@@ -104,7 +125,11 @@ export default function CreateStepInfo(props: CreateStepInfoProps) {
               onChange={(source) => onChange({ source })}
             />
           </div>
-          <TextField label="รายละเอียด" value={draft.description} onChange={(description) => onChange({ description })} />
+          <TextField
+            label="รายละเอียด"
+            value={draft.description}
+            onChange={(description) => onChange({ description })}
+          />
         </div>
 
         <SectionTitle>กติกาการยืม</SectionTitle>
@@ -178,7 +203,9 @@ function TypeCard({ option, selected, onSelect }: TypeCardProps) {
         <span
           className={cn(
             'flex size-9 items-center justify-center rounded-sm',
-            selected ? 'bg-(image:--gradient-avatar-brand) text-text-on-brand' : 'bg-surface-icon-soft text-brand-primary',
+            selected
+              ? 'bg-(image:--gradient-avatar-brand) text-text-on-brand'
+              : 'bg-surface-icon-soft text-brand-primary',
           )}
         >
           <Icon name={option.icon} className="size-[17px]" />
@@ -191,16 +218,24 @@ function TypeCard({ option, selected, onSelect }: TypeCardProps) {
           )}
         />
       </span>
-      <span className={cn('text-body-strong', selected ? 'text-brand-primary' : 'text-text-card-title')}>
+      <span
+        className={cn('text-body-strong', selected ? 'text-brand-primary' : 'text-text-card-title')}
+      >
         {option.title}
       </span>
       <span className="text-micro font-normal text-text-muted">{option.text}</span>
-      <span className={cn('text-micro', selected ? 'text-brand-primary' : 'text-text-muted')}>{option.example}</span>
+      <span className={cn('text-micro', selected ? 'text-brand-primary' : 'text-text-muted')}>
+        {option.example}
+      </span>
     </label>
   )
 }
 
-type ImageUploadProps = { value: string | null; locked: boolean; onChange: (url: string | null) => void }
+type ImageUploadProps = {
+  value: string | null
+  locked: boolean
+  onChange: (url: string | null) => void
+}
 
 /** Dashed upload box (`1:4684`). The picture stays on the device (mock). */
 function ImageUpload({ value, locked, onChange }: ImageUploadProps) {
@@ -209,7 +244,8 @@ function ImageUpload({ value, locked, onChange }: ImageUploadProps) {
 
   const choose = (file: File | undefined) => {
     if (!file) return
-    if (!['image/jpeg', 'image/png'].includes(file.type)) return setError('รองรับเฉพาะไฟล์ JPG หรือ PNG')
+    if (!['image/jpeg', 'image/png'].includes(file.type))
+      return setError('รองรับเฉพาะไฟล์ JPG หรือ PNG')
     if (file.size > MAX_IMAGE_BYTES) return setError('ไฟล์ต้องมีขนาดไม่เกิน 5MB')
     setError(undefined)
     if (value) URL.revokeObjectURL(value)
@@ -225,7 +261,11 @@ function ImageUpload({ value, locked, onChange }: ImageUploadProps) {
           className="flex min-w-0 flex-1 items-center gap-2.5 rounded-md p-3.5 text-left focus-visible:outline-2 focus-visible:outline-brand-primary"
         >
           {value ? (
-            <img src={value} alt="รูปอุปกรณ์ที่เลือก" className="size-10 shrink-0 rounded-sm object-cover" />
+            <img
+              src={value}
+              alt="รูปอุปกรณ์ที่เลือก"
+              className="size-10 shrink-0 rounded-sm object-cover"
+            />
           ) : (
             <Icon name="image" className="size-[22px] text-brand-primary" />
           )}

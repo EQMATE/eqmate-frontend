@@ -28,7 +28,11 @@ type RejectRequestSheetProps = {
  * "ปฏิเสธคำขอ" bottom sheet (`1:2580`): suggested-reason chips + required details. A chip fills the
  * details text (see `toggleRejectSuggestion`), which the user can then edit.
  */
-export default function RejectRequestSheet({ open, onClose, ...formProps }: RejectRequestSheetProps) {
+export default function RejectRequestSheet({
+  open,
+  onClose,
+  ...formProps
+}: RejectRequestSheetProps) {
   const titleId = useId()
   return (
     <BottomSheet open={open} onClose={onClose} labelledBy={titleId}>
@@ -43,7 +47,15 @@ type RejectFormProps = Omit<RejectRequestSheetProps, 'open' | 'onClose'> & {
 }
 
 /** Mounted only while the sheet is open, so the draft resets each time. */
-function RejectForm({ titleId, summary, onCancel, onSubmit, submitting, error, disabled = false }: RejectFormProps) {
+function RejectForm({
+  titleId,
+  summary,
+  onCancel,
+  onSubmit,
+  submitting,
+  error,
+  disabled = false,
+}: RejectFormProps) {
   const detailsId = useId()
   const errorId = useId()
   const reasonsId = useId()

@@ -109,15 +109,26 @@ function dateFields(borrowDate: string, returnDate: string) {
   }
 }
 
-function fromRequest(requestId: string, extra: Pick<Handover, 'code' | 'receiptCode' | 'pickupTime'>): Handover {
+function fromRequest(
+  requestId: string,
+  extra: Pick<Handover, 'code' | 'receiptCode' | 'pickupTime'>,
+): Handover {
   const request = mockRequests.find((entry) => entry.id === requestId)!
   const items = request.items.map((item): HandoverItem => {
     const approvedQuantity = request.approvedQuantities?.[item.id] ?? maxApprovable(item)
     const base = { code: item.code, name: item.name, approvedQuantity }
     return item.trackingType === 'trackable'
-      ? { ...base, trackingType: 'trackable', units: reservedUnits[requestId][item.code].slice(0, approvedQuantity) }
+      ? {
+          ...base,
+          trackingType: 'trackable',
+          units: reservedUnits[requestId][item.code].slice(0, approvedQuantity),
+        }
       : // Reserved from the oldest lot, as the workflow service allocates (staff may change it at pickup).
-        { ...base, trackingType: 'pool', lots: [{ ...poolLots[item.code][0], quantity: approvedQuantity }] }
+        {
+          ...base,
+          trackingType: 'pool',
+          lots: [{ ...poolLots[item.code][0], quantity: approvedQuantity }],
+        }
   })
   return {
     ...extra,
@@ -144,7 +155,12 @@ function fromRequest(requestId: string, extra: Pick<Handover, 'code' | 'receiptC
  * One pool line of a seeded record. `fromLots` names the source lot(s) by inventory lot id (lot id →
  * quantity); by default everything comes from the item's first lot.
  */
-function poolItem(code: string, name: string, quantity: number, fromLots?: Record<string, number>): HandoverItem {
+function poolItem(
+  code: string,
+  name: string,
+  quantity: number,
+  fromLots?: Record<string, number>,
+): HandoverItem {
   const taken = fromLots ?? { [poolLots[code][0].id]: quantity }
   return {
     code,
@@ -221,10 +237,17 @@ function seed({
     items,
     staffName: STAFF_NAME,
     ...(handedOver && {
-      handedOver: { date: formatNumericDate(borrowDate), time: '10:24:18', receiverTime: '10:24:41', photos: [null, null] },
+      handedOver: {
+        date: formatNumericDate(borrowDate),
+        time: '10:24:18',
+        receiverTime: '10:24:41',
+        photos: [null, null],
+      },
     }),
     // Every seeded cancel is a staff-cancelled no-show (U-3: reads ไม่มารับ).
-    ...(status === 'cancelled' ? { cancelledAt: addDays(borrowDate, 1), cancelReason: 'no-show' as const } : {}),
+    ...(status === 'cancelled'
+      ? { cancelledAt: addDays(borrowDate, 1), cancelReason: 'no-show' as const }
+      : {}),
     ...(returnedDate ? { returned: { date: returnedDate, outcome: 'returned' as const } } : {}),
   }
 }
@@ -256,13 +279,64 @@ export const mockHandovers: Handover[] = [
   fromRequest('req-2', { code: 'TX001', receiptCode: 'HO-20690311-07', pickupTime: '09:00' }),
   fromRequest('req-3', { code: 'TX003', receiptCode: 'HO-20690311-08', pickupTime: '14:00' }),
   // Borrow date 9/3: the window ended, the release deadline (10/3 17:00) has not passed.
-  { ...fromRequest('req-10', { code: 'TX021', receiptCode: 'HO-20690309-31', pickupTime: '10:00' }), remindedAtLabel: '9/3/2569 08:00' },
-  seed({ id: 'tx-004', code: 'TX004', requestCode: 'REQ-0124', status: 'waiting', borrower: tonkhao, items: [poolItem(LED.code, LED.name, 2)], ...EXPIRED }),
-  seed({ id: 'tx-005', code: 'TX005', requestCode: 'REQ-0125', status: 'waiting', borrower: lamyai, items: [poolItem(TRIPOD.code, TRIPOD.name, 1)], ...EXPIRED }),
-  seed({ id: 'tx-006', code: 'TX006', requestCode: 'REQ-0126', status: 'waiting', borrower: somo, items: [poolItem(CHAIR.code, CHAIR.name, 10, { 'lot-fn-b': 10 })], ...EXPIRED }),
-  seed({ id: 'tx-007', code: 'TX007', requestCode: 'REQ-0127', status: 'completed', borrower: somo, items: [poolItem(CHAIR.code, CHAIR.name, 20)], ...PAST }),
-  seed({ id: 'tx-008', code: 'TX008', requestCode: 'REQ-0128', status: 'completed', borrower: tonkhao, items: [poolItem(TRIPOD.code, TRIPOD.name, 2)], ...PAST }),
-  seed({ id: 'tx-009', code: 'TX009', requestCode: 'REQ-0129', status: 'completed', borrower: lamyai, items: [poolItem(LED.code, LED.name, 1)], ...PAST }),
+  {
+    ...fromRequest('req-10', { code: 'TX021', receiptCode: 'HO-20690309-31', pickupTime: '10:00' }),
+    remindedAtLabel: '9/3/2569 08:00',
+  },
+  seed({
+    id: 'tx-004',
+    code: 'TX004',
+    requestCode: 'REQ-0124',
+    status: 'waiting',
+    borrower: tonkhao,
+    items: [poolItem(LED.code, LED.name, 2)],
+    ...EXPIRED,
+  }),
+  seed({
+    id: 'tx-005',
+    code: 'TX005',
+    requestCode: 'REQ-0125',
+    status: 'waiting',
+    borrower: lamyai,
+    items: [poolItem(TRIPOD.code, TRIPOD.name, 1)],
+    ...EXPIRED,
+  }),
+  seed({
+    id: 'tx-006',
+    code: 'TX006',
+    requestCode: 'REQ-0126',
+    status: 'waiting',
+    borrower: somo,
+    items: [poolItem(CHAIR.code, CHAIR.name, 10, { 'lot-fn-b': 10 })],
+    ...EXPIRED,
+  }),
+  seed({
+    id: 'tx-007',
+    code: 'TX007',
+    requestCode: 'REQ-0127',
+    status: 'completed',
+    borrower: somo,
+    items: [poolItem(CHAIR.code, CHAIR.name, 20)],
+    ...PAST,
+  }),
+  seed({
+    id: 'tx-008',
+    code: 'TX008',
+    requestCode: 'REQ-0128',
+    status: 'completed',
+    borrower: tonkhao,
+    items: [poolItem(TRIPOD.code, TRIPOD.name, 2)],
+    ...PAST,
+  }),
+  seed({
+    id: 'tx-009',
+    code: 'TX009',
+    requestCode: 'REQ-0129',
+    status: 'completed',
+    borrower: lamyai,
+    items: [poolItem(LED.code, LED.name, 1)],
+    ...PAST,
+  }),
   seed({
     id: 'tx-010',
     code: 'TX010',
@@ -279,7 +353,10 @@ export const mockHandovers: Handover[] = [
     requestCode: 'REQ-0131',
     status: 'completed',
     borrower: mangkhut,
-    items: [poolItem(TRIPOD.code, TRIPOD.name, 1, { 'lot-dc002-b': 1 }), poolItem(LED.code, LED.name, 2)],
+    items: [
+      poolItem(TRIPOD.code, TRIPOD.name, 1, { 'lot-dc002-b': 1 }),
+      poolItem(LED.code, LED.name, 2),
+    ],
     borrowDate: '2026-03-08',
     returnDate: '2026-03-10',
   }),

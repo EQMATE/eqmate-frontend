@@ -11,17 +11,21 @@ export type Account = keyof typeof accounts
 
 export function clubOptions(role: Account) {
   if (role === 'SUPER_ADMIN' || role === 'MEMBER') return []
-  const available = clubs.filter(club => club.status !== 'รอเปิดใช้')
-  const names = available.map(club => club.name)
+  const available = clubs.filter((club) => club.status !== 'รอเปิดใช้')
+  const names = available.map((club) => club.name)
   if (role === 'GROUP_ADMIN') {
-    names.push(...activationRequests().filter(entry => entry.approved).map(entry => entry.name))
+    names.push(
+      ...activationRequests()
+        .filter((entry) => entry.approved)
+        .map((entry) => entry.name),
+    )
   }
   return names.sort((a, b) => Number(b === 'ชมรมถ่ายภาพ') - Number(a === 'ชมรมถ่ายภาพ'))
 }
 
 export function currentRole() {
   const role = sessionStorage.getItem('eqmate-role')
-  return (Object.keys(accounts) as Account[]).find(value => value === role)
+  return (Object.keys(accounts) as Account[]).find((value) => value === role)
 }
 
 export function currentClub() {

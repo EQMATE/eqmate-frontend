@@ -1,4 +1,12 @@
-import { CalendarDays, Check, CircleX, Hourglass, Package, TriangleAlert, type LucideIcon } from 'lucide-react'
+import {
+  CalendarDays,
+  Check,
+  CircleX,
+  Hourglass,
+  Package,
+  TriangleAlert,
+  type LucideIcon,
+} from 'lucide-react'
 import type { StatusIcon, StatusLabel, StatusTone } from '../../features/borrowing/home-summary'
 import { cn } from '../../utils/cn'
 
@@ -27,7 +35,13 @@ type StatusBadgeProps = StatusLabel & {
 }
 
 /** Rounded status pill with a leading icon (R3Main, R3Borrowed, R3Equipment). */
-export default function StatusBadge({ label, tone, icon, size = 'sm', className }: StatusBadgeProps) {
+export default function StatusBadge({
+  label,
+  tone,
+  icon,
+  size = 'sm',
+  className,
+}: StatusBadgeProps) {
   const Icon = icons[icon]
   return (
     <span

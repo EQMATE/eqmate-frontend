@@ -1,5 +1,11 @@
 import { isOutOfStock } from './utils'
-import type { AvailabilityStatus, EquipmentCategory, EquipmentItem, StockSort, TrackingType } from './types'
+import type {
+  AvailabilityStatus,
+  EquipmentCategory,
+  EquipmentItem,
+  StockSort,
+  TrackingType,
+} from './types'
 
 /** Stock list filters; all live in the URL search params (implementation-plan §3.3). */
 export type StockFilters = {
@@ -75,7 +81,12 @@ export function toStockSearchParams(filters: StockFilters): URLSearchParams {
 
 /** True when any filter-sheet option is applied (switches the page to the filtered-list view `1:5149`). */
 export function hasSheetFilters(filters: StockFilters): boolean {
-  return filters.status !== null || filters.type !== 'all' || filters.category !== null || filters.sort !== null
+  return (
+    filters.status !== null ||
+    filters.type !== 'all' ||
+    filters.category !== null ||
+    filters.sort !== null
+  )
 }
 
 export function matchesStatus(item: EquipmentItem, status: AvailabilityStatus): boolean {
@@ -105,7 +116,9 @@ export function applyStockFilters(items: EquipmentItem[], filters: StockFilters)
   const query = filters.q.trim().toLowerCase()
   const result = items.filter(
     (item) =>
-      (!query || item.name.toLowerCase().includes(query) || item.code.toLowerCase().includes(query)) &&
+      (!query ||
+        item.name.toLowerCase().includes(query) ||
+        item.code.toLowerCase().includes(query)) &&
       (!filters.status || matchesStatus(item, filters.status)) &&
       (filters.type === 'all' || item.trackingType === filters.type) &&
       (!filters.category || item.category === filters.category),

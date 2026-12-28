@@ -7,9 +7,25 @@ import { formatNumericDate } from '../../../utils/date'
 import { requestListPath } from '../requestFilters'
 import type { Handover } from '../handoverTypes'
 import { tallyText } from '../returnForm'
-import { emptyTally, isLateReturn, lineProgress, outstandingOf, returnDetailPath, RETURNS_LIST, tallyOfLine } from '../returns'
+import {
+  emptyTally,
+  isLateReturn,
+  lineProgress,
+  outstandingOf,
+  returnDetailPath,
+  RETURNS_LIST,
+  tallyOfLine,
+} from '../returns'
 import { StatusNotice } from './HandoverScreen'
-import { FullyReturned, itemCard, ProgressFigures, ReturnBorrowerCard, ReturnScreen, sectionTitle, TallyLines } from './ReturnParts'
+import {
+  FullyReturned,
+  itemCard,
+  ProgressFigures,
+  ReturnBorrowerCard,
+  ReturnScreen,
+  sectionTitle,
+  TallyLines,
+} from './ReturnParts'
 
 /**
  * Return done (`1:1861`): what the last visit recorded and the outcome. Still outstanding (partial) →
@@ -28,7 +44,9 @@ export default function ReturnDoneView({ id }: { id: string }) {
 function outcomeBadge(handover: Handover, outstanding: number): { label: string; tone: BadgeTone } {
   if (handover.status !== 'returned') return { label: `ยังค้างคืน ${outstanding} ชิ้น`, tone: 'warning' }
   if (handover.returned?.outcome === 'completed') return { label: 'เสร็จสิ้น', tone: 'brand' }
-  return isLateReturn(handover) ? { label: 'เกินกำหนด', tone: 'warning' } : { label: 'คืนแล้ว', tone: 'success' }
+  return isLateReturn(handover)
+    ? { label: 'เกินกำหนด', tone: 'warning' }
+    : { label: 'คืนแล้ว', tone: 'success' }
 }
 
 function DoneContent({ handover }: { handover: Handover }) {
@@ -37,9 +55,16 @@ function DoneContent({ handover }: { handover: Handover }) {
   // Never show a done screen for a return that was not recorded. Seeded closed loans have no visit record:
   // they show the outcome without visit details.
   // Never picked up and released by the system: there is nothing to return (E2b-Q8).
-  if (handover.autoReleased) return <StatusNotice message={AUTO_RELEASE_TEXT} action="กลับรายการคืน" to={RETURNS_LIST} />
+  if (handover.autoReleased)
+    return <StatusNotice message={AUTO_RELEASE_TEXT} action="กลับรายการคืน" to={RETURNS_LIST} />
   if (!last && handover.status !== 'returned') {
-    return <StatusNotice message="ยังไม่มีการบันทึกการคืนรายการนี้" action="ไปหน้ารับคืน" to={returnDetailPath(handover.id)} />
+    return (
+      <StatusNotice
+        message="ยังไม่มีการบันทึกการคืนรายการนี้"
+        action="ไปหน้ารับคืน"
+        to={returnDetailPath(handover.id)}
+      />
+    )
   }
 
   const open = outstandingOf(handover)
@@ -59,20 +84,27 @@ function DoneContent({ handover }: { handover: Handover }) {
       <ReturnBorrowerCard handover={handover} />
 
       {/* PROPOSAL (new UI text): the outcome of this visit (not in `1:1861`). */}
-      <section aria-label="ผลการรับคืน" className={cardClass('frosted', 'flex w-full flex-col gap-2 p-3.5')}>
+      <section
+        aria-label="ผลการรับคืน"
+        className={cardClass('frosted', 'flex w-full flex-col gap-2 p-3.5')}
+      >
         <div className="flex items-center justify-between gap-2">
           <p className="text-body font-semibold text-text-card-title">บันทึกการคืน #{handover.code}</p>
           <Badge tone={badge.tone}>{badge.label}</Badge>
         </div>
         {last && (
           <p className="text-meta font-normal text-text-muted">
-            ครั้งที่ {batches.length} · {formatNumericDate(last.date)} {last.time} · รับคืนครั้งนี้ {visitTotal} ชิ้น
+            ครั้งที่ {batches.length} · {formatNumericDate(last.date)} {last.time} · รับคืนครั้งนี้{' '}
+            {visitTotal} ชิ้น
           </p>
         )}
         {thisVisit.length > 0 && (
           <ul aria-label="บันทึกครั้งนี้" className="flex flex-col gap-1">
             {thisVisit.map(({ item, tally }) => (
-              <li key={item.code} className="flex items-center justify-between gap-2 text-meta text-text-card-title">
+              <li
+                key={item.code}
+                className="flex items-center justify-between gap-2 text-meta text-text-card-title"
+              >
                 <span className="min-w-0 truncate">{item.name}</span>
                 <span className="shrink-0 font-semibold text-brand-indigo">{tallyText(tally)}</span>
               </li>
@@ -80,7 +112,9 @@ function DoneContent({ handover }: { handover: Handover }) {
           </ul>
         )}
         {handover.returned && (
-          <p className="text-meta font-normal text-text-muted">วันที่คืนจริง {formatNumericDate(handover.returned.date)}</p>
+          <p className="text-meta font-normal text-text-muted">
+            วันที่คืนจริง {formatNumericDate(handover.returned.date)}
+          </p>
         )}
         {last?.note && <p className="text-meta text-text-card-title">หมายเหตุ: {last.note}</p>}
         {photos.length > 0 && (
@@ -97,7 +131,12 @@ function DoneContent({ handover }: { handover: Handover }) {
         // A seeded closed loan has no visit record: everything is accounted for.
         const progress = last
           ? lineProgress(handover, item)
-          : { borrowed: item.approvedQuantity, recorded: item.approvedQuantity, outstanding: 0, tally: emptyTally() }
+          : {
+              borrowed: item.approvedQuantity,
+              recorded: item.approvedQuantity,
+              outstanding: 0,
+              tally: emptyTally(),
+            }
         return (
           <section key={item.code} aria-label={item.name} className={itemCard}>
             <div className="flex flex-col gap-1">

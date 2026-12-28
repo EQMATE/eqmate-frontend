@@ -20,7 +20,11 @@ export function LoadingState({
     <div role="status" aria-live="polite" className={cn('flex flex-col gap-[17px]', className)}>
       <span className="sr-only">{label}</span>
       {Array.from({ length: count }, (_, index) => (
-        <div key={index} aria-hidden="true" className={cardClass('glass', cn('animate-pulse', itemClassName))} />
+        <div
+          key={index}
+          aria-hidden="true"
+          className={cardClass('glass', cn('animate-pulse', itemClassName))}
+        />
       ))}
     </div>
   )
@@ -34,7 +38,12 @@ type EmptyStateProps = {
 
 export function EmptyState({ message, action, className }: EmptyStateProps) {
   return (
-    <div className={cardClass('glass', cn('flex w-full flex-col items-center gap-3 px-5 py-6 text-center', className))}>
+    <div
+      className={cardClass(
+        'glass',
+        cn('flex w-full flex-col items-center gap-3 px-5 py-6 text-center', className),
+      )}
+    >
       <p className="text-body text-text-muted">{message}</p>
       {action && (
         <Button size="sm" onClick={action.onClick}>
@@ -55,7 +64,10 @@ export function ErrorState({ message = 'โหลดข้อมูลไม่�
   return (
     <div
       role="alert"
-      className={cardClass('glass', cn('flex w-full flex-col items-center gap-3 px-5 py-6 text-center', className))}
+      className={cardClass(
+        'glass',
+        cn('flex w-full flex-col items-center gap-3 px-5 py-6 text-center', className),
+      )}
     >
       <p className="text-body text-text-muted">{message}</p>
       <Button size="sm" onClick={onRetry}>

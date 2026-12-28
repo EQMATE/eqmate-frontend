@@ -10,7 +10,12 @@
 // - HISTORY: req-8 is rejected with a stored reason; req-9 was cancelled by the borrower before handover.
 // The Canon camera is DC-003: DC-001 is the Sony A7III of the stock screens (features/inventory).
 // The Dashboard is derived from these records and the handovers (handover.ts `buildDashboard`).
-import { formatNumericDate, formatNumericDateTime, formatShortPeriod, daysBetween } from '../../utils/date'
+import {
+  formatNumericDate,
+  formatNumericDateTime,
+  formatShortPeriod,
+  daysBetween,
+} from '../../utils/date'
 import { initialApprovals } from './approval'
 import type { BorrowRequest, PolicyRule, ReviewItem } from './types'
 
@@ -33,7 +38,11 @@ function requestRecord(seed: RequestSeed): BorrowRequest {
 
 /** Approved seeds store the quantities the review page would have approved (min(requested, available)). */
 function approved(seed: Omit<RequestSeed, 'status' | 'approvedQuantities'>): BorrowRequest {
-  return requestRecord({ ...seed, status: 'approved', approvedQuantities: initialApprovals(seed.items) })
+  return requestRecord({
+    ...seed,
+    status: 'approved',
+    approvedQuantities: initialApprovals(seed.items),
+  })
 }
 
 const canonPolicy = {
@@ -68,12 +77,48 @@ function crossClubPolicy(clubName: string, days: number, pieces: number) {
 }
 
 const borrowers = {
-  somchai: { id: 'b-somchai', name: 'สมชาย ใจดี', studentId: '660610123', clubName: 'ชมรมถ่ายภาพ', score: { value: 4.6, label: 'ดี' } },
-  somo: { id: 'b-somo', name: 'ส้มโอ', studentId: '660610999', clubName: 'ชมรมดนตรี', score: { value: 4.5, label: 'ดี' } },
-  mangkhut: { id: 'b-mangkhut', name: 'มังคุด', studentId: '660610456', clubName: 'ชมรมถ่ายภาพ', score: { value: 4.2, label: 'ดี' } },
-  lamyai: { id: 'b-lamyai', name: 'ลำไย', studentId: '660610811', clubName: 'ชมรมถ่ายภาพ', score: { value: 4.8, label: 'ดีมาก' } },
-  tonkhao: { id: 'b-tonkhao', name: 'ต้นข้าว', studentId: '650610123', clubName: 'ชมรมถ่ายภาพ', score: { value: 4.4, label: 'ดี' } },
-  kluay: { id: 'b-kluay', name: 'กล้วย', studentId: '640610024', clubName: 'ชมรมคอมพิวเตอร์', score: { value: 3.9, label: 'พอใช้' } },
+  somchai: {
+    id: 'b-somchai',
+    name: 'สมชาย ใจดี',
+    studentId: '660610123',
+    clubName: 'ชมรมถ่ายภาพ',
+    score: { value: 4.6, label: 'ดี' },
+  },
+  somo: {
+    id: 'b-somo',
+    name: 'ส้มโอ',
+    studentId: '660610999',
+    clubName: 'ชมรมดนตรี',
+    score: { value: 4.5, label: 'ดี' },
+  },
+  mangkhut: {
+    id: 'b-mangkhut',
+    name: 'มังคุด',
+    studentId: '660610456',
+    clubName: 'ชมรมถ่ายภาพ',
+    score: { value: 4.2, label: 'ดี' },
+  },
+  lamyai: {
+    id: 'b-lamyai',
+    name: 'ลำไย',
+    studentId: '660610811',
+    clubName: 'ชมรมถ่ายภาพ',
+    score: { value: 4.8, label: 'ดีมาก' },
+  },
+  tonkhao: {
+    id: 'b-tonkhao',
+    name: 'ต้นข้าว',
+    studentId: '650610123',
+    clubName: 'ชมรมถ่ายภาพ',
+    score: { value: 4.4, label: 'ดี' },
+  },
+  kluay: {
+    id: 'b-kluay',
+    name: 'กล้วย',
+    studentId: '640610024',
+    clubName: 'ชมรมคอมพิวเตอร์',
+    score: { value: 3.9, label: 'พอใช้' },
+  },
 } satisfies Record<string, BorrowRequest['borrower']>
 
 /** Shared with handoverMocks.ts, so a borrower reads the same everywhere. */
@@ -86,14 +131,36 @@ const somoPolicy = {
     { label: 'ระยะยืม 3 วัน', limit: 'สูงสุด 7 วัน' },
     { label: 'จำนวน 5 ชิ้น/คำขอ', limit: 'สูงสุด 5 ชิ้น' },
   ],
-  endorser: { name: 'อรวี ใจงาม', roleLabel: 'ผู้รับรอง · Group Admin ชมรมดนตรี', statusLabel: 'รับรองแล้ว' },
+  endorser: {
+    name: 'อรวี ใจงาม',
+    roleLabel: 'ผู้รับรอง · Group Admin ชมรมดนตรี',
+    statusLabel: 'รับรองแล้ว',
+  },
 }
 
 /** The `1:2327` lines: Canon 3 requested / 2 available (short), Manfrotto 2 of 6. */
 function checkAndApproveItems(): ReviewItem[] {
   return [
-    { id: 'dc-003', name: 'กล้อง DSLR Canon EOS', code: 'DC-003', trackingType: 'trackable', requestedQuantity: 3, availableQuantity: 2, reservedQuantity: 5, damagedQuantity: 1 },
-    { id: 'dc-002', name: 'ขาตั้งกล้อง Manfrotto', code: 'DC-002', trackingType: 'pool', requestedQuantity: 2, availableQuantity: 6, reservedQuantity: 1, damagedQuantity: 0 },
+    {
+      id: 'dc-003',
+      name: 'กล้อง DSLR Canon EOS',
+      code: 'DC-003',
+      trackingType: 'trackable',
+      requestedQuantity: 3,
+      availableQuantity: 2,
+      reservedQuantity: 5,
+      damagedQuantity: 1,
+    },
+    {
+      id: 'dc-002',
+      name: 'ขาตั้งกล้อง Manfrotto',
+      code: 'DC-002',
+      trackingType: 'pool',
+      requestedQuantity: 2,
+      availableQuantity: 6,
+      reservedQuantity: 1,
+      damagedQuantity: 0,
+    },
   ]
 }
 
@@ -112,12 +179,44 @@ export const mockRequests: BorrowRequest[] = [
     activityName: 'ถ่ายภาพงานกีฬาสี',
     policy: {
       ...canonPolicy,
-      rules: [canonPolicy.rules[0], canonPolicy.rules[1], { label: 'จำนวน 5 ชิ้น/คำขอ', limit: 'สูงสุด 10 ชิ้น' }, canonPolicy.rules[3]],
+      rules: [
+        canonPolicy.rules[0],
+        canonPolicy.rules[1],
+        { label: 'จำนวน 5 ชิ้น/คำขอ', limit: 'สูงสุด 10 ชิ้น' },
+        canonPolicy.rules[3],
+      ],
     },
     items: [
-      { id: 'dc-003', name: 'กล้อง DSLR Canon EOS', code: 'DC-003', trackingType: 'trackable', requestedQuantity: 2, availableQuantity: 3, reservedQuantity: 1, damagedQuantity: 1 },
-      { id: 'dc-002', name: 'ขาตั้งกล้อง', code: 'DC-002', trackingType: 'pool', requestedQuantity: 1, availableQuantity: 4, reservedQuantity: 1, damagedQuantity: 0 },
-      { id: 'au-003', name: 'ไมโครโฟนไร้สาย', code: 'AU-003', trackingType: 'trackable', requestedQuantity: 2, availableQuantity: 2, reservedQuantity: 0, damagedQuantity: 0 },
+      {
+        id: 'dc-003',
+        name: 'กล้อง DSLR Canon EOS',
+        code: 'DC-003',
+        trackingType: 'trackable',
+        requestedQuantity: 2,
+        availableQuantity: 3,
+        reservedQuantity: 1,
+        damagedQuantity: 1,
+      },
+      {
+        id: 'dc-002',
+        name: 'ขาตั้งกล้อง',
+        code: 'DC-002',
+        trackingType: 'pool',
+        requestedQuantity: 1,
+        availableQuantity: 4,
+        reservedQuantity: 1,
+        damagedQuantity: 0,
+      },
+      {
+        id: 'au-003',
+        name: 'ไมโครโฟนไร้สาย',
+        code: 'AU-003',
+        trackingType: 'trackable',
+        requestedQuantity: 2,
+        availableQuantity: 2,
+        reservedQuantity: 0,
+        damagedQuantity: 0,
+      },
     ],
   }),
   approved({
@@ -147,7 +246,16 @@ export const mockRequests: BorrowRequest[] = [
     activityName: 'ถ่ายภาพรับปริญญา',
     policy: inClubPolicy(1, 2),
     items: [
-      { id: 'dc-003', name: 'กล้อง DSLR Canon EOS', code: 'DC-003', trackingType: 'trackable', requestedQuantity: 2, availableQuantity: 2, reservedQuantity: 3, damagedQuantity: 1 },
+      {
+        id: 'dc-003',
+        name: 'กล้อง DSLR Canon EOS',
+        code: 'DC-003',
+        trackingType: 'trackable',
+        requestedQuantity: 2,
+        availableQuantity: 2,
+        reservedQuantity: 3,
+        damagedQuantity: 1,
+      },
     ],
   }),
   requestRecord({
@@ -163,8 +271,26 @@ export const mockRequests: BorrowRequest[] = [
     activityName: 'ถ่ายภาพงานรับน้อง',
     policy: canonPolicy,
     items: [
-      { id: 'dc-003', name: 'กล้อง DSLR Canon EOS', code: 'DC-003', trackingType: 'trackable', requestedQuantity: 2, availableQuantity: 6, reservedQuantity: 3, damagedQuantity: 1 },
-      { id: 'dc-002', name: 'ขาตั้งกล้อง Manfrotto', code: 'DC-002', trackingType: 'pool', requestedQuantity: 2, availableQuantity: 6, reservedQuantity: 1, damagedQuantity: 0 },
+      {
+        id: 'dc-003',
+        name: 'กล้อง DSLR Canon EOS',
+        code: 'DC-003',
+        trackingType: 'trackable',
+        requestedQuantity: 2,
+        availableQuantity: 6,
+        reservedQuantity: 3,
+        damagedQuantity: 1,
+      },
+      {
+        id: 'dc-002',
+        name: 'ขาตั้งกล้อง Manfrotto',
+        code: 'DC-002',
+        trackingType: 'pool',
+        requestedQuantity: 2,
+        availableQuantity: 6,
+        reservedQuantity: 1,
+        damagedQuantity: 0,
+      },
     ],
   }),
   requestRecord({
@@ -194,7 +320,16 @@ export const mockRequests: BorrowRequest[] = [
     activityName: 'สัมภาษณ์ศิษย์เก่า',
     policy: inClubPolicy(1, 1),
     items: [
-      { id: 'au-003', name: 'ไมโครโฟนไร้สาย', code: 'AU-003', trackingType: 'trackable', requestedQuantity: 1, availableQuantity: 2, reservedQuantity: 0, damagedQuantity: 0 },
+      {
+        id: 'au-003',
+        name: 'ไมโครโฟนไร้สาย',
+        code: 'AU-003',
+        trackingType: 'trackable',
+        requestedQuantity: 1,
+        availableQuantity: 2,
+        reservedQuantity: 0,
+        damagedQuantity: 0,
+      },
     ],
   }),
   requestRecord({
@@ -210,8 +345,26 @@ export const mockRequests: BorrowRequest[] = [
     activityName: 'ถ่ายวิดีโอแนะนำชมรม',
     policy: crossClubPolicy('ชมรมคอมพิวเตอร์', 1, 3),
     items: [
-      { id: 'lt-001', name: 'ไฟสตูดิโอ LED', code: 'LT-001', trackingType: 'pool', requestedQuantity: 2, availableQuantity: 3, reservedQuantity: 0, damagedQuantity: 0 },
-      { id: 'dc-002', name: 'ขาตั้งกล้อง Manfrotto', code: 'DC-002', trackingType: 'pool', requestedQuantity: 1, availableQuantity: 6, reservedQuantity: 1, damagedQuantity: 0 },
+      {
+        id: 'lt-001',
+        name: 'ไฟสตูดิโอ LED',
+        code: 'LT-001',
+        trackingType: 'pool',
+        requestedQuantity: 2,
+        availableQuantity: 3,
+        reservedQuantity: 0,
+        damagedQuantity: 0,
+      },
+      {
+        id: 'dc-002',
+        name: 'ขาตั้งกล้อง Manfrotto',
+        code: 'DC-002',
+        trackingType: 'pool',
+        requestedQuantity: 1,
+        availableQuantity: 6,
+        reservedQuantity: 1,
+        damagedQuantity: 0,
+      },
     ],
   }),
   requestRecord({
@@ -229,7 +382,16 @@ export const mockRequests: BorrowRequest[] = [
     activityName: 'คอนเสิร์ตชมรมดนตรี',
     policy: somoPolicy,
     items: [
-      { id: 'dc-003', name: 'กล้อง DSLR Canon EOS', code: 'DC-003', trackingType: 'trackable', requestedQuantity: 2, availableQuantity: 0, reservedQuantity: 5, damagedQuantity: 1 },
+      {
+        id: 'dc-003',
+        name: 'กล้อง DSLR Canon EOS',
+        code: 'DC-003',
+        trackingType: 'trackable',
+        requestedQuantity: 2,
+        availableQuantity: 0,
+        reservedQuantity: 5,
+        damagedQuantity: 1,
+      },
     ],
   }),
   requestRecord({
@@ -246,7 +408,16 @@ export const mockRequests: BorrowRequest[] = [
     activityName: 'ถ่ายภาพทริปชมรม',
     policy: inClubPolicy(2, 1),
     items: [
-      { id: 'lt-001', name: 'ไฟสตูดิโอ LED', code: 'LT-001', trackingType: 'pool', requestedQuantity: 1, availableQuantity: 3, reservedQuantity: 0, damagedQuantity: 0 },
+      {
+        id: 'lt-001',
+        name: 'ไฟสตูดิโอ LED',
+        code: 'LT-001',
+        trackingType: 'pool',
+        requestedQuantity: 1,
+        availableQuantity: 3,
+        reservedQuantity: 0,
+        damagedQuantity: 0,
+      },
     ],
   }),
   // Approved and never collected: waiting handover TX021, in its no-show grace period on mock today.
@@ -263,7 +434,16 @@ export const mockRequests: BorrowRequest[] = [
     activityName: 'จัดสถานที่กิจกรรมชมรม',
     policy: crossClubPolicy('ชมรมคอมพิวเตอร์', 3, 2),
     items: [
-      { id: 'of-002', name: 'เทปพันสายไฟ', code: 'OF-002', trackingType: 'pool', requestedQuantity: 2, availableQuantity: 5, reservedQuantity: 0, damagedQuantity: 0 },
+      {
+        id: 'of-002',
+        name: 'เทปพันสายไฟ',
+        code: 'OF-002',
+        trackingType: 'pool',
+        requestedQuantity: 2,
+        availableQuantity: 5,
+        reservedQuantity: 0,
+        damagedQuantity: 0,
+      },
     ],
   }),
 ]

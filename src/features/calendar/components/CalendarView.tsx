@@ -32,7 +32,10 @@ type CalendarViewProps = {
   items: CalendarItem[]
 }
 
-const HOURS = Array.from({ length: (DAY_END_MINUTES - DAY_START_MINUTES) / 60 + 1 }, (_, index) => 8 + index)
+const HOURS = Array.from(
+  { length: (DAY_END_MINUTES - DAY_START_MINUTES) / 60 + 1 },
+  (_, index) => 8 + index,
+)
 const LEGEND = [
   { label: 'รับของ', swatch: 'bg-brand-primary' },
   { label: 'คืนของ', swatch: 'bg-status-success' },
@@ -58,7 +61,13 @@ function parseDay(value: string | null, range: { first: string; last: string }):
  * `?date=` is the selected day, `?item=<inventory id>` limits it to one item (chip under the subtitle).
  * MOCK: events come from the handover mock data (services/calendarEvents.ts).
  */
-export default function CalendarView({ loading, failed, onRetry, events, items }: CalendarViewProps) {
+export default function CalendarView({
+  loading,
+  failed,
+  onRetry,
+  events,
+  items,
+}: CalendarViewProps) {
   const [params, setParams] = useSearchParams()
   // The range comes from every event, so the ?item= filter does not move the strip.
   const range = useMemo(() => calendarRange(events), [events])
@@ -81,7 +90,10 @@ export default function CalendarView({ loading, failed, onRetry, events, items }
   else if (failed) body = <ErrorState onRetry={onRetry} />
   else if (itemId && !item) {
     body = (
-      <EmptyState message="ไม่พบอุปกรณ์นี้ อาจถูกลบไปแล้ว" action={{ label: 'ดูทุกอุปกรณ์', onClick: clearItem }} />
+      <EmptyState
+        message="ไม่พบอุปกรณ์นี้ อาจถูกลบไปแล้ว"
+        action={{ label: 'ดูทุกอุปกรณ์', onClick: clearItem }}
+      />
     )
   } else {
     const scoped = itemId ? eventsForItem(events, itemId) : events
@@ -119,7 +131,10 @@ export default function CalendarView({ loading, failed, onRetry, events, items }
         {showDays && (
           <ul className="flex flex-wrap items-center gap-x-3 gap-y-1" aria-label="สีของรายการ">
             {LEGEND.map((entry) => (
-              <li key={entry.label} className="flex items-center gap-1 text-micro leading-[normal] font-medium text-text-muted">
+              <li
+                key={entry.label}
+                className="flex items-center gap-1 text-micro leading-[normal] font-medium text-text-muted"
+              >
                 <span aria-hidden="true" className={cn('size-2.5 rounded-[3px]', entry.swatch)} />
                 {entry.label}
               </li>
@@ -139,7 +154,10 @@ function HourGrid({ date, events, filtered }: HourGridProps) {
   const nowTop = nowLineTop(date, minutesOf(MOCK_NOW_TIME))
 
   return (
-    <section aria-label={`ตารางวันที่ ${formatThaiDate(date)}`} className="rounded-lg bg-surface-card-strong p-3 shadow-neu-card">
+    <section
+      aria-label={`ตารางวันที่ ${formatThaiDate(date)}`}
+      className="rounded-lg bg-surface-card-strong p-3 shadow-neu-card"
+    >
       <div className="relative h-[506px] w-full">
         {HOURS.map((hour, index) => (
           <div key={hour}>
@@ -149,7 +167,10 @@ function HourGrid({ date, events, filtered }: HourGridProps) {
             >
               {String(hour).padStart(2, '0')}:00
             </p>
-            <div className="absolute right-0 left-[50px] h-px bg-border-chip" style={{ top: index * HOUR_PX }} />
+            <div
+              className="absolute right-0 left-[50px] h-px bg-border-chip"
+              style={{ top: index * HOUR_PX }}
+            />
           </div>
         ))}
         <div className="absolute inset-y-0 right-[2px] left-[52px]">
@@ -159,7 +180,10 @@ function HourGrid({ date, events, filtered }: HourGridProps) {
         </div>
         {nowTop !== null && (
           <div role="img" aria-label={`ตอนนี้ ${MOCK_NOW_TIME}`} data-testid="now-line">
-            <div className="absolute right-0 left-[46px] h-0.5 bg-status-danger-text" style={{ top: nowTop }} />
+            <div
+              className="absolute right-0 left-[46px] h-0.5 bg-status-danger-text"
+              style={{ top: nowTop }}
+            />
             <div
               className="absolute left-[44px] size-2 rounded-full bg-status-danger-text"
               style={{ top: nowTop - 3 }}
@@ -167,7 +191,10 @@ function HourGrid({ date, events, filtered }: HourGridProps) {
           </div>
         )}
         {events.length === 0 && (
-          <p role="status" className="absolute inset-x-[52px] top-[140px] text-center text-body text-text-muted">
+          <p
+            role="status"
+            className="absolute inset-x-[52px] top-[140px] text-center text-body text-text-muted"
+          >
             {filtered ? 'ไม่มีรายการของอุปกรณ์นี้' : 'ไม่มีรายการ'}ในวันที่ {formatThaiDate(date)}
           </p>
         )}

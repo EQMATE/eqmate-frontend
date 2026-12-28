@@ -40,7 +40,9 @@ export function useSaveReturnPoint() {
   return useMutation({
     mutationFn: async (point: ReturnPoint) => {
       // A removed photo is released only now, so discarding the form never breaks the saved one.
-      stored?.photos.filter((photo) => !point.photos.includes(photo)).forEach((photo) => URL.revokeObjectURL(photo))
+      stored?.photos
+        .filter((photo) => !point.photos.includes(photo))
+        .forEach((photo) => URL.revokeObjectURL(photo))
       stored = point
       return point
     },

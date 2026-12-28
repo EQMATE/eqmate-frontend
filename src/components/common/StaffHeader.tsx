@@ -14,7 +14,11 @@ type StaffHeaderProps = {
   hasUnreadNotifications?: boolean
 }
 
-export default function StaffHeader({ subtitle, user, hasUnreadNotifications = false }: StaffHeaderProps) {
+export default function StaffHeader({
+  subtitle,
+  user,
+  hasUnreadNotifications = false,
+}: StaffHeaderProps) {
   return (
     <header className="page-box relative pt-[calc(env(safe-area-inset-top)+23px)] pb-[34px]">
       <div className="flex h-6 items-center justify-center gap-1.5 text-caption font-medium text-text-secondary">
@@ -25,7 +29,9 @@ export default function StaffHeader({ subtitle, user, hasUnreadNotifications = f
           ·
         </span>
         <span className="pl-0.5">
-          {user?.club ?? <span className="inline-block h-3 w-16 animate-pulse rounded-full bg-white/60" />}
+          {user?.club ?? (
+            <span className="inline-block h-3 w-16 animate-pulse rounded-full bg-white/60" />
+          )}
         </span>
       </div>
 
@@ -49,7 +55,9 @@ export default function StaffHeader({ subtitle, user, hasUnreadNotifications = f
         <div className="mt-[9px] flex min-w-0 flex-col gap-1">
           <p className="text-caption leading-[15px] text-text-secondary">สวัสดี</p>
           <p className="truncate text-title-user leading-6 text-text-primary">
-            {user?.name ?? <span className="inline-block h-5 w-40 animate-pulse rounded-full bg-white/60" />}
+            {user?.name ?? (
+              <span className="inline-block h-5 w-40 animate-pulse rounded-full bg-white/60" />
+            )}
           </p>
           <p className="text-caption leading-[15px] font-normal text-text-secondary">{subtitle}</p>
         </div>

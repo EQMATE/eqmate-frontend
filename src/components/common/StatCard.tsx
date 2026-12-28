@@ -23,7 +23,9 @@ export function OverviewStatCard({ value, label, tone }: OverviewStatCardProps) 
       )}
     >
       <span className="text-display-stat">{value}</span>
-      <span className="mt-[15px] w-[70px] text-center text-stat-label-lg leading-[18px]">{label}</span>
+      <span className="mt-[15px] w-[70px] text-center text-stat-label-lg leading-[18px]">
+        {label}
+      </span>
     </div>
   )
 }
@@ -31,10 +33,26 @@ export function OverviewStatCard({ value, label, tone }: OverviewStatCardProps) 
 export type StatTone = 'brand' | 'success' | 'warning' | 'danger'
 
 const statTone: Record<StatTone, { circle: string; value: string; label: string }> = {
-  brand: { circle: 'bg-(image:--gradient-status-brand)', value: 'text-brand-indigo', label: 'text-brand-primary' },
-  success: { circle: 'bg-(image:--gradient-status-success)', value: 'text-status-success', label: 'text-status-success' },
-  warning: { circle: 'bg-(image:--gradient-status-warning)', value: 'text-status-warning', label: 'text-status-warning-label' },
-  danger: { circle: 'bg-(image:--gradient-status-danger)', value: 'text-status-danger', label: 'text-status-danger' },
+  brand: {
+    circle: 'bg-(image:--gradient-status-brand)',
+    value: 'text-brand-indigo',
+    label: 'text-brand-primary',
+  },
+  success: {
+    circle: 'bg-(image:--gradient-status-success)',
+    value: 'text-status-success',
+    label: 'text-status-success',
+  },
+  warning: {
+    circle: 'bg-(image:--gradient-status-warning)',
+    value: 'text-status-warning',
+    label: 'text-status-warning-label',
+  },
+  danger: {
+    circle: 'bg-(image:--gradient-status-danger)',
+    value: 'text-status-danger',
+    label: 'text-status-danger',
+  },
 }
 
 type StatCardProps = {
@@ -48,7 +66,15 @@ type StatCardProps = {
   onClick: () => void
 }
 
-export function StatCard({ value, label, icon, tone, selected = false, iconClass = 'size-8', onClick }: StatCardProps) {
+export function StatCard({
+  value,
+  label,
+  icon,
+  tone,
+  selected = false,
+  iconClass = 'size-8',
+  onClick,
+}: StatCardProps) {
   const style = statTone[tone]
   return (
     <button

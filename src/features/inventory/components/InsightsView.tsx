@@ -18,7 +18,8 @@ import {
 
 /** Glass card of `116:1036`: translucent white, white hairline, blur and a soft violet shadow. */
 const glass = 'border border-white/95 shadow-ai-card backdrop-blur-[12px]'
-const chip = 'inline-flex shrink-0 items-center rounded-pill px-[9px] py-[3px] text-micro leading-[1.5] font-semibold whitespace-nowrap'
+const chip =
+  'inline-flex shrink-0 items-center rounded-pill px-[9px] py-[3px] text-micro leading-[1.5] font-semibold whitespace-nowrap'
 const chipTone: Record<Tone, string> = {
   danger: 'bg-status-danger-tint text-status-danger-text',
   warning: 'bg-status-warning-tint text-status-warning-deep',
@@ -28,7 +29,8 @@ const chipTone: Record<Tone, string> = {
  * AI-2: the buttons keep their Figma look but are disabled (no action, no toast, no success state).
  * The colours are set explicitly, so they are not greyed out.
  */
-const buttonBase = 'flex min-w-0 items-center justify-center rounded-[22px] px-4 text-caption leading-[1.5] font-bold whitespace-nowrap'
+const buttonBase =
+  'flex min-w-0 items-center justify-center rounded-[22px] px-4 text-caption leading-[1.5] font-bold whitespace-nowrap'
 const buttonPrimary = cn(buttonBase, 'bg-brand-primary text-text-on-brand shadow-ai-button')
 const buttonSoft = cn(buttonBase, 'border bg-white/80 text-brand-primary')
 
@@ -41,19 +43,28 @@ export default function InsightsView() {
   return (
     <>
       <SummaryCard />
-      <p className="-mt-0.5 text-center text-micro leading-[1.5] font-medium text-text-muted">{AI_DISCLAIMER}</p>
+      <p className="-mt-0.5 text-center text-micro leading-[1.5] font-medium text-text-muted">
+        {AI_DISCLAIMER}
+      </p>
 
       <SectionHeading title="ควรทำก่อน" first />
       <TopActionCard />
       {OTHER_ACTIONS.map((action) => (
         <article
           key={action.title}
-          className={cn(glass, 'flex items-center gap-3 rounded-lg bg-surface-ai-glass-soft px-3.5 py-3')}
+          className={cn(
+            glass,
+            'flex items-center gap-3 rounded-lg bg-surface-ai-glass-soft px-3.5 py-3',
+          )}
         >
           <IconOrb icon={action.icon} size="sm" />
           <div className="flex min-w-0 flex-1 flex-col gap-px leading-[1.5]">
-            <h3 className="text-caption leading-[1.5] font-bold text-text-card-title">{action.title}</h3>
-            <p className="text-micro leading-[1.5] font-medium text-text-queue-meta">{action.detail}</p>
+            <h3 className="text-caption leading-[1.5] font-bold text-text-card-title">
+              {action.title}
+            </h3>
+            <p className="text-micro leading-[1.5] font-medium text-text-queue-meta">
+              {action.detail}
+            </p>
           </div>
           <Chevron />
         </article>
@@ -65,7 +76,10 @@ export default function InsightsView() {
       ))}
 
       <SectionHeading title="ควรเตือนคืนล่วงหน้า" subtitle={LATE_THRESHOLD} />
-      <section aria-label="ควรเตือนคืนล่วงหน้า" className={cn(glass, 'flex flex-col gap-3.5 rounded-lg bg-surface-ai-glass-soft p-4')}>
+      <section
+        aria-label="ควรเตือนคืนล่วงหน้า"
+        className={cn(glass, 'flex flex-col gap-3.5 rounded-lg bg-surface-ai-glass-soft p-4')}
+      >
         {LATE_RETURNS.map((row, index) => (
           <div key={row.title} className="contents">
             {index > 0 && <hr className="h-px border-0 bg-border-chip" />}
@@ -73,12 +87,22 @@ export default function InsightsView() {
               <div className="flex items-center gap-3">
                 <ChanceRing value={row.chance} tone={row.tone} />
                 <div className="flex min-w-0 flex-1 flex-col gap-px leading-[1.5]">
-                  <h3 className="text-card-title leading-[1.5] text-text-card-title">{row.title}</h3>
-                  <p className="text-meta leading-[1.5] font-medium text-text-card-title">{row.detail}</p>
-                  <p className="text-micro leading-[1.5] font-medium text-text-queue-meta">{row.note}</p>
+                  <h3 className="text-card-title leading-[1.5] text-text-card-title">
+                    {row.title}
+                  </h3>
+                  <p className="text-meta leading-[1.5] font-medium text-text-card-title">
+                    {row.detail}
+                  </p>
+                  <p className="text-micro leading-[1.5] font-medium text-text-queue-meta">
+                    {row.note}
+                  </p>
                 </div>
               </div>
-              <button type="button" disabled className={cn(buttonSoft, 'h-11 w-full border-brand-primary/28')}>
+              <button
+                type="button"
+                disabled
+                className={cn(buttonSoft, 'h-11 w-full border-brand-primary/28')}
+              >
                 ส่งแจ้งเตือน
               </button>
             </article>
@@ -92,11 +116,21 @@ export default function InsightsView() {
   )
 }
 
-function SectionHeading({ title, subtitle, first }: { title: string; subtitle?: string; first?: boolean }) {
+function SectionHeading({
+  title,
+  subtitle,
+  first,
+}: {
+  title: string
+  subtitle?: string
+  first?: boolean
+}) {
   return (
     <div className={cn('flex flex-col leading-[1.5]', !first && 'pt-2')}>
       <h2 className="text-card-title leading-[1.5] text-text-primary">{title}</h2>
-      {subtitle && <p className="text-micro leading-[1.5] font-medium text-text-queue-meta">{subtitle}</p>}
+      {subtitle && (
+        <p className="text-micro leading-[1.5] font-medium text-text-queue-meta">{subtitle}</p>
+      )}
     </div>
   )
 }
@@ -108,7 +142,11 @@ const STAR =
 function Glow({ className, style }: { className: string; style: CSSProperties }) {
   // The blur sits on the wrapper so it softens the clipped star instead of being clipped by it.
   return (
-    <div aria-hidden="true" className="pointer-events-none absolute -z-1 opacity-95 blur-[4.5px]" style={style}>
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute -z-1 opacity-95 blur-[4.5px]"
+      style={style}
+    >
       <div className={cn('size-full', className)} style={{ clipPath: STAR }} />
     </div>
   )
@@ -118,14 +156,28 @@ function SummaryCard() {
   return (
     <div className="relative">
       {/* Positions are the Figma offsets of `116:1037` / `116:1080` from the card; they sit behind the glass. */}
-      <Glow className="bg-(image:--gradient-ai-glow-pink)" style={{ right: -14, top: -26, width: 248, height: 229 }} />
-      <Glow className="bg-(image:--gradient-ai-glow-violet)" style={{ left: -25, top: -71, width: 206, height: 202 }} />
+      <Glow
+        className="bg-(image:--gradient-ai-glow-pink)"
+        style={{ right: -14, top: -26, width: 248, height: 229 }}
+      />
+      <Glow
+        className="bg-(image:--gradient-ai-glow-violet)"
+        style={{ left: -25, top: -71, width: 206, height: 202 }}
+      />
       <section
         aria-label={AI_SUMMARY.label}
-        className={cn(glass, 'relative flex flex-col overflow-hidden rounded-lg bg-surface-ai-glass')}
+        className={cn(
+          glass,
+          'relative flex flex-col overflow-hidden rounded-lg bg-surface-ai-glass',
+        )}
       >
-        <Icon name="sparkle" className="absolute top-[13px] right-3.5 size-[33px] text-brand-pink" />
-        <p className="px-4 pt-4 text-caption leading-[1.5] font-normal text-ai-label">{AI_SUMMARY.label}</p>
+        <Icon
+          name="sparkle"
+          className="absolute top-[13px] right-3.5 size-[33px] text-brand-pink"
+        />
+        <p className="px-4 pt-4 text-caption leading-[1.5] font-normal text-ai-label">
+          {AI_SUMMARY.label}
+        </p>
         <div className="mt-3 flex h-[62px] items-center gap-2.5 px-4 text-ai-headline">
           <p className="text-[56px] leading-[1.1] font-semibold">{AI_SUMMARY.count}</p>
           <div className="flex min-w-0 flex-1 flex-col leading-[1.5]">
@@ -138,7 +190,9 @@ function SummaryCard() {
           {AI_SUMMARY.strip.map((stat) => (
             <li key={stat.label} className="flex flex-col items-center">
               <p className="text-[30px] leading-[1.1] font-bold text-text-on-brand">{stat.value}</p>
-              <p className="text-meta leading-[1.5] font-normal text-text-on-brand/70">{stat.label}</p>
+              <p className="text-meta leading-[1.5] font-normal text-text-on-brand/70">
+                {stat.label}
+              </p>
             </li>
           ))}
         </ul>
@@ -182,14 +236,23 @@ function TopActionCard() {
         <IconOrb icon="clock" size="md" />
         <div className="flex min-w-0 flex-1 flex-col gap-0.5 leading-[1.5]">
           <h3 className="text-card-title leading-[1.5] text-text-card-title">{TOP_ACTION.title}</h3>
-          <p className="text-meta leading-[1.5] font-medium text-text-queue-meta">{TOP_ACTION.detail}</p>
+          <p className="text-meta leading-[1.5] font-medium text-text-queue-meta">
+            {TOP_ACTION.detail}
+          </p>
         </div>
       </div>
       <ul className="flex gap-1.5">
         {TOP_ACTION.evidence.map((stat) => (
-          <li key={stat.label} className="flex min-w-0 flex-1 flex-col items-center rounded-stat bg-surface-toggle py-2">
-            <p className={cn('text-banner-title leading-[1.25]', evidenceTone[stat.tone])}>{stat.value}</p>
-            <p className="text-micro leading-[1.5] font-medium whitespace-nowrap text-text-queue-meta">{stat.label}</p>
+          <li
+            key={stat.label}
+            className="flex min-w-0 flex-1 flex-col items-center rounded-stat bg-surface-toggle py-2"
+          >
+            <p className={cn('text-banner-title leading-[1.25]', evidenceTone[stat.tone])}>
+              {stat.value}
+            </p>
+            <p className="text-micro leading-[1.5] font-medium whitespace-nowrap text-text-queue-meta">
+              {stat.label}
+            </p>
           </li>
         ))}
       </ul>
@@ -197,7 +260,11 @@ function TopActionCard() {
         <button type="button" disabled className={cn(buttonPrimary, 'h-[31px] flex-1')}>
           {TOP_ACTION.primary}
         </button>
-        <button type="button" disabled className={cn(buttonSoft, 'h-[31px] flex-1 border-brand-primary')}>
+        <button
+          type="button"
+          disabled
+          className={cn(buttonSoft, 'h-[31px] flex-1 border-brand-primary')}
+        >
           {TOP_ACTION.secondary}
         </button>
       </div>
@@ -206,8 +273,14 @@ function TopActionCard() {
 }
 
 const missingTone = {
-  danger: { text: 'text-status-danger-text', slot: 'border-status-danger-text/90 bg-status-danger-text/16' },
-  warning: { text: 'text-status-warning-deep', slot: 'border-status-warning-deep/90 bg-status-warning-deep/16' },
+  danger: {
+    text: 'text-status-danger-text',
+    slot: 'border-status-danger-text/90 bg-status-danger-text/16',
+  },
+  warning: {
+    text: 'text-status-warning-deep',
+    slot: 'border-status-warning-deep/90 bg-status-warning-deep/16',
+  },
 }
 
 type ShortageProps = (typeof SHORTAGES)[number]
@@ -247,14 +320,18 @@ function ShortageCard({ name, window, level, tone, needed, usable, advice }: Sho
             className={cn(
               'h-[26px] min-w-0 flex-1',
               thin ? 'rounded-[3px]' : 'rounded-[5px]',
-              index < usable ? 'bg-brand-primary/85' : cn('border border-dashed', missingTone[tone].slot),
+              index < usable
+                ? 'bg-brand-primary/85'
+                : cn('border border-dashed', missingTone[tone].slot),
             )}
           />
         ))}
       </div>
       <p className="text-meta leading-[1.5] font-medium text-text-card-title">{advice}</p>
       {/* AI-1: not a link. */}
-      <p className="flex h-7 items-center justify-end text-meta leading-[1.5] text-brand-primary">รายละเอียด ›</p>
+      <p className="flex h-7 items-center justify-end text-meta leading-[1.5] text-brand-primary">
+        รายละเอียด ›
+      </p>
     </article>
   )
 }
@@ -269,9 +346,21 @@ function ChanceRing({ value, tone }: { value: number; tone: 'danger' | 'warning'
   const radius = 24.3
   const length = 2 * Math.PI * radius
   return (
-    <div role="img" aria-label={`โอกาสคืนช้า ${value}%`} className={cn('relative size-[54px] shrink-0', ringTone[tone].arc)}>
+    <div
+      role="img"
+      aria-label={`โอกาสคืนช้า ${value}%`}
+      className={cn('relative size-[54px] shrink-0', ringTone[tone].arc)}
+    >
       <svg viewBox="0 0 54 54" className="size-full -rotate-90" aria-hidden="true">
-        <circle cx="27" cy="27" r={radius} fill="none" stroke="currentColor" strokeOpacity={0.16} strokeWidth={5.4} />
+        <circle
+          cx="27"
+          cy="27"
+          r={radius}
+          fill="none"
+          stroke="currentColor"
+          strokeOpacity={0.16}
+          strokeWidth={5.4}
+        />
         <circle
           cx="27"
           cy="27"
@@ -284,7 +373,10 @@ function ChanceRing({ value, tone }: { value: number; tone: 'danger' | 'warning'
       </svg>
       <span
         aria-hidden="true"
-        className={cn('absolute inset-0 flex items-center justify-center text-caption leading-[1.5] font-bold', ringTone[tone].label)}
+        className={cn(
+          'absolute inset-0 flex items-center justify-center text-caption leading-[1.5] font-bold',
+          ringTone[tone].label,
+        )}
       >
         {value}%
       </span>
@@ -302,12 +394,19 @@ function ReplacementCard() {
         {LOSS_STATS.map((stat) => (
           <li key={stat.label} className="flex min-w-0 flex-1 flex-col items-center">
             <p className="text-headline leading-[1.2] text-brand-primary">{stat.value}</p>
-            <p className="text-micro leading-[1.5] font-medium text-text-queue-meta">{stat.label}</p>
+            <p className="text-micro leading-[1.5] font-medium text-text-queue-meta">
+              {stat.label}
+            </p>
           </li>
         ))}
       </ul>
       {REPLACEMENTS.map((row) => (
-        <ReplacementRow key={row.title} tag={<span className={cn(chip, chipTone[row.tone])}>{row.tag}</span>} title={row.title} detail={row.detail} />
+        <ReplacementRow
+          key={row.title}
+          tag={<span className={cn(chip, chipTone[row.tone])}>{row.tag}</span>}
+          title={row.title}
+          detail={row.detail}
+        />
       ))}
       <button type="button" disabled className={cn(buttonPrimary, 'h-11 w-full')}>
         ดูทั้งหมด

@@ -49,9 +49,13 @@ export default function EquipmentTicket({ item }: { item: EquipmentDetail }) {
             <Icon name="box" className="size-24 text-text-on-brand" />
           </span>
         )}
-        <p className="relative text-micro font-bold tracking-[2px] text-text-on-brand">EQUIPMENT PASS</p>
+        <p className="relative text-micro font-bold tracking-[2px] text-text-on-brand">
+          EQUIPMENT PASS
+        </p>
         <div className="relative flex flex-col items-start gap-1">
-          <h2 className="line-clamp-2 text-page-title leading-[37px] break-words text-text-on-brand max-[359px]:text-headline max-[359px]:leading-7">{item.name}</h2>
+          <h2 className="line-clamp-2 text-page-title leading-[37px] break-words text-text-on-brand max-[359px]:text-headline max-[359px]:leading-7">
+            {item.name}
+          </h2>
           <p className="text-caption leading-[15px] font-medium text-text-on-brand-soft">
             {item.code} · {isPool ? 'POOL · นับจำนวน' : 'TRACKABLE · ID รายชิ้น'}
           </p>
@@ -74,7 +78,9 @@ export default function EquipmentTicket({ item }: { item: EquipmentDetail }) {
       <dl className="grid grid-cols-2 gap-x-3 gap-y-3.5 bg-white px-[18px] pt-1 pb-[18px]">
         {facts.map(([label, value]) => (
           <div key={label} className="flex min-w-0 flex-col gap-[3px]">
-            <dt className="text-micro-xs leading-[11px] font-bold tracking-[0.72px] text-text-muted">{label}</dt>
+            <dt className="text-micro-xs leading-[11px] font-bold tracking-[0.72px] text-text-muted">
+              {label}
+            </dt>
             <dd className="truncate text-card-title leading-4 text-text-card-title">{value}</dd>
           </div>
         ))}
@@ -85,10 +91,18 @@ export default function EquipmentTicket({ item }: { item: EquipmentDetail }) {
       <div className="flex flex-col gap-2 rounded-b-ticket bg-white px-4 pt-0.5 pb-4">
         <div className="flex h-16 items-center rounded-stat bg-surface-stat px-1 py-2.5">
           {counts.map(([value, label, color], index) => (
-            <PoolCount key={label} value={value} label={label} className={`${countSize} ${color}`} divider={index > 0} />
+            <PoolCount
+              key={label}
+              value={value}
+              label={label}
+              className={`${countSize} ${color}`}
+              divider={index > 0}
+            />
           ))}
         </div>
-        <p className="text-center text-micro tracking-[3px] whitespace-pre text-text-muted max-[359px]:tracking-[1px]">{footer}</p>
+        <p className="text-center text-micro tracking-[3px] whitespace-pre text-text-muted max-[359px]:tracking-[1px]">
+          {footer}
+        </p>
       </div>
     </section>
   )

@@ -17,15 +17,53 @@ type StatusStyle = {
 }
 
 const STATUS: Record<UnitStatus, StatusStyle> = {
-  available: { stubLabel: 'ว่าง', chip: 'พร้อมใช้', icon: 'shareExport', color: 'text-brand-primary', tone: 'brand' },
-  reserved: { stubLabel: 'จอง', chip: 'จองไว้', icon: 'unavailable', color: 'text-status-warning-deep', tone: 'warning' },
-  borrowed: { stubLabel: 'ยืม', chip: 'ถูกยืม', icon: 'unavailable', color: 'text-status-warning-deep', tone: 'warning' },
-  damaged: { stubLabel: 'ชำรุด', chip: 'ชำรุด', icon: 'alert', color: 'text-status-danger-text', tone: 'danger' },
-  repair: { stubLabel: 'ส่งซ่อม', chip: 'ส่งซ่อม', icon: 'clock', color: 'text-status-warning-deep', tone: 'warning' },
+  available: {
+    stubLabel: 'ว่าง',
+    chip: 'พร้อมใช้',
+    icon: 'shareExport',
+    color: 'text-brand-primary',
+    tone: 'brand',
+  },
+  reserved: {
+    stubLabel: 'จอง',
+    chip: 'จองไว้',
+    icon: 'unavailable',
+    color: 'text-status-warning-deep',
+    tone: 'warning',
+  },
+  borrowed: {
+    stubLabel: 'ยืม',
+    chip: 'ถูกยืม',
+    icon: 'unavailable',
+    color: 'text-status-warning-deep',
+    tone: 'warning',
+  },
+  damaged: {
+    stubLabel: 'ชำรุด',
+    chip: 'ชำรุด',
+    icon: 'alert',
+    color: 'text-status-danger-text',
+    tone: 'danger',
+  },
+  repair: {
+    stubLabel: 'ส่งซ่อม',
+    chip: 'ส่งซ่อม',
+    icon: 'clock',
+    color: 'text-status-warning-deep',
+    tone: 'warning',
+  },
 }
 
 /** One asset ID of a trackable item (`1:5603`); tapping it edits that unit. */
-export default function AssetStub({ unit, to, state }: { unit: AssetUnit; to: string; state?: unknown }) {
+export default function AssetStub({
+  unit,
+  to,
+  state,
+}: {
+  unit: AssetUnit
+  to: string
+  state?: unknown
+}) {
   const status = STATUS[unit.status]
   return (
     <li className="w-full rounded-[16px] shadow-neu-card">

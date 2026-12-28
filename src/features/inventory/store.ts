@@ -36,7 +36,8 @@ function copyItem(item: EquipmentDetail): EquipmentDetail {
 }
 
 function totalsOf(items: EquipmentDetail[]): InventorySummary {
-  const sum = (pick: (item: EquipmentDetail) => number) => items.reduce((total, item) => total + pick(item), 0)
+  const sum = (pick: (item: EquipmentDetail) => number) =>
+    items.reduce((total, item) => total + pick(item), 0)
   return {
     total: sum((item) => item.totalUnits),
     available: sum((item) => item.availableUnits),
@@ -57,7 +58,11 @@ export const ASSET_PREFIXES = assetPrefixes(seedEquipment)
 /** Restores the seed (tests). */
 export function resetInventoryStore(): void {
   mockEquipment.splice(0, mockEquipment.length, ...seedEquipment.map(copyItem))
-  mockMovements.splice(0, mockMovements.length, ...seedMovements.map((movement) => ({ ...movement })))
+  mockMovements.splice(
+    0,
+    mockMovements.length,
+    ...seedMovements.map((movement) => ({ ...movement })),
+  )
 }
 
 /** The stat cards and หมด count, derived from the items (E0-Q3, AC-E4). */
@@ -133,7 +138,8 @@ function toUnits(ids: string[], rows: UnitRow[], label: string): AssetUnit[] {
   })
 }
 
-const damagedCount = (units: AssetUnit[]) => units.filter((unit) => unit.status === 'damaged').length
+const damagedCount = (units: AssetUnit[]) =>
+  units.filter((unit) => unit.status === 'damaged').length
 
 function assertFreeIds(ids: string[]) {
   const taken = takenUnitIds(ids, mockEquipment)

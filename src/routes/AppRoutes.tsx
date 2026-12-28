@@ -12,6 +12,7 @@ import EquipmentDetailPage from '../pages/member/EquipmentDetailPage'
 import MyBorrowingsPage from '../pages/member/MyBorrowingsPage'
 import ClubsPage from '../pages/member/ClubsPage'
 import ClubDetailPage from '../pages/member/ClubDetailPage'
+import NotificationSettingsPage from '../pages/member/NotificationSettingsPage'
 import NotificationsPage from '../pages/member/NotificationsPage'
 import ProfilePage from '../pages/member/ProfilePage'
 
@@ -32,7 +33,9 @@ const ReturnDonePage = lazy(() => import('../pages/staff/ReturnDonePage'))
 const ReturnPointPage = lazy(() => import('../pages/staff/ReturnPointPage'))
 const BorrowerProfilePage = lazy(() => import('../pages/staff/BorrowerProfilePage'))
 const BorrowerRestrictedPage = lazy(() => import('../pages/staff/BorrowerRestrictedPage'))
-const BorrowerRecordCompensationPage = lazy(() => import('../pages/staff/BorrowerRecordCompensationPage'))
+const BorrowerRecordCompensationPage = lazy(
+  () => import('../pages/staff/BorrowerRecordCompensationPage'),
+)
 const ScorePolicyPage = lazy(() => import('../pages/staff/ScorePolicyPage'))
 const StaffNotificationsPage = lazy(() => import('../pages/staff/NotificationsPage'))
 const StockLandingPage = lazy(() => import('../pages/staff/StockLandingPage'))
@@ -70,16 +73,28 @@ const StaffManagementPage = lazy(() => import('../pages/group-admin/StaffManagem
 const LeadershipHandoverPage = lazy(() => import('../pages/group-admin/LeadershipHandoverPage'))
 const ClubInfoPage = lazy(() => import('../pages/group-admin/ClubInfoPage'))
 const JoinRequestsPage = lazy(() => import('../pages/group-admin/JoinRequestsPage'))
-const ClubRequestFlowProvider = lazy(() => import('../features/group-admin/components/ClubRequestFlowContext').then(module => ({ default: module.ClubRequestFlowProvider })))
-const CreateClubIntroPage = lazy(() => import('../pages/group-admin/club-request/CreateClubIntroPage'))
-const SubmitClubRequestPage = lazy(() => import('../pages/group-admin/club-request/SubmitClubRequestPage'))
+const ClubRequestFlowProvider = lazy(() =>
+  import('../features/group-admin/components/ClubRequestFlowContext').then((module) => ({
+    default: module.ClubRequestFlowProvider,
+  })),
+)
+const CreateClubIntroPage = lazy(
+  () => import('../pages/group-admin/club-request/CreateClubIntroPage'),
+)
+const SubmitClubRequestPage = lazy(
+  () => import('../pages/group-admin/club-request/SubmitClubRequestPage'),
+)
 const DefaultPolicyPage = lazy(() => import('../pages/group-admin/club-request/DefaultPolicyPage'))
 const ReviewRequestPage = lazy(() => import('../pages/group-admin/club-request/ReviewRequestPage'))
 const TrackStatusPage = lazy(() => import('../pages/group-admin/club-request/TrackStatusPage'))
 const RequestResultPage = lazy(() => import('../pages/group-admin/club-request/RequestResultPage'))
 
 function StaffHome() {
-  return currentClub() === photographyClub ? <Navigate to="/staff/dashboard" replace /> : <h1>ยังไม่มีแดชบอร์ดสำหรับชมรมนี้</h1>
+  return currentClub() === photographyClub ? (
+    <Navigate to="/staff/dashboard" replace />
+  ) : (
+    <h1>ยังไม่มีแดชบอร์ดสำหรับชมรมนี้</h1>
+  )
 }
 
 export default function AppRoutes() {
@@ -88,7 +103,13 @@ export default function AppRoutes() {
       <Route path="/" element={<Navigate to="/member" replace />} />
       <Route path="/member/login" element={<MemberLoginPage />} />
       <Route element={<RequireRole role="STAFF" club={photographyClub} />}>
-        <Route element={<Suspense fallback={<p role="status">กำลังโหลด…</p>}><StaffLayout /></Suspense>}>
+        <Route
+          element={
+            <Suspense fallback={<p role="status">กำลังโหลด…</p>}>
+              <StaffLayout />
+            </Suspense>
+          }
+        >
           <Route path="/staff/dashboard" element={<LandingPage />} />
           <Route path="/staff/requests" element={<RequestListPage />} />
           <Route path="/staff/requests/:requestId" element={<RequestApproveDetailPage />} />
@@ -103,8 +124,14 @@ export default function AppRoutes() {
           <Route path="/staff/returns/:returnId" element={<StaffReturnDetailPage />} />
           <Route path="/staff/returns/:returnId/done" element={<ReturnDonePage />} />
           <Route path="/staff/borrowers/:borrowerId" element={<BorrowerProfilePage />} />
-          <Route path="/staff/borrowers/:borrowerId/restricted" element={<BorrowerRestrictedPage />} />
-          <Route path="/staff/borrowers/:borrowerId/compensation" element={<BorrowerRecordCompensationPage />} />
+          <Route
+            path="/staff/borrowers/:borrowerId/restricted"
+            element={<BorrowerRestrictedPage />}
+          />
+          <Route
+            path="/staff/borrowers/:borrowerId/compensation"
+            element={<BorrowerRecordCompensationPage />}
+          />
           <Route path="/staff/score-policy" element={<ScorePolicyPage />} />
           <Route path="/staff/notifications" element={<StaffNotificationsPage />} />
           <Route path="/staff/calendar" element={<StaffCalendarPage />} />
@@ -136,7 +163,10 @@ export default function AppRoutes() {
           <Route index element={<HomePage />} />
           <Route path="equipment" element={<SearchPage />} />
           <Route path="equipment/:equipmentId" element={<EquipmentDetailPage />} />
-          <Route path="equipment/:equipmentId/availability" element={<EquipmentAvailabilityPage />} />
+          <Route
+            path="equipment/:equipmentId/availability"
+            element={<EquipmentAvailabilityPage />}
+          />
           <Route path="cart" element={<CartPage />} />
           <Route path="borrow/form" element={<CartBorrowFormPage />} />
           <Route path="borrow/review" element={<BorrowReviewPage />} />
@@ -148,10 +178,19 @@ export default function AppRoutes() {
           <Route path="borrowings/:requestId/reduce" element={<RequestEditPage reduce />} />
           <Route path="borrowings/:requestId/cancel" element={<BorrowDetailPage cancel />} />
           <Route path="borrowings/:requestId/pickup" element={<EquipmentPickupPage />} />
-          <Route path="borrowings/:requestId/pickup/receipt" element={<EquipmentPickupPage receipt />} />
+          <Route
+            path="borrowings/:requestId/pickup/receipt"
+            element={<EquipmentPickupPage receipt />}
+          />
           <Route path="borrowings/:requestId/issue" element={<EquipmentDamagePage />} />
-          <Route path="borrowings/:requestId/issue/status" element={<EquipmentDamagePage mode="follow-up" />} />
-          <Route path="borrowings/:requestId/issue/clarification" element={<EquipmentDamagePage mode="clarification" />} />
+          <Route
+            path="borrowings/:requestId/issue/status"
+            element={<EquipmentDamagePage mode="follow-up" />}
+          />
+          <Route
+            path="borrowings/:requestId/issue/clarification"
+            element={<EquipmentDamagePage mode="clarification" />}
+          />
           <Route path="borrowings/:requestId/return" element={<ReturnDetailPage />} />
           <Route path="history" element={<BorrowHistoryPage />} />
           <Route path="returns/:receiptId" element={<ReturnReceiptPage />} />
@@ -163,12 +202,20 @@ export default function AppRoutes() {
           <Route path="clubs/new" element={<ClubActivationPage />} />
           <Route path="clubs/:clubId" element={<ClubDetailPage />} />
           <Route path="notifications" element={<NotificationsPage />} />
+          <Route path="notifications/settings" element={<NotificationSettingsPage />} />
           <Route path="profile" element={<ProfilePage />} />
         </Route>
       </Route>
       <Route path="/group-admin/login" element={<Navigate to="/member/login" replace />} />
       <Route element={<RequireRole role="GROUP_ADMIN" />}>
-        <Route path="/group-admin" element={<Suspense fallback={<p role="status">กำลังโหลด…</p>}><GroupAdminLayout /></Suspense>}>
+        <Route
+          path="/group-admin"
+          element={
+            <Suspense fallback={<p role="status">กำลังโหลด…</p>}>
+              <GroupAdminLayout />
+            </Suspense>
+          }
+        >
           <Route path="dashboard" element={<ClubSettingsPage />} />
           <Route path="create" element={<Navigate to="/group-admin/club-request" replace />} />
           <Route path="club-request" element={<ClubRequestFlowProvider />}>
@@ -189,12 +236,17 @@ export default function AppRoutes() {
           <Route path="analytics" element={<Navigate to="/group-admin/leadership" replace />} />
         </Route>
       </Route>
-      <Route path="*" element={
-        <main className="mx-auto max-w-3xl p-6">
-          <h1 className="text-2xl font-semibold">ไม่พบหน้าที่ต้องการ</h1>
-          <Link className="mt-4 inline-block underline" to="/member">กลับหน้าหลักสมาชิก</Link>
-        </main>
-      } />
+      <Route
+        path="*"
+        element={
+          <main className="mx-auto max-w-3xl p-6">
+            <h1 className="text-2xl font-semibold">ไม่พบหน้าที่ต้องการ</h1>
+            <Link className="mt-4 inline-block underline" to="/member">
+              กลับหน้าหลักสมาชิก
+            </Link>
+          </main>
+        }
+      />
     </Routes>
   )
 }

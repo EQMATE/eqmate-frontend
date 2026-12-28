@@ -49,7 +49,9 @@ export async function submitDropoff(dropoff: Dropoff) {
       const tx = db.transaction('dropoffs', 'readwrite')
       const store = tx.objectStore('dropoffs')
       const existing = store.getKey(dropoff.id)
-      existing.onsuccess = () => { if (existing.result === undefined) store.add(dropoff) }
+      existing.onsuccess = () => {
+        if (existing.result === undefined) store.add(dropoff)
+      }
       tx.oncomplete = () => resolve()
       tx.onabort = () => reject(tx.error)
     })
@@ -74,7 +76,8 @@ export function pendingDropoffReceipt(requestId: string) {
 export function clearMissingDropoffReceipt(id: string) {
   try {
     for (const key of Object.keys(localStorage)) {
-      if (key.startsWith(dropoffKeyPrefix) && localStorage.getItem(key) === id) localStorage.removeItem(key)
+      if (key.startsWith(dropoffKeyPrefix) && localStorage.getItem(key) === id)
+        localStorage.removeItem(key)
     }
   } catch {
     // The storage index may be unavailable.

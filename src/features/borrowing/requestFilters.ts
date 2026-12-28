@@ -135,7 +135,10 @@ export function toRequestSearchParams(tab: RequestTab, filters: RequestFilters):
   return params
 }
 
-export function requestListPath(tab: RequestTab, filters: RequestFilters = DEFAULT_REQUEST_FILTERS): string {
+export function requestListPath(
+  tab: RequestTab,
+  filters: RequestFilters = DEFAULT_REQUEST_FILTERS,
+): string {
   const search = toRequestSearchParams(tab, filters).toString()
   return search ? `${REQUEST_LIST}?${search}` : REQUEST_LIST
 }
@@ -165,7 +168,11 @@ export const QUICK_CHIPS: Record<RequestTab, QuickChip[]> = {
 }
 
 /** The highlighted chip, or `null` when the filters are a combination no single chip expresses. */
-export function activeQuickChip(tab: RequestTab, filters: RequestFilters, today: string): string | null {
+export function activeQuickChip(
+  tab: RequestTab,
+  filters: RequestFilters,
+  today: string,
+): string | null {
   if (tab === 'loans') return filters.status ?? 'all'
   if (tab !== 'pending') return null
   const scope = filters.scope !== 'all'
@@ -178,7 +185,12 @@ export function activeQuickChip(tab: RequestTab, filters: RequestFilters, today:
 }
 
 /** Applies a chip: clears what the other chips of the tab set, then sets its own filter. */
-export function applyQuickChip(tab: RequestTab, filters: RequestFilters, chip: string, today: string): RequestFilters {
+export function applyQuickChip(
+  tab: RequestTab,
+  filters: RequestFilters,
+  chip: string,
+  today: string,
+): RequestFilters {
   if (tab === 'loans') return { ...filters, status: chip === 'all' ? null : chip }
   const cleared: RequestFilters = { ...filters, scope: 'all', urgent: false, from: null, to: null }
   switch (chip) {
@@ -197,7 +209,9 @@ export function applyQuickChip(tab: RequestTab, filters: RequestFilters, chip: s
 
 /** Clubs of the tab's records, for the "ชมรมผู้ยืม" dropdown. */
 export function clubOptions(items: RequestListItem[]): string[] {
-  return [...new Set(items.map((item) => item.borrower.clubName))].sort((a, b) => a.localeCompare(b, 'th'))
+  return [...new Set(items.map((item) => item.borrower.clubName))].sort((a, b) =>
+    a.localeCompare(b, 'th'),
+  )
 }
 
 function matchesStatus(item: RequestListItem, status: string, today: string): boolean {
@@ -215,15 +229,19 @@ function matchesStatus(item: RequestListItem, status: string, today: string): bo
 function matchesQuery(item: RequestListItem, query: string): boolean {
   const needle = query.trim().toLowerCase()
   if (!needle) return true
-  return [item.borrower.name, item.borrower.studentId, ...item.codes, ...item.items.map((entry) => entry.name)].some(
-    (text) => text.toLowerCase().includes(needle),
-  )
+  return [
+    item.borrower.name,
+    item.borrower.studentId,
+    ...item.codes,
+    ...item.items.map((entry) => entry.name),
+  ].some((text) => text.toLowerCase().includes(needle))
 }
 
 const byText = (a = '', b = '') => a.localeCompare(b)
 
 const comparators: Record<string, (a: RequestListItem, b: RequestListItem) => number> = {
-  'borrow-date': (a, b) => byText(a.borrowDate, b.borrowDate) || byText(a.submittedAt, b.submittedAt),
+  'borrow-date': (a, b) =>
+    byText(a.borrowDate, b.borrowDate) || byText(a.submittedAt, b.submittedAt),
   submitted: (a, b) => byText(b.submittedAt, a.submittedAt),
   urgent: (a, b) => Number(b.urgent) - Number(a.urgent) || byText(a.borrowDate, b.borrowDate),
   quantity: (a, b) => b.totalQuantity - a.totalQuantity,

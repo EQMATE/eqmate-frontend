@@ -28,13 +28,21 @@ export default function ReviewItemCard({
   const sufficient = item.availableQuantity >= item.requestedQuantity
   const counts = [
     { label: 'ขอยืม', value: item.requestedQuantity, color: 'text-brand-primary' },
-    { label: 'ว่าง', value: item.availableQuantity, color: 'text-status-success-deep', tint: allAvailable },
+    {
+      label: 'ว่าง',
+      value: item.availableQuantity,
+      color: 'text-status-success-deep',
+      tint: allAvailable,
+    },
     { label: 'จองแล้ว', value: item.reservedQuantity, color: 'text-status-warning-deep' },
     { label: 'ชำรุด', value: item.damagedQuantity, color: 'text-status-danger-text' },
   ]
 
   return (
-    <article aria-label={item.name} className={cardClass('frosted', 'flex w-full flex-col gap-2.5 p-3.5')}>
+    <article
+      aria-label={item.name}
+      className={cardClass('frosted', 'flex w-full flex-col gap-2.5 p-3.5')}
+    >
       <div className="flex items-center justify-between gap-2">
         <div className="flex min-w-0 flex-col gap-0.5">
           <h3 className="truncate text-body text-text-card-title">{item.name}</h3>

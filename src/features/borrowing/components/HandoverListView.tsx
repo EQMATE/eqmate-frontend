@@ -46,7 +46,9 @@ export default function HandoverListView() {
       },
       { replace: true },
     )
-  const [search, setSearch] = useDebouncedSync(params.get('q') ?? '', (value) => setParam('q', value))
+  const [search, setSearch] = useDebouncedSync(params.get('q') ?? '', (value) =>
+    setParam('q', value),
+  )
   const day = tab === 'waiting' ? parseStripDate(params.get('date'), MOCK_TODAY) : null
   const status = tab === 'history' ? parseHistoryStatus(params.get('status')) : null
   const stripDays = useMemo(() => pickupStripDays(MOCK_TODAY), [])
@@ -55,7 +57,8 @@ export default function HandoverListView() {
   const inTab = query.data ? filterHandovers(query.data, tab, search) : []
   const visible = inTab.filter(
     (handover) =>
-      (!day || handover.borrowDate === day) && (!status || handoverHistoryStatus(handover) === status),
+      (!day || handover.borrowDate === day) &&
+      (!status || handoverHistoryStatus(handover) === status),
   )
   const markers = new Set(tab === 'waiting' ? inTab.map((handover) => handover.borrowDate) : [])
   const statusLabel = HISTORY_CHIPS.find((chip) => chip.value === status)?.label
@@ -113,7 +116,10 @@ export default function HandoverListView() {
             <ErrorState onRetry={() => query.refetch()} />
           ) : visible.length === 0 ? (
             search.trim() ? (
-              <EmptyState message="ไม่พบรายการที่ค้นหา" action={{ label: 'ล้างการค้นหา', onClick: () => setSearch('') }} />
+              <EmptyState
+                message="ไม่พบรายการที่ค้นหา"
+                action={{ label: 'ล้างการค้นหา', onClick: () => setSearch('') }}
+              />
             ) : day ? (
               // PROPOSAL (new UI text).
               <EmptyState message={`ไม่มีรายการรับของในวันที่ ${formatThaiDate(day)}`} />

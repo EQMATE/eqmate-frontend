@@ -42,7 +42,10 @@ export default function ApproveRequestDialog({
       <p className="w-full text-center text-caption font-medium text-text-muted">{summary}</p>
       <ul aria-label="รายการที่จะอนุมัติ" className="flex w-full flex-col gap-1">
         {items.map((item) => (
-          <li key={item.name} className="flex items-center justify-between gap-2 text-meta text-text-card-title">
+          <li
+            key={item.name}
+            className="flex items-center justify-between gap-2 text-meta text-text-card-title"
+          >
             <span className="min-w-0 truncate">{item.name}</span>
             <span className="shrink-0 font-bold text-brand-primary">×{item.quantity}</span>
           </li>
@@ -63,7 +66,13 @@ export default function ApproveRequestDialog({
         <Button variant="outline" className="flex-1" onClick={onClose} disabled={submitting}>
           ปิด
         </Button>
-        <Button variant="success" className="flex-1" onClick={onConfirm} loading={submitting} disabled={disabled}>
+        <Button
+          variant="success"
+          className="flex-1"
+          onClick={onConfirm}
+          loading={submitting}
+          disabled={disabled}
+        >
           ยืนยันอนุมัติ
         </Button>
       </div>

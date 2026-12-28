@@ -69,17 +69,28 @@ function nextNumber(ids: string[], prefix: string, count = 1): number {
     .filter((rest) => /^\d+$/.test(rest))
     .map(Number)
   let next = Math.max(0, ...numbers) + 1
-  while (Array.from({ length: Math.max(1, count) }, (_, index) => `${prefix}${pad(next + index)}`).some(isReservedCode)) next++
+  while (
+    Array.from({ length: Math.max(1, count) }, (_, index) => `${prefix}${pad(next + index)}`).some(
+      isReservedCode,
+    )
+  )
+    next++
   return next
 }
 
 export function nextItemCode(prefix: string, items: Array<Pick<EquipmentDetail, 'code'>>): string {
-  return `${prefix}-${pad(nextNumber(items.map((item) => item.code), `${prefix}-`))}`
+  return `${prefix}-${pad(
+    nextNumber(
+      items.map((item) => item.code),
+      `${prefix}-`,
+    ),
+  )}`
 }
 
 type WithUnits = Array<Pick<EquipmentDetail, 'units'>>
 
-const allUnitIds = (items: WithUnits) => items.flatMap((item) => item.units?.map((unit) => unit.id) ?? [])
+const allUnitIds = (items: WithUnits) =>
+  items.flatMap((item) => item.units?.map((unit) => unit.id) ?? [])
 
 export function nextUnitNumber(prefix: string, items: WithUnits, count = 1): number {
   return nextNumber(allUnitIds(items), prefix, count)
@@ -97,7 +108,9 @@ export function takenUnitIds(ids: string[], items: WithUnits): string[] {
 
 /** "Lot C-2569" after A and B; the year is the mock "today" in Buddhist years. */
 export function nextLotName(lots: Array<Pick<PoolLot, 'name'>>): string {
-  const letters = lots.map((lot) => /^Lot ([A-Z])-/.exec(lot.name)?.[1]).filter((letter) => letter !== undefined)
+  const letters = lots
+    .map((lot) => /^Lot ([A-Z])-/.exec(lot.name)?.[1])
+    .filter((letter) => letter !== undefined)
   const last = letters.sort().at(-1)
   const next = !last ? 'A' : last === 'Z' ? 'Z' : String.fromCharCode(last.charCodeAt(0) + 1)
   return `Lot ${next}-${currentBudgetYear}`
@@ -142,7 +155,13 @@ export const INTAKE_ERRORS = {
   number: 'กรุณากรอกจำนวนเป็นตัวเลข',
 }
 
-export type LotInput = { name: string; quantity: number; price: string; date: string; quantityBlank?: boolean }
+export type LotInput = {
+  name: string
+  quantity: number
+  price: string
+  date: string
+  quantityBlank?: boolean
+}
 
 export type LotErrors = { lotName?: string; quantity?: string; price?: string; date?: string }
 
@@ -159,7 +178,11 @@ export function validateLot(lot: LotInput, existing: Array<Pick<PoolLot, 'name'>
         ? INTAKE_ERRORS.priceNegative
         : INTAKE_ERRORS.price
       : undefined,
-    date: !lot.date ? INTAKE_ERRORS.date : lot.date > MOCK_TODAY ? INTAKE_ERRORS.futureDate : undefined,
+    date: !lot.date
+      ? INTAKE_ERRORS.date
+      : lot.date > MOCK_TODAY
+        ? INTAKE_ERRORS.futureDate
+        : undefined,
   }
 }
 
@@ -173,7 +196,11 @@ export const DEFAULT_UNIT_ROW: UnitRow = { serial: '', condition: 'available' }
 export type NumberField = 'maxPerRequest' | 'maxDays' | 'count' | 'quantity' | 'good' | 'damaged'
 
 /** The draft change that marks a number field blank (or no longer blank). */
-export function withBlank(draft: Pick<CreateDraft, 'blank'>, field: NumberField, blank: boolean): Pick<CreateDraft, 'blank'> {
+export function withBlank(
+  draft: Pick<CreateDraft, 'blank'>,
+  field: NumberField,
+  blank: boolean,
+): Pick<CreateDraft, 'blank'> {
   const next = { ...draft.blank }
   if (blank) next[field] = true
   else delete next[field]
@@ -235,8 +262,13 @@ export function resolveDraft(
   /** The existing item when adding units to it. */
   target?: EquipmentDetail,
 ) {
-  const assetPrefix = target?.assetPrefix ?? draft.assetPrefix ?? (draft.category ? (assets[draft.category] ?? '') : '')
-  const startText = draft.startNumber ?? (assetPrefix ? String(nextUnitNumber(assetPrefix, items, draft.count)).padStart(3, '0') : '001')
+  const assetPrefix =
+    target?.assetPrefix ??
+    draft.assetPrefix ??
+    (draft.category ? (assets[draft.category] ?? '') : '')
+  const startText =
+    draft.startNumber ??
+    (assetPrefix ? String(nextUnitNumber(assetPrefix, items, draft.count)).padStart(3, '0') : '001')
   const start = /^\d{1,5}$/.test(startText) ? Number(startText) : 0
   const ids = assetPrefix.trim() && start > 0 ? unitIds(assetPrefix.trim(), start, draft.count) : []
   const prefix = draft.category ? codes[draft.category] : undefined
@@ -256,12 +288,21 @@ export function resolveDraft(
 
 export type ResolvedDraft = ReturnType<typeof resolveDraft>
 
-export type InfoStepErrors = { name?: string; category?: string; maxPerRequest?: string; maxDays?: string }
+export type InfoStepErrors = {
+  name?: string
+  category?: string
+  maxPerRequest?: string
+  maxDays?: string
+}
 
 export function validateInfoStep(draft: CreateDraft, resolved: ResolvedDraft): InfoStepErrors {
   return {
     name: draft.name.trim() ? undefined : INTAKE_ERRORS.name,
-    category: !draft.category ? INTAKE_ERRORS.category : resolved.code ? undefined : INTAKE_ERRORS.noPrefix,
+    category: !draft.category
+      ? INTAKE_ERRORS.category
+      : resolved.code
+        ? undefined
+        : INTAKE_ERRORS.noPrefix,
     maxPerRequest: draft.blank.maxPerRequest ? INTAKE_ERRORS.number : undefined,
     maxDays: draft.blank.maxDays ? INTAKE_ERRORS.number : undefined,
   }
@@ -288,19 +329,32 @@ export function validateDetailStep(
   const pool = resolved.type === 'pool'
   const total = pool ? draft.quantity : draft.count
   const rules =
-    checkRules && !draft.blank.maxPerRequest && !draft.blank.count && !draft.blank.quantity && draft.maxPerRequest > total
+    checkRules &&
+    !draft.blank.maxPerRequest &&
+    !draft.blank.count &&
+    !draft.blank.quantity &&
+    draft.maxPerRequest > total
       ? `ยืมได้สูงสุดต่อคำขอ (${draft.maxPerRequest}) ต้องไม่เกินจำนวนทั้งหมด (${total})`
       : undefined
   if (pool) {
     return {
       ...validateLot(
-        { name: resolved.lotName, quantity: draft.quantity, price: draft.price, date: draft.date, quantityBlank: draft.blank.quantity },
+        {
+          name: resolved.lotName,
+          quantity: draft.quantity,
+          price: draft.price,
+          date: draft.date,
+          quantityBlank: draft.blank.quantity,
+        },
         [],
       ),
       good: draft.blank.good ? INTAKE_ERRORS.number : undefined,
       damaged: draft.blank.damaged ? INTAKE_ERRORS.number : undefined,
       split:
-        resolved.good + draft.damaged === draft.quantity || draft.blank.quantity || draft.blank.good || draft.blank.damaged
+        resolved.good + draft.damaged === draft.quantity ||
+        draft.blank.quantity ||
+        draft.blank.good ||
+        draft.blank.damaged
           ? undefined
           : `${resolved.good} + ${draft.damaged} = ${resolved.good + draft.damaged} ไม่ตรงกับจำนวนตั้งต้น ${draft.quantity}`,
       rules,

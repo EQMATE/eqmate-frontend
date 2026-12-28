@@ -3,7 +3,9 @@ import type { AvailabilityStatus, EquipmentDetail, EquipmentItem } from './types
 
 /** Detail route per tracking type (Figma: trackable → `1:5423`, pool → `1:5243`). */
 export function equipmentDetailPath(item: EquipmentItem): string {
-  return item.trackingType === 'pool' ? `/staff/stock/pools/${item.id}` : `/staff/stock/trackables/${item.id}`
+  return item.trackingType === 'pool'
+    ? `/staff/stock/pools/${item.id}`
+    : `/staff/stock/trackables/${item.id}`
 }
 
 type Counts = Pick<EquipmentItem, 'totalUnits' | 'availableUnits' | 'damagedUnits' | 'repairUnits'>

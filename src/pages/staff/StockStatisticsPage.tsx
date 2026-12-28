@@ -14,14 +14,19 @@ export default function StockStatisticsPage() {
   const tab = parseTab(params.get('tab'))
   const period = parsePeriod(params.get('period'))
   const subtitle =
-    tab === 'ai' ? 'ชมรมถ่ายภาพ' : `ชมรมถ่ายภาพ · ${PERIOD_OPTIONS.find((option) => option.value === period)!.subtitle}`
+    tab === 'ai'
+      ? 'ชมรมถ่ายภาพ'
+      : `ชมรมถ่ายภาพ · ${PERIOD_OPTIONS.find((option) => option.value === period)!.subtitle}`
 
   return (
     <>
       <PageTitle title="สถิติคลังอุปกรณ์" subtitle={subtitle} />
       <main className="page-box flex flex-col gap-3.5 pt-4 pb-6">
         <StatsTabs active={tab} />
-        <div key={tab} className="flex animate-[fade-in_200ms_ease-out] flex-col gap-3.5 motion-reduce:animate-none">
+        <div
+          key={tab}
+          className="flex animate-[fade-in_200ms_ease-out] flex-col gap-3.5 motion-reduce:animate-none"
+        >
           {tab === 'ai' ? <InsightsView /> : <StatisticsView />}
         </div>
       </main>

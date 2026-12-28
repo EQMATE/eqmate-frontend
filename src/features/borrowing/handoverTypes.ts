@@ -17,14 +17,23 @@ export type HandoverUnit = { id: string; condition: string }
  * `remaining` is live, never stored: the read path of a waiting handover sets it to what this handover may
  * take from the lot (services/staffWorkflow.ts `withPickupLots`).
  */
-export type HandoverLot = { id: string; name: string; receivedLabel: string; quantity: number; remaining?: number }
+export type HandoverLot = {
+  id: string
+  name: string
+  receivedLabel: string
+  quantity: number
+  remaining?: number
+}
 
 export type HandoverItem = {
   /** Equipment code, e.g. "DC-001". */
   code: string
   name: string
   approvedQuantity: number
-} & ({ trackingType: 'trackable'; units: HandoverUnit[] } | { trackingType: 'pool'; lots: HandoverLot[] })
+} & (
+  | { trackingType: 'trackable'; units: HandoverUnit[] }
+  | { trackingType: 'pool'; lots: HandoverLot[] }
+)
 
 export type Handover = {
   /** Route id. For Dashboard pickups it equals the request id (`req-1`…). */
@@ -100,7 +109,11 @@ export type ReturnOutcome = 'returned' | 'completed'
 export type UnitReturn = { code: string; unitId: string; condition: ReturnCondition }
 
 /** One source lot of a pool item in a return visit, split per condition (each ≥ 0). */
-export type LotReturn = { code: string; lotId: string; quantities: Partial<Record<ReturnCondition, number>> }
+export type LotReturn = {
+  code: string
+  lotId: string
+  quantities: Partial<Record<ReturnCondition, number>>
+}
 
 /**
  * One return visit: what was recorded, and when (`date` = the actual return date). `note` and `photos`

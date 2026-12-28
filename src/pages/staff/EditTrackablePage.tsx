@@ -7,5 +7,12 @@ export default function EditTrackablePage() {
   const { itemId = '' } = useParams()
   const { data: staff } = useCurrentStaff()
   // The history shows the first name only ("มะละกอ", `1:6091`).
-  return <EditEquipmentView key={itemId} id={itemId} trackingType="trackable" actor={staff?.name.split(' ')[0]} />
+  return (
+    <EditEquipmentView
+      key={itemId}
+      id={itemId}
+      trackingType="trackable"
+      actor={staff?.name.split(' ')[0]}
+    />
+  )
 }

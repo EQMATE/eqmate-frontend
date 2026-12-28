@@ -26,7 +26,10 @@ export default function AlertBanner({ tone, title, subtitle, icon, action, class
     >
       <span
         aria-hidden="true"
-        className={cn('absolute top-0 right-0 bottom-2 left-2 rounded-lg shadow-neu-banner', backLayer[tone])}
+        className={cn(
+          'absolute top-0 right-0 bottom-2 left-2 rounded-lg shadow-neu-banner',
+          backLayer[tone],
+        )}
       />
       <div className="relative flex min-h-[70px] items-start rounded-lg bg-surface-banner-glass inset-shadow-glass">
         {icon && <Icon name={icon} className="mt-[19px] ml-[22px] size-8 text-text-on-brand" />}
@@ -37,7 +40,11 @@ export default function AlertBanner({ tone, title, subtitle, icon, action, class
           )}
         >
           <p className="text-banner-title leading-[22px]">{title}</p>
-          {subtitle && <p className="text-body leading-[17px] text-brand-periwinkle-soft max-[359px]:text-meta">{subtitle}</p>}
+          {subtitle && (
+            <p className="text-body leading-[17px] text-brand-periwinkle-soft max-[359px]:text-meta">
+              {subtitle}
+            </p>
+          )}
         </div>
         {action && (
           <Link

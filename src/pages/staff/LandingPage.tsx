@@ -58,19 +58,35 @@ export default function LandingPage() {
                 aria-hidden="true"
                 className="absolute -inset-x-[50px] top-[37px] -bottom-6 -z-10 rounded-lg bg-surface-panel"
               />
-              <h2 className="text-caption leading-[15px] font-bold text-text-label">ภาพรวมของวันนี้</h2>
+              <h2 className="text-caption leading-[15px] font-bold text-text-label">
+                ภาพรวมของวันนี้
+              </h2>
               <section
                 aria-label="ภาพรวมวันนี้"
                 className="-mx-page -my-5 flex w-[calc(100%+2*var(--spacing-page))] snap-x snap-mandatory scroll-px-page gap-2 overflow-x-auto px-page py-5 scrollbar-none"
               >
-                <OverviewStatCard value={dashboard.data.overview.inProgress} label="อยู่ระหว่างดำเนินการ" tone="warning" />
-                <OverviewStatCard value={dashboard.data.overview.pickedUp} label="มารับแล้ว" tone="success" />
-                <OverviewStatCard value={dashboard.data.overview.returned} label="คืนแล้ว" tone="neutral" />
+                <OverviewStatCard
+                  value={dashboard.data.overview.inProgress}
+                  label="อยู่ระหว่างดำเนินการ"
+                  tone="warning"
+                />
+                <OverviewStatCard
+                  value={dashboard.data.overview.pickedUp}
+                  label="มารับแล้ว"
+                  tone="success"
+                />
+                <OverviewStatCard
+                  value={dashboard.data.overview.returned}
+                  label="คืนแล้ว"
+                  tone="neutral"
+                />
               </section>
 
               <div className="flex flex-col gap-3">
                 <SectionHeader title="รายการรอรับวันนี้" to={HANDOVER_LIST} />
-                {dashboard.data.pickupsToday.length === 0 && <EmptyState message="ไม่มีรายการรอรับของวันนี้" />}
+                {dashboard.data.pickupsToday.length === 0 && (
+                  <EmptyState message="ไม่มีรายการรอรับของวันนี้" />
+                )}
                 {dashboard.data.pickupsToday.map((pickup) => (
                   <QueueRow
                     key={pickup.id}
@@ -87,7 +103,9 @@ export default function LandingPage() {
               <div className="flex flex-col gap-3">
                 <SectionHeader title="คิวรอคืนวันนี้" to={RETURNS_LIST} />
                 {/* PROPOSAL (new UI text), in the style of the pickup empty state. */}
-                {dashboard.data.returnsToday.length === 0 && <EmptyState message="ไม่มีรายการรอคืนวันนี้" />}
+                {dashboard.data.returnsToday.length === 0 && (
+                  <EmptyState message="ไม่มีรายการรอคืนวันนี้" />
+                )}
                 {dashboard.data.returnsToday.map((item) => (
                   <QueueRow
                     key={item.id}

@@ -1,4 +1,10 @@
-import type { ApprovalRecord, ApprovalSnapshotLine, BorrowRequest, RejectPayload, ReviewItem } from './types'
+import type {
+  ApprovalRecord,
+  ApprovalSnapshotLine,
+  BorrowRequest,
+  RejectPayload,
+  ReviewItem,
+} from './types'
 
 /** The most a staff member can approve for one line: never more than requested or available. */
 export function maxApprovable(item: ReviewItem): number {
@@ -12,7 +18,10 @@ export function initialApprovals(items: ReviewItem[]): Record<string, number> {
 
 export type ApprovalTotals = { requested: number; approved: number; full: boolean }
 
-export function approvalTotals(items: ReviewItem[], quantities: Record<string, number>): ApprovalTotals {
+export function approvalTotals(
+  items: ReviewItem[],
+  quantities: Record<string, number>,
+): ApprovalTotals {
   const requested = items.reduce((sum, item) => sum + item.requestedQuantity, 0)
   const approved = items.reduce((sum, item) => sum + (quantities[item.id] ?? 0), 0)
   return { requested, approved, full: requested > 0 && approved === requested }
@@ -55,9 +64,14 @@ export function toggleRejectSuggestion(draft: RejectDraft, suggestion: string): 
     const filled = suggestion !== REJECT_OTHER && draft.details === suggestion
     return { reason: null, details: filled ? '' : draft.details }
   }
-  const untouched = draft.details.trim() === '' || (draft.reason !== REJECT_OTHER && draft.details === draft.reason)
-  if (suggestion === REJECT_OTHER) return { reason: suggestion, details: untouched ? '' : draft.details }
-  return { reason: suggestion, details: untouched ? suggestion : `${draft.details.trimEnd()}\n${suggestion}` }
+  const untouched =
+    draft.details.trim() === '' || (draft.reason !== REJECT_OTHER && draft.details === draft.reason)
+  if (suggestion === REJECT_OTHER)
+    return { reason: suggestion, details: untouched ? '' : draft.details }
+  return {
+    reason: suggestion,
+    details: untouched ? suggestion : `${draft.details.trimEnd()}\n${suggestion}`,
+  }
 }
 
 // ---------------------------------------------------------------------------------------------------
@@ -81,7 +95,9 @@ export type StockSegmentKind = 'this' | 'other' | 'borrowed' | 'damaged' | 'avai
  * Stacked bar after approval, in Figma order: this request, other reservations, borrowed, ชำรุด, available.
  * Every kind is returned (the legend lists all five); the bar draws only the non-zero ones.
  */
-export function stockSegments(line: ApprovalSnapshotLine): Array<{ kind: StockSegmentKind; count: number }> {
+export function stockSegments(
+  line: ApprovalSnapshotLine,
+): Array<{ kind: StockSegmentKind; count: number }> {
   return [
     { kind: 'this', count: line.approved },
     { kind: 'other', count: line.after.reserved - line.approved },
@@ -94,7 +110,9 @@ export function stockSegments(line: ApprovalSnapshotLine): Array<{ kind: StockSe
 /** Which page the Approved screen can show for a request (or why it cannot). */
 export type ApprovedScreenState = 'not-found' | 'not-approved' | 'no-snapshot' | 'ok'
 
-export function approvedScreenState(request: BorrowRequest | null | undefined): ApprovedScreenState {
+export function approvedScreenState(
+  request: BorrowRequest | null | undefined,
+): ApprovedScreenState {
   if (!request) return 'not-found'
   if (request.status !== 'approved') return 'not-approved'
   return request.approval ? 'ok' : 'no-snapshot'

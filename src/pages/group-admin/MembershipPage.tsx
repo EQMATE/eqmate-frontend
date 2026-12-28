@@ -1,10 +1,15 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { currentClub } from '../../features/auth/session'
-import { clubs, decideMembership, getClubApplicationDate, membershipStatus } from '../../features/clubs/club-directory'
+import {
+  clubs,
+  decideMembership,
+  getClubApplicationDate,
+  membershipStatus,
+} from '../../features/clubs/club-directory'
 
 export default function MembershipPage() {
-  const club = clubs.find(entry => entry.name === currentClub())
+  const club = clubs.find((entry) => entry.name === currentClub())
   const pending = club && getClubApplicationDate(club.id)
   const [message, setMessage] = useState('')
   function decide(approved: boolean) {
@@ -16,16 +21,30 @@ export default function MembershipPage() {
       setMessage('บันทึกผลไม่ได้ กรุณาลองอีกครั้ง')
     }
   }
-  return <>
-    <h1>คำขอเข้าร่วมชมรม</h1>
-    <Link to="/group-admin/dashboard">เปิดหน้าบริหารชมรม · ข้อมูลทดสอบของ Group Admin</Link>
-    {message && <p role="status">{message}</p>}
-    {pending ? <article>
-      <h2>สมชาย ใจดี · 660610999</h2>
-      <p>{club.id}-{pending.getTime()} · {pending.toLocaleDateString('th-TH')}</p>
-      <div><button onClick={() => decide(true)}>อนุมัติสมาชิก</button><button onClick={() => decide(false)}>ปฏิเสธคำขอ</button></div>
-    </article> : <article><h2>ไม่มีคำขอรออนุมัติ</h2>
-      {(!club || membershipStatus(club) === 'สมาชิก') && <p>สมชาย ใจดี · {club ? 'สมาชิก' : 'Group Admin'}</p>}
-    </article>}
-  </>
+  return (
+    <>
+      <h1>คำขอเข้าร่วมชมรม</h1>
+      <Link to="/group-admin/dashboard">เปิดหน้าบริหารชมรม · ข้อมูลทดสอบของ Group Admin</Link>
+      {message && <p role="status">{message}</p>}
+      {pending ? (
+        <article>
+          <h2>สมชาย ใจดี · 660610999</h2>
+          <p>
+            {club.id}-{pending.getTime()} · {pending.toLocaleDateString('th-TH')}
+          </p>
+          <div>
+            <button onClick={() => decide(true)}>อนุมัติสมาชิก</button>
+            <button onClick={() => decide(false)}>ปฏิเสธคำขอ</button>
+          </div>
+        </article>
+      ) : (
+        <article>
+          <h2>ไม่มีคำขอรออนุมัติ</h2>
+          {(!club || membershipStatus(club) === 'สมาชิก') && (
+            <p>สมชาย ใจดี · {club ? 'สมาชิก' : 'Group Admin'}</p>
+          )}
+        </article>
+      )}
+    </>
+  )
 }

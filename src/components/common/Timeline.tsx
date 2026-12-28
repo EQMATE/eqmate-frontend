@@ -23,13 +23,25 @@ export default function Timeline({ entries, label }: { entries: TimelineEntry[];
         return (
           <li key={entry.title} className={cn('flex gap-3', !last && 'min-h-11')}>
             <span aria-hidden="true" className="flex w-3.5 shrink-0 flex-col items-center">
-              <span className={cn('size-3.5 shrink-0 rounded-full border-2', dotClass[entry.tone])} />
+              <span
+                className={cn('size-3.5 shrink-0 rounded-full border-2', dotClass[entry.tone])}
+              />
               {!last && (
-                <span className={cn('w-0.5 flex-1', entry.tone === 'done' ? 'bg-status-success' : 'bg-border-chip')} />
+                <span
+                  className={cn(
+                    'w-0.5 flex-1',
+                    entry.tone === 'done' ? 'bg-status-success' : 'bg-border-chip',
+                  )}
+                />
               )}
             </span>
             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-              <p className={cn('text-caption', entry.tone === 'danger' ? 'text-status-danger-text' : 'text-text-card-title')}>
+              <p
+                className={cn(
+                  'text-caption',
+                  entry.tone === 'danger' ? 'text-status-danger-text' : 'text-text-card-title',
+                )}
+              >
                 {entry.title}
               </p>
               <p className="text-micro font-normal text-text-muted">{entry.detail}</p>

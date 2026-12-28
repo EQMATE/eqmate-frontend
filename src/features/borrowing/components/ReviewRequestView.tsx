@@ -9,7 +9,11 @@ import { cardClass } from '../../../components/ui/card'
 import Icon from '../../../components/ui/Icon'
 import { useOnlineStatus } from '../../../hooks/useOnlineStatus'
 import { MOCK_NOW } from '../../../services/mockToday'
-import { APPROVAL_WINDOW_ENDED, AUTO_RELEASE_TEXT, pickupWindowEnded } from '../../../services/pickupRule'
+import {
+  APPROVAL_WINDOW_ENDED,
+  AUTO_RELEASE_TEXT,
+  pickupWindowEnded,
+} from '../../../services/pickupRule'
 import { useApproveRequest, useBorrowRequest, useRejectRequest } from '../api'
 import { approvalTotals, initialApprovals, maxApprovable } from '../approval'
 import { REQUEST_LIST } from '../requestFilters'
@@ -19,7 +23,6 @@ import ApprovalSummaryCard from './ApprovalSummaryCard'
 import RejectRequestSheet from './RejectRequestSheet'
 import { BorrowerCard, PolicyCard } from './RequestInfoCards'
 import ReviewItemCard from './ReviewItemCard'
-
 
 const statusBadge: Record<BorrowRequestStatus, { label: string; tone: BadgeTone }> = {
   pending: { label: 'รออนุมัติ', tone: 'brand' },
@@ -89,7 +92,10 @@ function ReviewContent({ request }: { request: BorrowRequest }) {
   const pending = request.status === 'pending'
   // E2b-Q7: the service blocks the write too; rejecting stays possible.
   const windowEnded = pending && pickupWindowEnded(request.borrowDate, MOCK_NOW)
-  const status = request.status === 'cancelled' && request.cancelReason === 'no-show' ? NO_SHOW_BADGE : statusBadge[request.status]
+  const status =
+    request.status === 'cancelled' && request.cancelReason === 'no-show'
+      ? NO_SHOW_BADGE
+      : statusBadge[request.status]
   const busy = approve.isPending || reject.isPending
   const [firstItem] = request.items
   const changed = request.items.some((item) => quantities[item.id] !== initialQuantities[item.id])
@@ -128,7 +134,8 @@ function ReviewContent({ request }: { request: BorrowRequest }) {
             <p className="text-card-title text-status-success-deep">อุปกรณ์ว่างพอทุกรายการ</p>
             <p className="text-meta font-medium text-text-card-title">
               ช่วง {request.periodLabel} · ให้ยืมครบตามที่ขอได้{' '}
-              {request.items.reduce((sum, item) => sum + maxApprovable(item), 0)}/{totals.requested} ชิ้น
+              {request.items.reduce((sum, item) => sum + maxApprovable(item), 0)}/{totals.requested}{' '}
+              ชิ้น
             </p>
           </div>
         </div>
@@ -139,7 +146,9 @@ function ReviewContent({ request }: { request: BorrowRequest }) {
           key={item.id}
           item={item}
           approved={quantities[item.id] ?? 0}
-          onApprovedChange={(value) => setQuantities((current) => ({ ...current, [item.id]: value }))}
+          onApprovedChange={(value) =>
+            setQuantities((current) => ({ ...current, [item.id]: value }))
+          }
           periodLabel={request.periodLabel}
           allAvailable={allAvailable}
           readOnly={!pending}
@@ -161,7 +170,9 @@ function ReviewContent({ request }: { request: BorrowRequest }) {
             </p>
           )}
           {!online && (
-            <p className="text-meta text-status-danger-text">ออฟไลน์อยู่ — ต้องเชื่อมต่ออินเทอร์เน็ตเพื่ออนุมัติหรือปฏิเสธ</p>
+            <p className="text-meta text-status-danger-text">
+              ออฟไลน์อยู่ — ต้องเชื่อมต่ออินเทอร์เน็ตเพื่ออนุมัติหรือปฏิเสธ
+            </p>
           )}
           <div className="flex w-full gap-2.5">
             <Button
@@ -183,7 +194,13 @@ function ReviewContent({ request }: { request: BorrowRequest }) {
                 approve.mutate(
                   { quantities },
                   // Replace: back from Approved returns to the list, not to a decided review page.
-                  { onSuccess: () => navigate(`/staff/requests/${request.id}/approved`, { replace: true, state: { from: listPath } }) },
+                  {
+                    onSuccess: () =>
+                      navigate(`/staff/requests/${request.id}/approved`, {
+                        replace: true,
+                        state: { from: listPath },
+                      }),
+                  },
                 )
               }
               icon={<Icon name="check" className="size-3.5" />}
@@ -193,7 +210,10 @@ function ReviewContent({ request }: { request: BorrowRequest }) {
           </div>
         </>
       ) : (
-        <p role="status" className={cardClass('glass', 'px-5 py-4 text-center text-body text-text-muted')}>
+        <p
+          role="status"
+          className={cardClass('glass', 'px-5 py-4 text-center text-body text-text-muted')}
+        >
           {request.autoReleased
             ? AUTO_RELEASE_TEXT
             : request.status !== 'pending' && decidedText[request.status]}

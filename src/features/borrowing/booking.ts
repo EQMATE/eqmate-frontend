@@ -16,14 +16,22 @@ export type BorrowingDraft = Booking & {
   guarantor?: string
 }
 
-export type ReviewFields = Pick<BorrowingDraft, 'title' | 'reason' | 'guarantor'> & { accepted: boolean }
+export type ReviewFields = Pick<BorrowingDraft, 'title' | 'reason' | 'guarantor'> & {
+  accepted: boolean
+}
 
 export function isReviewFields(value: unknown): value is ReviewFields {
-  return typeof value === 'object' && value !== null
-    && 'title' in value && typeof value.title === 'string'
-    && 'reason' in value && typeof value.reason === 'string'
-    && (!('guarantor' in value) || typeof value.guarantor === 'string')
-    && 'accepted' in value && typeof value.accepted === 'boolean'
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'title' in value &&
+    typeof value.title === 'string' &&
+    'reason' in value &&
+    typeof value.reason === 'string' &&
+    (!('guarantor' in value) || typeof value.guarantor === 'string') &&
+    'accepted' in value &&
+    typeof value.accepted === 'boolean'
+  )
 }
 
 export const reapplicationCase = {
@@ -49,9 +57,14 @@ export function minutesOfDay(time: string) {
 }
 
 export function bookingCapacity(equipmentId: string, day: number, reapplicationOf?: string) {
-  if (equipmentId === reapplicationCase.equipmentId && reapplicationOf === reapplicationCase.originalId) return day === reapplicationCase.availableDay ? 1 : 0
+  if (
+    equipmentId === reapplicationCase.equipmentId &&
+    reapplicationOf === reapplicationCase.originalId
+  )
+    return day === reapplicationCase.availableDay ? 1 : 0
   const item = getEquipment(equipmentId)
   if (!item || day < 1 || day > 30) return 0
+  if (equipmentId === 'EQ-TRI-102' && day >= 29) return 3
   if (equipmentId === 'EQ-CAM-442' && day === 21) return 0
   // The 26 November snapshot includes TX-PH-003. Its approval is deducted dynamically.
   if (equipmentId === 'EQ-CAM-442' && day === 26) return item.available + 1
@@ -75,23 +88,52 @@ export function editBookingLimit(requestId: string, item: Booking, day: number) 
 
 export function isBooking(value: unknown): value is Booking {
   if (typeof value !== 'object' || !value) return false
-  if (!('equipmentId' in value) || !('day' in value) || !('start' in value) || !('end' in value) || !('quantity' in value)) return false
+  if (
+    !('equipmentId' in value) ||
+    !('day' in value) ||
+    !('start' in value) ||
+    !('end' in value) ||
+    !('quantity' in value)
+  )
+    return false
   const { equipmentId, day, start, end, quantity } = value
   const reapplicationOf = 'reapplicationOf' in value ? value.reapplicationOf : undefined
-  if (reapplicationOf !== undefined && reapplicationOf !== reapplicationCase.originalId) return false
-  return typeof equipmentId === 'string' && Boolean(getEquipment(equipmentId)) && typeof day === 'number'
-    && Number.isInteger(day) && day >= 1 && day <= 30
-    && (!('returnDay' in value) || value.returnDay === undefined || (typeof value.returnDay === 'number' && Number.isInteger(value.returnDay) && value.returnDay >= day && value.returnDay <= 30))
-    && typeof start === 'string' && bookingTimeSlots.includes(start)
-    && typeof end === 'string' && bookingTimeSlots.includes(end)
-    && typeof quantity === 'number' && Number.isInteger(quantity)
-    && quantity > 0
+  if (reapplicationOf !== undefined && reapplicationOf !== reapplicationCase.originalId)
+    return false
+  return (
+    typeof equipmentId === 'string' &&
+    Boolean(getEquipment(equipmentId)) &&
+    typeof day === 'number' &&
+    Number.isInteger(day) &&
+    day >= 1 &&
+    day <= 30 &&
+    (!('returnDay' in value) ||
+      value.returnDay === undefined ||
+      (typeof value.returnDay === 'number' &&
+        Number.isInteger(value.returnDay) &&
+        value.returnDay >= day &&
+        value.returnDay <= 30)) &&
+    typeof start === 'string' &&
+    bookingTimeSlots.includes(start) &&
+    typeof end === 'string' &&
+    bookingTimeSlots.includes(end) &&
+    typeof quantity === 'number' &&
+    Number.isInteger(quantity) &&
+    quantity > 0
+  )
 }
 
 export function isBorrowingDraft(value: unknown): value is BorrowingDraft {
-  return isBooking(value) && (!('guarantor' in value) || typeof value.guarantor === 'string')
-    && 'title' in value && typeof value.title === 'string' && Boolean(value.title.trim())
-    && 'reason' in value && typeof value.reason === 'string' && value.reason.trim().length >= 10
+  return (
+    isBooking(value) &&
+    (!('guarantor' in value) || typeof value.guarantor === 'string') &&
+    'title' in value &&
+    typeof value.title === 'string' &&
+    Boolean(value.title.trim()) &&
+    'reason' in value &&
+    typeof value.reason === 'string' &&
+    value.reason.trim().length >= 10
+  )
 }
 
 const cartKey = 'eqmate-member-cart'

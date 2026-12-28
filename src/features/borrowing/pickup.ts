@@ -6,12 +6,17 @@ export const pickupIssues = [
 ] as const
 
 export function isPickupPhoto(value: unknown): value is string {
-  return typeof value === 'string' && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+=*$/i.test(value)
+  return (
+    typeof value === 'string' &&
+    /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+=*$/i.test(value)
+  )
 }
 
 export function formatPickupTime(confirmedAt: number, locale = 'th-TH') {
   return new Intl.DateTimeFormat(locale, {
-    timeZone: 'Asia/Bangkok', dateStyle: 'short', timeStyle: 'short',
+    timeZone: 'Asia/Bangkok',
+    dateStyle: 'short',
+    timeStyle: 'short',
   }).format(confirmedAt)
 }
 

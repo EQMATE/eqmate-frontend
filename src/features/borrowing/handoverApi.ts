@@ -75,5 +75,7 @@ export function useCancelNoShow(id: string) {
  * loan in กำลังยืม; the last one closes it as คืนแล้ว or เสร็จสิ้น.
  */
 export function useRecordReturn(id: string) {
-  return useHandoverMutation(id, (input: ReturnInput) => mockDelay(null).then(() => recordReturn(id, input)))
+  return useHandoverMutation(id, (input: ReturnInput) =>
+    mockDelay(null).then(() => recordReturn(id, input)),
+  )
 }

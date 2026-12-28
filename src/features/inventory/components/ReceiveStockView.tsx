@@ -78,12 +78,19 @@ function ReceiveForm({ pools, actor }: { pools: EquipmentDetail[]; actor: string
   const [saved, setSaved] = useState(false)
   const submitting = useRef(false)
 
-  const dirty = !saved && (item?.id !== entry.itemId || JSON.stringify(fields) !== JSON.stringify(EMPTY_FIELDS))
+  const dirty =
+    !saved && (item?.id !== entry.itemId || JSON.stringify(fields) !== JSON.stringify(EMPTY_FIELDS))
   useUnsavedWarning(dirty)
 
   const lots = item?.lots ?? []
   const lotName = fields.lotName ?? (item ? nextLotName(lots) : '')
-  const lot = { name: lotName, quantity: fields.quantity, price: fields.price, date: fields.date, quantityBlank: fields.quantityBlank }
+  const lot = {
+    name: lotName,
+    quantity: fields.quantity,
+    price: fields.price,
+    date: fields.date,
+    quantityBlank: fields.quantityBlank,
+  }
   const lotErrors = validateLot(lot, lots)
   const errors = {
     item: item ? undefined : INTAKE_ERRORS.item,
@@ -95,7 +102,8 @@ function ReceiveForm({ pools, actor }: { pools: EquipmentDetail[]; actor: string
 
   const set = <K extends keyof typeof fields>(key: K, value: (typeof fields)[K]) =>
     setFields((current) => ({ ...current, [key]: value }))
-  const touch = (key: keyof typeof touched) => setTouched((current) => ({ ...current, [key]: true }))
+  const touch = (key: keyof typeof touched) =>
+    setTouched((current) => ({ ...current, [key]: true }))
   const shown = (key: keyof typeof touched) => (touched[key] && !saved ? errors[key] : undefined)
 
   const fallback = item ? equipmentDetailPath(item) : STOCK_HOME
@@ -104,7 +112,9 @@ function ReceiveForm({ pools, actor }: { pools: EquipmentDetail[]; actor: string
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     setTouched({ item: true, lotName: true, price: true, date: true })
-    const invalid = (['item', 'lotName', 'quantity', 'price', 'date'] as const).find((key) => errors[key])
+    const invalid = (['item', 'lotName', 'quantity', 'price', 'date'] as const).find(
+      (key) => errors[key],
+    )
     if (invalid) {
       const field = event.currentTarget.elements.namedItem(invalid)
       if (field instanceof HTMLElement) field.focus()
@@ -148,7 +158,10 @@ function ReceiveForm({ pools, actor }: { pools: EquipmentDetail[]; actor: string
               required
               placeholder="เลือกอุปกรณ์ (Pool)"
               value={item?.id ?? ''}
-              options={pools.map((pool) => ({ value: pool.id, label: `${pool.name} ${pool.code}` }))}
+              options={pools.map((pool) => ({
+                value: pool.id,
+                label: `${pool.name} ${pool.code}`,
+              }))}
               onChange={(id) => setParams({ item: id }, { replace: true, state: location.state })}
               onBlur={() => touch('item')}
               error={shown('item')}
@@ -225,7 +238,10 @@ function ReceiveForm({ pools, actor }: { pools: EquipmentDetail[]; actor: string
           </div>
 
           <h2 className="text-caption font-bold text-text-label">ตัวอย่างผลหลังบันทึก</h2>
-          <section aria-label="ตัวอย่างผลหลังบันทึก" className={cardClass('frosted', 'flex flex-col gap-2 p-3.5')}>
+          <section
+            aria-label="ตัวอย่างผลหลังบันทึก"
+            className={cardClass('frosted', 'flex flex-col gap-2 p-3.5')}
+          >
             {item ? (
               <>
                 <PreviewRow
@@ -257,7 +273,9 @@ function ReceiveForm({ pools, actor }: { pools: EquipmentDetail[]; actor: string
                 <p className="flex items-center justify-between text-meta">
                   <span className="font-normal text-text-muted">มูลค่า Lot นี้</span>
                   <span className="text-text-card-title">
-                    {price === null || Number.isNaN(price) ? '—' : formatBaht(price * (fields.quantityBlank ? 0 : fields.quantity))}
+                    {price === null || Number.isNaN(price)
+                      ? '—'
+                      : formatBaht(price * (fields.quantityBlank ? 0 : fields.quantity))}
                   </span>
                 </p>
               </>

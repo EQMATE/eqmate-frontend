@@ -18,10 +18,12 @@ export const EMPTY_DRAFT: ReturnDraft = { units: {}, lots: {} }
 
 export const RETURN_FORM_ERRORS = {
   empty: 'เลือกสภาพหรือจำนวนที่รับคืนอย่างน้อย 1 ชิ้น',
-  over: (name: string, lot: string, outstanding: number) => `${name} ${lot} ค้างคืน ${outstanding} ชิ้น บันทึกเกินไม่ได้`,
+  over: (name: string, lot: string, outstanding: number) =>
+    `${name} ${lot} ค้างคืน ${outstanding} ชิ้น บันทึกเกินไม่ได้`,
 } as const
 
-const sum = (values: Array<number | undefined>) => values.reduce<number>((total, value) => total + (value ?? 0), 0)
+const sum = (values: Array<number | undefined>) =>
+  values.reduce<number>((total, value) => total + (value ?? 0), 0)
 
 export function lotRowTotal(draft: ReturnDraft, code: string, lotId: string): number {
   return sum(Object.values(draft.lots[lotKey(code, lotId)] ?? {}))
@@ -29,7 +31,10 @@ export function lotRowTotal(draft: ReturnDraft, code: string, lotId: string): nu
 
 /** Pieces recorded by this draft. */
 export function draftCount(draft: ReturnDraft): number {
-  return Object.keys(draft.units).length + sum(Object.values(draft.lots).map((row) => sum(Object.values(row))))
+  return (
+    Object.keys(draft.units).length +
+    sum(Object.values(draft.lots).map((row) => sum(Object.values(row))))
+  )
 }
 
 /** Pieces of one line this draft records. */
@@ -74,7 +79,9 @@ export function buildReturnInput(
       for (const lot of line.lots) {
         const row = draft.lots[lotKey(line.code, lot.id)] ?? {}
         if (sum(Object.values(row)) === 0) continue
-        const quantities = Object.fromEntries(POOL_CONDITIONS.filter((c) => (row[c] ?? 0) > 0).map((c) => [c, row[c]]))
+        const quantities = Object.fromEntries(
+          POOL_CONDITIONS.filter((c) => (row[c] ?? 0) > 0).map((c) => [c, row[c]]),
+        )
         lots.push({ code: line.code, lotId: lot.id, quantities })
       }
     }
@@ -83,12 +90,16 @@ export function buildReturnInput(
 }
 
 /** สูญหาย lines of this draft, for the confirm step (AC-E3): "<name> · <unit or lot>" × quantity. */
-export function lostLines(handover: Handover, draft: ReturnDraft): Array<{ label: string; quantity: number }> {
+export function lostLines(
+  handover: Handover,
+  draft: ReturnDraft,
+): Array<{ label: string; quantity: number }> {
   const result: Array<{ label: string; quantity: number }> = []
   for (const line of handover.items) {
     if (line.trackingType === 'trackable') {
       for (const unit of line.units) {
-        if (draft.units[unit.id] === 'lost') result.push({ label: `${line.name} · ${unit.id}`, quantity: 1 })
+        if (draft.units[unit.id] === 'lost')
+          result.push({ label: `${line.name} · ${unit.id}`, quantity: 1 })
       }
     } else {
       for (const lot of line.lots) {

@@ -36,8 +36,16 @@ export const TOP_ACTION = {
 } as const
 
 export const OTHER_ACTIONS = [
-  { icon: 'boxSm', title: 'คืนไฟ LED 2 ดวงเข้าคลัง', detail: 'ต้นข้าวไม่มารับ เลยนัด 49 ชม. และตอนนี้ไฟ LED หมด' },
-  { icon: 'wrenchLight', title: 'ตรวจไมโครโฟนไร้สาย', detail: 'ใช้ไป 42 จาก 50 ครั้ง WMIC-003 และ WMIC-004 ว่างให้ตรวจได้' },
+  {
+    icon: 'boxSm',
+    title: 'คืนไฟ LED 2 ดวงเข้าคลัง',
+    detail: 'ต้นข้าวไม่มารับ เลยนัด 49 ชม. และตอนนี้ไฟ LED หมด',
+  },
+  {
+    icon: 'wrenchLight',
+    title: 'ตรวจไมโครโฟนไร้สาย',
+    detail: 'ใช้ไป 42 จาก 50 ครั้ง WMIC-003 และ WMIC-004 ว่างให้ตรวจได้',
+  },
 ] as const
 
 export const SHORTAGES = [
@@ -87,7 +95,17 @@ export const LOSS_STATS = [
   { value: 2, label: 'ตัดจำหน่าย' },
 ]
 export const REPLACEMENTS = [
-  { tag: 'ควรทดแทนหรือเพิ่ม', tone: 'brand', title: 'ชุดไมค์สัมภาษณ์', detail: 'มี 2 ชุด ถูกยืมครบ เคยปฏิเสธ 1 คำขอเพราะไม่ว่าง' },
+  {
+    tag: 'ควรทดแทนหรือเพิ่ม',
+    tone: 'brand',
+    title: 'ชุดไมค์สัมภาษณ์',
+    detail: 'มี 2 ชุด ถูกยืมครบ เคยปฏิเสธ 1 คำขอเพราะไม่ว่าง',
+  },
   { tag: 'ควรส่งซ่อม', tone: 'warning', title: 'กล้อง Canon EOS-009', detail: 'เสียแค่ฝาปิดเลนส์' },
-  { tag: 'รอผู้ยืมชดใช้', tone: 'danger', title: 'ไมโครโฟน 1 · ขาตั้งกล้อง 1', detail: 'มีผู้รับผิดชอบแล้ว ยังไม่ต้องหาทดแทน' },
+  {
+    tag: 'รอผู้ยืมชดใช้',
+    tone: 'danger',
+    title: 'ไมโครโฟน 1 · ขาตั้งกล้อง 1',
+    detail: 'มีผู้รับผิดชอบแล้ว ยังไม่ต้องหาทดแทน',
+  },
 ] as const

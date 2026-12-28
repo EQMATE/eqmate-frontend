@@ -52,7 +52,9 @@ export function HandoverCard({ handover }: { handover: Handover }) {
       className={cn(
         'relative flex w-full flex-col px-4 pt-3.5',
         // A no-show card grows by one row for its two actions (not in Figma `1:1245`).
-        noShow ? 'min-h-[115px] rounded-lg bg-surface-card pb-3' : cn('h-[115px]', cardClass('frosted')),
+        noShow
+          ? 'min-h-[115px] rounded-lg bg-surface-card pb-3'
+          : cn('h-[115px]', cardClass('frosted')),
       )}
     >
       <Link
@@ -63,11 +65,16 @@ export function HandoverCard({ handover }: { handover: Handover }) {
       <Link
         to={`/staff/borrowers/${borrower.id}`}
         aria-label={`ดูข้อมูลผู้ยืม ${borrower.name}`}
-        className={cn('hit-area flex h-[38px] max-w-full items-center gap-2.5 self-start rounded-sm', focusRing)}
+        className={cn(
+          'hit-area flex h-[38px] max-w-full items-center gap-2.5 self-start rounded-sm',
+          focusRing,
+        )}
       >
         <Avatar name={borrower.name} tone="brand" />
         <span className="flex min-w-0 flex-col gap-0.5">
-          <span className="truncate text-[15px] leading-[19px] font-semibold text-text-card-title">{borrower.name}</span>
+          <span className="truncate text-[15px] leading-[19px] font-semibold text-text-card-title">
+            {borrower.name}
+          </span>
           <span className="truncate text-meta font-normal text-text-muted">
             {borrower.studentId} · {borrower.clubName}
           </span>
@@ -129,14 +136,18 @@ function HistoryRow({ handover }: { handover: Handover }) {
       <Avatar name={handover.borrower.name} tone="brand" />
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="flex items-center gap-2">
-          <span className="min-w-0 flex-1 truncate text-body text-text-card-title">{handover.borrower.name}</span>
+          <span className="min-w-0 flex-1 truncate text-body text-text-card-title">
+            {handover.borrower.name}
+          </span>
           <HistoryStatusBadge status={handoverHistoryStatus(handover)} />
         </span>
         <span className="flex items-center gap-1.5 text-meta font-normal text-text-muted">
           <span className="shrink-0 font-medium text-brand-indigo">{handover.code}</span>
           <span className="min-w-0 truncate">{first?.name ?? '-'}</span>
           {more > 0 && <span className="shrink-0">+{more} รายการ</span>}
-          <span className="ml-auto shrink-0 font-medium text-text-card-title">×{totalQuantity(handover.items)}</span>
+          <span className="ml-auto shrink-0 font-medium text-text-card-title">
+            ×{totalQuantity(handover.items)}
+          </span>
         </span>
         <span className="text-micro font-medium text-text-muted">{historyDateText(handover)}</span>
       </span>

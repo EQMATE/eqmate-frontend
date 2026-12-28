@@ -12,7 +12,12 @@ import { showToast } from '../../../components/ui/toastStore'
 import { useOnlineStatus } from '../../../hooks/useOnlineStatus'
 import { useUnsavedWarning } from '../../../hooks/useUnsavedWarning'
 import { cn } from '../../../utils/cn'
-import { MAX_RETURN_POINT_PHOTOS, useReturnPoint, useSaveReturnPoint, type ReturnPoint } from '../returnPoint'
+import {
+  MAX_RETURN_POINT_PHOTOS,
+  useReturnPoint,
+  useSaveReturnPoint,
+  type ReturnPoint,
+} from '../returnPoint'
 import { RETURNS_LIST } from '../returns'
 import ReturnPointMap, { type LatLng } from './ReturnPointMap'
 import ReturnPointPhotos from './ReturnPointPhotos'
@@ -164,15 +169,30 @@ function Form({ point }: { point: ReturnPoint | null }) {
                 {locating ? 'กำลังหาตำแหน่ง…' : 'ใช้ตำแหน่งปัจจุบัน'}
               </button>
               <output aria-label="พิกัด" className="text-[10.5px] font-medium text-text-muted">
-                {position ? `${position.lat.toFixed(4)}, ${position.lng.toFixed(4)}` : 'ยังไม่ได้ปักหมุด'}
+                {position
+                  ? `${position.lat.toFixed(4)}, ${position.lng.toFixed(4)}`
+                  : 'ยังไม่ได้ปักหมุด'}
               </output>
             </div>
             <Message text={positionError || locationError} />
           </Section>
 
           <Section title="2. รายละเอียด">
-            <Field label="ชื่อจุดคืน" required value={name} onChange={setName} inputRef={nameInput} error={nameError} placeholder="เช่น เคาน์เตอร์ชั้น 1" />
-            <Field label="จุดวาง" value={note} onChange={setNote} placeholder="เช่น ชั้นวางสีน้ำเงิน ฝั่งซ้ายมือ" />
+            <Field
+              label="ชื่อจุดคืน"
+              required
+              value={name}
+              onChange={setName}
+              inputRef={nameInput}
+              error={nameError}
+              placeholder="เช่น เคาน์เตอร์ชั้น 1"
+            />
+            <Field
+              label="จุดวาง"
+              value={note}
+              onChange={setNote}
+              placeholder="เช่น ชั้นวางสีน้ำเงิน ฝั่งซ้ายมือ"
+            />
           </Section>
 
           <Section title="3. รูปถ่ายจุดวางของ" count={`${photos.length}/${MAX_RETURN_POINT_PHOTOS}`}>
@@ -186,7 +206,13 @@ function Form({ point }: { point: ReturnPoint | null }) {
           </Section>
 
           <Section title="4. เวลาทำการ">
-            <Field label="เวลาเปิด-ปิด" icon="clock16" value={hours} onChange={setHours} placeholder="เช่น จันทร์–ศุกร์ 09:00–17:00" />
+            <Field
+              label="เวลาเปิด-ปิด"
+              icon="clock16"
+              value={hours}
+              onChange={setHours}
+              placeholder="เช่น จันทร์–ศุกร์ 09:00–17:00"
+            />
           </Section>
 
           {dirty && <UnsavedNotice />}
@@ -196,7 +222,12 @@ function Form({ point }: { point: ReturnPoint | null }) {
             <Button variant="outline" className="min-h-11 flex-1" onClick={requestLeave}>
               ยกเลิก
             </Button>
-            <Button type="submit" className="min-h-11 flex-1" loading={save.isPending} disabled={!online}>
+            <Button
+              type="submit"
+              className="min-h-11 flex-1"
+              loading={save.isPending}
+              disabled={!online}
+            >
               บันทึกจุดรับคืน
             </Button>
           </div>
@@ -207,7 +238,12 @@ function Form({ point }: { point: ReturnPoint | null }) {
   )
 }
 
-type SectionProps = { title: string; count?: string; children: ReactNode; ref?: React.Ref<HTMLElement> }
+type SectionProps = {
+  title: string
+  count?: string
+  children: ReactNode
+  ref?: React.Ref<HTMLElement>
+}
 
 function Section({ title, count, children, ref }: SectionProps) {
   return (
@@ -242,13 +278,27 @@ type FieldProps = {
 }
 
 /** The frame's field (`80:589`): 11 px muted label over a 14 px-radius box. */
-function Field({ label, value, onChange, placeholder, required, error, icon, inputRef }: FieldProps) {
+function Field({
+  label,
+  value,
+  onChange,
+  placeholder,
+  required,
+  error,
+  icon,
+  inputRef,
+}: FieldProps) {
   const id = useId()
   return (
     <div className="flex flex-col gap-1.5">
       <label htmlFor={id} className="text-meta text-text-muted">
         {label}
-        {required && <span aria-hidden="true" className="text-status-danger-text"> *</span>}
+        {required && (
+          <span aria-hidden="true" className="text-status-danger-text">
+            {' '}
+            *
+          </span>
+        )}
       </label>
       <div
         className={cn(
