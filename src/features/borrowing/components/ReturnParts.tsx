@@ -20,7 +20,7 @@ export function ReturnBorrowerCard({ handover }: { handover: Handover }) {
     <BorrowerSummaryCard
       borrower={handover.borrower}
       rows={[
-        ['กำหนดคืน', dueText(handover.returnDate)],
+        ['กำหนดคืน', dueText(handover)],
         ['วัตถุประสงค์', handover.activityName],
       ]}
     />

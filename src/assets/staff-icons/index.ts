@@ -16,6 +16,8 @@
 // `73:526`, `73:546`, `73:506`, `73:555`, `73:509`, `73:565` (nav-stat: export background removed).
 // Homepage Borrow [NEW] (`122:576`): pencil-plus from `122:823` "andrsrxn:pencil-plus" (18 px; the export's
 // frame background and button layers removed, paths unchanged).
+// Borrower score stars: score-star-lg (`1:4007`, 130 px), score-star-sm (`1:4008`, 80 px) and score-star-outline
+// (`1:7500`, 60 px). Multi-colour: use as <img>, not with Icon.
 import alert from './alert.svg'
 import alertThin from './alert-thin.svg'
 import arrowRight from './arrow-right.svg'
@@ -68,6 +70,9 @@ import gps from './gps.svg'
 import mapPin from './map-pin.svg'
 import minus from './minus.svg'
 import receive from './Recieve.png'
+import scoreStarLg from './score-star-lg.svg'
+import scoreStarOutline from './score-star-outline.svg'
+import scoreStarSm from './score-star-sm.svg'
 import search from './search.svg'
 import shareExport from './share-export.svg'
 import shield from './shield.svg'
@@ -140,6 +145,9 @@ export const icons = {
   mapPin,
   minus,
   receive,
+  scoreStarLg,
+  scoreStarOutline,
+  scoreStarSm,
   search,
   shareExport,
   shield,

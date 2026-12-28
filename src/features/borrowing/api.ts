@@ -11,7 +11,7 @@ import {
 } from '../../services/staffWorkflow'
 import { buildDashboard } from './handover'
 import { mockHandovers } from './handoverMocks'
-import { mockDashboard, mockRequests } from './mocks'
+import { mockBorrowers, mockDashboard, mockRequests } from './mocks'
 import { buildRequestListItems } from './requestList'
 import type { ApprovePayload, BorrowRequest, RejectPayload } from './types'
 
@@ -20,6 +20,7 @@ export const borrowingKeys = {
   /** Request list (all tabs): requests and handovers together, so one snapshot feeds every tab. */
   list: ['borrowing', 'request-list'] as const,
   request: (id: string) => [...REQUEST_QUERY_ROOT, id] as const,
+  borrower: (id: string) => ['borrowing', 'borrowers', id] as const,
 }
 
 /** Defined here (not in handoverApi) so decisions can drop them without an import cycle. */
@@ -49,6 +50,17 @@ export function useRequestList() {
     queryFn: () => mockDelay(null).then(() => buildRequestListItems(readRequests(), structuredClone(mockHandovers))),
     // Stock screens do not invalidate this list; refetch on every visit so the all-available check is current.
     staleTime: 0,
+  })
+}
+
+/**
+ * MOCK: who a borrower is, with the score of the mock data; `null` when the id is unknown. Separate from the
+ * records, so a borrower without any is not "not found" (BP-AC9).
+ */
+export function useBorrower(id: string) {
+  return useQuery({
+    queryKey: borrowingKeys.borrower(id),
+    queryFn: () => mockDelay(Object.values(mockBorrowers).find((borrower) => borrower.id === id) ?? null),
   })
 }
 

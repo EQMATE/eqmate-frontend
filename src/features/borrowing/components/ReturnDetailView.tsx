@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import LeaveGuard from '../../../components/common/LeaveGuard'
 import Button from '../../../components/ui/Button'
 import Dialog from '../../../components/ui/Dialog'
 import Icon from '../../../components/ui/Icon'
@@ -11,6 +12,7 @@ import { useRecordReturn } from '../handoverApi'
 import type { Handover, HandoverItem, ReturnCondition } from '../handoverTypes'
 import {
   buildReturnInput,
+  draftCount,
   draftCountOfLine,
   EMPTY_DRAFT,
   lostLines,
@@ -87,6 +89,7 @@ function ReturnForm({ handover }: { handover: Handover }) {
   const open = outstandingOf(handover)
   const invalid = validateReturnDraft(handover, draft)
   const lost = lostLines(handover, draft)
+  const changed = draftCount(draft) > 0 || note.trim() !== '' || photos.length > 0
 
   const setUnit = (unitId: string, condition: ReturnCondition | null) =>
     setDraft((current) => {
@@ -115,6 +118,7 @@ function ReturnForm({ handover }: { handover: Handover }) {
 
   return (
     <>
+      <LeaveGuard when={changed && !record.isPending} />
       <h2 className={sectionTitle}>ข้อมูลผู้ยืม</h2>
       <ReturnBorrowerCard handover={handover} />
 
