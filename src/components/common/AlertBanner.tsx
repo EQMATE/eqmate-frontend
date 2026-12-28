@@ -9,6 +9,8 @@ type AlertBannerProps = {
   subtitle?: string
   icon?: IconName
   action?: { label: string; to: string }
+  /** Overrides the default 329 px width (e.g. `max-w-none` to span the page content). */
+  className?: string
 }
 
 const backLayer = {
@@ -16,11 +18,11 @@ const backLayer = {
   danger: 'bg-(image:--gradient-banner-danger)',
 }
 
-export default function AlertBanner({ tone, title, subtitle, icon, action }: AlertBannerProps) {
+export default function AlertBanner({ tone, title, subtitle, icon, action, className }: AlertBannerProps) {
   return (
     <section
       aria-label={title}
-      className="relative w-full max-w-[calc(var(--spacing-content-w)+8px)] pt-2 pr-2"
+      className={cn('relative w-full max-w-[calc(var(--spacing-content-w)+8px)] pt-2 pr-2', className)}
     >
       <span
         aria-hidden="true"

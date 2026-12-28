@@ -6,7 +6,7 @@ import StatsTabs from '../../features/inventory/components/StatsTabs'
 import { parsePeriod, parseTab, PERIOD_OPTIONS } from '../../features/inventory/statistics'
 
 /**
- * Statistics overview (`1:5921`) or, with `?tab=ai`, the AI คาดการณ์ placeholder (`1:6476`).
+ * Statistics overview (`1:5921`) or, with `?tab=ai`, the AI คาดการณ์ placeholder (`116:1036`, plan §2.15).
  * The title and tabs stay mounted across the switch; only the content below them changes.
  */
 export default function StockStatisticsPage() {

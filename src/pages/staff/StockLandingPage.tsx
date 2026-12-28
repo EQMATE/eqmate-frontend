@@ -17,10 +17,9 @@ import StockFilterSheet from '../../features/inventory/components/StockFilterShe
 import {
   applyStockFilters,
   CATEGORY_OPTIONS,
-  ALL_STATUS_OPTIONS,
   hasSheetFilters,
   parseStockFilters,
-  RESERVED_OR_BORROWED,
+  STATUS_OPTIONS,
   SORT_OPTIONS,
   toStockSearchParams,
   TYPE_OPTIONS,
@@ -165,12 +164,12 @@ function StockOverview({ search, status, onStatusChange }: StockOverviewProps) {
                 onClick={() => onStatusChange('available')}
               />
               <StatCard
-                value={summary.data.reservedOrBorrowed}
-                label={RESERVED_OR_BORROWED.label}
+                value={summary.data.borrowed}
+                label="ถูกยืม"
                 icon="unavailable"
                 tone="warning"
-                selected={status === RESERVED_OR_BORROWED.value}
-                onClick={() => onStatusChange(RESERVED_OR_BORROWED.value)}
+                selected={status === 'borrowed'}
+                onClick={() => onStatusChange('borrowed')}
               />
               <StatCard
                 value={summary.data.damaged}
@@ -232,7 +231,7 @@ function FilteredHeader({ filters, search, onClear }: FilteredHeaderProps) {
               <Chip
                 selected
                 tone={statusTone(filters.status)}
-                label={label(ALL_STATUS_OPTIONS, filters.status) ?? ''}
+                label={label(STATUS_OPTIONS, filters.status) ?? ''}
               />
             </li>
           )}

@@ -1,6 +1,6 @@
 import { daysBetween } from '../../utils/date'
 import type { CancelReason, Handover } from './handoverTypes'
-import { outstandingOf, outstandingOfLine } from './returns'
+import { loanItemsOf, outstandingOf } from './returns'
 import type { BorrowRequest } from './types'
 
 /**
@@ -129,11 +129,7 @@ function fromHandover(handover: Handover, request: BorrowRequest | undefined): R
     handover.status === 'completed' && (handover.returns?.length ?? 0) > 0
       ? outstandingOf(handover)
       : null
-  const items = open
-    ? handover.items
-        .map((item) => ({ name: item.name, quantity: outstandingOfLine(open, item) }))
-        .filter((item) => item.quantity > 0)
-    : handover.items.map((item) => ({ name: item.name, quantity: item.approvedQuantity }))
+  const items = loanItemsOf(handover)
   const historyStatus: HistoryStatus | undefined = cancelled
     ? cancelStatus(handover.cancelReason)
     : closed
