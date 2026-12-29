@@ -1,0 +1,22 @@
+# Keep the build context small and the same as a clean checkout
+node_modules
+dist
+dist-ssr
+.git
+.gitignore
+.claude
+.playwright-cli
+.vscode
+.idea
+docs
+design-reference 2
+*.log
+.env
+.env.*
+*.local
+*.test.ts
+*.test.tsx
+package-lock.json
+Dockerfile
+docker-compose.yml
+.dockerignore
