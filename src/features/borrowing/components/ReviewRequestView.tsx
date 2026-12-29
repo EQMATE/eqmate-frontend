@@ -17,6 +17,7 @@ import { useApproveRequest, useBorrowRequest, useRejectRequest } from '../api'
 import { approvalTotals, initialApprovals, maxApprovable } from '../approval'
 import { REQUEST_LIST } from '../requestFilters'
 import { getReviewVariant } from '../reviewVariant'
+import { specialApprovalEnabled } from '../special-approval'
 import type { BorrowRequest, BorrowRequestStatus } from '../types'
 import ApprovalSummaryCard from './ApprovalSummaryCard'
 import RejectRequestSheet from './RejectRequestSheet'
@@ -118,7 +119,9 @@ function ReviewContent({ request }: { request: BorrowRequest }) {
 
       <BorrowerCard request={request} />
 
-      <h2 className="text-caption font-bold text-text-label">สิทธิ์และผู้รับรองที่เกี่ยวข้อง</h2>
+      <h2 className="text-caption font-bold text-text-label">
+        {specialApprovalEnabled ? 'สิทธิ์และผู้รับรองที่เกี่ยวข้อง' : 'สิทธิ์การยืม'}
+      </h2>
       <PolicyCard request={request} />
 
       <h2 className="text-caption font-bold text-text-label">ตรวจจำนวนว่างก่อนอนุมัติ</h2>

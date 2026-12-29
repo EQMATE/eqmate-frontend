@@ -33,7 +33,6 @@ import {
 } from '../../features/equipment/catalog'
 import {
   getBookingBlock,
-  guestQuotaError,
   readReservations,
   readBorrowingCase,
   scoreBlocked,
@@ -156,8 +155,7 @@ export default function SearchPage() {
     if (current.some((item) => item.equipmentId === booking.equipmentId)) return
     const reservations = readReservations()
     const error =
-      getBookingBlock(booking, getPendingRequests(), scenario, false, reservations)?.label ??
-      guestQuotaError([booking], reservations)
+      getBookingBlock(booking, getPendingRequests(), scenario, false, reservations)?.label
     if (error) {
       setAddError(error)
       return

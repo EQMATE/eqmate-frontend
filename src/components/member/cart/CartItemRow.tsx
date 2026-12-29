@@ -1,3 +1,4 @@
+import { requiresSpecialApproval } from '../../../features/borrowing/special-approval'
 import { Ban, CalendarDays, Check, Clock, Lock, Minus, Plus, Trash2 } from 'lucide-react'
 import { useRef } from 'react'
 import type { Booking } from '../../../features/borrowing/booking'
@@ -59,7 +60,7 @@ export default function CartItemRow({
   if (!item) return null
   const limit = currentBookingLimit(entry, scenario, false, reservations)
   const available = currentBookingCapacity(entry, scenario, false, reservations)
-  const special = item.permission === 'special'
+  const special = requiresSpecialApproval(item)
   const stock = block?.kind === 'stock'
   const membersOnly = block?.kind === 'permission' && item.permission === 'members-only'
   const status = membersOnly

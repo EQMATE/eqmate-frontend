@@ -1,3 +1,4 @@
+import { requiresSpecialApproval } from '../../features/borrowing/special-approval'
 import MemberOriginLink from '../../components/member/MemberOriginLink'
 import MemberFlowHeading from '../../components/common/MemberFlowHeading'
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
@@ -16,9 +17,9 @@ import locationIcon from '../../assets/member/detail/Svg5.svg'
 import externalIcon from '../../assets/member/detail/CiExternalLink.svg'
 import specialReviewIcon from '../../assets/member/detail/special-review.svg'
 import warningIcon from '../../assets/member/cart/warning.svg'
-import { getEquipment, photographyClub } from '../../features/equipment/catalog'
+import { getClubReturnPoint, getEquipment, photographyClub } from '../../features/equipment/catalog'
 import { catalogAvailableStock, readCatalogFilters } from '../../features/equipment/catalog-filters'
-import { borrowingAccess, guestDailyLimit } from '../../features/borrowing/guest-policy'
+import { borrowingAccess } from '../../features/borrowing/guest-policy'
 import { clubs } from '../../features/clubs/club-directory'
 
 export default function EquipmentDetailPage() {
@@ -50,14 +51,20 @@ export default function EquipmentDetailPage() {
   const access = borrowingAccess(item.id)
   const membersOnly = access === 'blocked'
   const owningClub = membersOnly ? clubs.find((entry) => entry.name === club) : undefined
-  const special = item.permission === 'special'
+  const special = requiresSpecialApproval(item)
   const canBook = !restricted && !membersOnly && item.available > 0
   const available = catalogAvailableStock(item, date)
   const status = !available && item.available ? 'ไม่ว่างในวันที่เลือก' : item.status
-  const location = item.location ?? 'ห้องชมรมถ่ายภาพ อาคารกิจกรรม'
+  const location = getClubReturnPoint(item.club)
   const category =
     item.detailCategory ?? (item.category === 'อุปกรณ์เสริม' ? 'กล้องและถ่ายภาพ' : item.category)
-  const specialPrinter = item.id === 'EQ-FAB-301'
+  const specialPrinter = special && item.id === 'EQ-FAB-301'
+  const permission =
+    restricted || item.permission === 'members-only'
+      ? 'members-only'
+      : special && !specialPrinter
+        ? 'special'
+        : 'normal'
   const permissionTitle = restricted
     ? 'ไม่สามารถส่งคำขอยืมใหม่ได้'
     : membersOnly
@@ -132,16 +139,10 @@ export default function EquipmentDetailPage() {
           <h2>สถานะสิทธิ์การยืมของคุณ</h2>
           <div
             className="member-detail-callout member-permission"
-            data-permission={
-              restricted
-                ? 'members-only'
-                : specialPrinter
-                  ? 'normal'
-                  : (item.permission ?? 'normal')
-            }
+            data-permission={permission}
           >
             <span className="member-detail-glyph">
-              {!restricted && (!item.permission || specialPrinter) ? (
+              {permission === 'normal' ? (
                 <img src={eligibleIcon} alt="" />
               ) : (
                 <img src={processIcon} alt="" />
@@ -233,14 +234,14 @@ export default function EquipmentDetailPage() {
           </h2>
           {access !== 'member' && !membersOnly && (
             <p>
-              Guest ของ{club} · ยืมได้สูงสุด {guestDailyLimit} ชิ้นต่อคนต่อวัน · คืนภายในวันเดียวกัน
+              Guest ของ{club}
               {access === 'guarantor' && ' · ต้องระบุอีเมล CMU ของผู้รับรอง'}
             </p>
           )}
           <dl className="member-booking-facts">
             <div>
               <dt>สูงสุดต่อคำขอ</dt>
-              <dd>{item.maxPerRequest ? `${item.maxPerRequest} ชิ้น` : 'ตามกติกาชมรม'}</dd>
+              <dd>{item.maxPerRequest ? `${item.maxPerRequest} ชิ้น` : 'ตามจำนวนที่ว่าง'}</dd>
             </div>
             <div>
               <dt>ระยะเวลายืมสูงสุด</dt>

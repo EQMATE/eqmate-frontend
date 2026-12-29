@@ -227,11 +227,24 @@ type MembershipDecision = {
   decision: 'approved' | 'rejected'
   applicationId: string
   decidedAt?: string
+  rejectionReason?: string
+}
+
+const mockMembershipDecisions: Record<string, MembershipDecision[]> = {
+  'CL-01': [
+    {
+      decision: 'rejected',
+      applicationId: '2026-12-26T10:00:00+07:00',
+      decidedAt: '2026-12-27T14:00:00+07:00',
+      rejectionReason: 'ข้อมูลเกี่ยวกับความสนใจและกิจกรรมที่อยากทำกับชมรมยังไม่ครบตามเงื่อนไขการสมัคร กรุณาเพิ่มรายละเอียดก่อนส่งคำขออีกครั้งค่ะ',
+    },
+  ],
 }
 
 export function getClubMembershipDecisions(clubId: string): MembershipDecision[] {
   try {
     const saved = sessionStorage.getItem(`${membershipKey}:result:${clubId}`)
+    if (saved === null) return mockMembershipDecisions[clubId] ?? []
     if (saved === 'approved' || saved === 'rejected') {
       return [{ decision: saved, applicationId: 'legacy' }]
     }
@@ -262,16 +275,30 @@ export function isClubMember(clubName: string) {
   return clubs.some((club) => club.name === clubName && membershipStatus(club) === 'สมาชิก')
 }
 
-export function decideMembership(clubId: string, decision: 'approved' | 'rejected') {
+export function decideMembership(
+  clubId: string,
+  decision: 'approved' | 'rejected',
+  reason = '',
+) {
   const application = getClubApplicationDate(clubId)
   if (!application) return
+  const rejectionReason = reason.trim()
+  if (decision === 'rejected' && !rejectionReason) throw new Error('กรุณาระบุเหตุผลที่ไม่อนุมัติ')
   const applicationId = application.toISOString()
   const previous = getClubMembershipDecisions(clubId).filter(
     (entry) => entry.applicationId !== applicationId,
   )
   sessionStorage.setItem(
     `${membershipKey}:result:${clubId}`,
-    JSON.stringify([...previous, { decision, applicationId, decidedAt: new Date().toISOString() }]),
+    JSON.stringify([
+      ...previous,
+      {
+        decision,
+        applicationId,
+        decidedAt: new Date().toISOString(),
+        ...(decision === 'rejected' ? { rejectionReason } : {}),
+      },
+    ]),
   )
   setClubApplication(clubId, false)
 }

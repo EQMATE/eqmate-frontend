@@ -1,3 +1,4 @@
+import { specialApprovalEnabled, requiresSpecialApproval } from '../borrowing/special-approval'
 import { isClubMember } from '../clubs/club-directory'
 import { currentBookingCapacity, readReservations } from '../borrowing/booking-policy'
 import type { Equipment } from './catalog'
@@ -58,7 +59,7 @@ export function readCatalogFilters(params: URLSearchParams): CatalogFilters {
     club: equipmentOwnerClubs.includes(club) ? club : '',
     category: equipmentCategories.includes(category) ? category : '',
     date: /^2026-11-(?:0[1-9]|[12][0-9]|30)$/.test(date) ? date : '',
-    normalOnly: params.get('normalOnly') === '1',
+    normalOnly: specialApprovalEnabled && params.get('normalOnly') === '1',
     includeBlocked: params.get('includeBlocked') === '1',
   }
 }
@@ -70,7 +71,7 @@ export function writeCatalogFilters(params: URLSearchParams, filters: CatalogFil
     club: filters.club,
     category: filters.category,
     date: filters.date,
-    normalOnly: filters.normalOnly ? '1' : '',
+    normalOnly: specialApprovalEnabled && filters.normalOnly ? '1' : '',
     includeBlocked: filters.includeBlocked ? '1' : '',
   })) {
     if (value) params.set(name, value)
@@ -116,6 +117,6 @@ export function matchesCatalogFilters(
     (filters.scope !== 'eligible' || filters.includeBlocked || (!blocked && !scoreRestricted)) &&
     (filters.scope !== 'member' || membership) &&
     (filters.scope !== 'external' || (!membership && !blocked)) &&
-    (!filters.normalOnly || item.permission !== 'special')
+    (!filters.normalOnly || !requiresSpecialApproval(item))
   )
 }

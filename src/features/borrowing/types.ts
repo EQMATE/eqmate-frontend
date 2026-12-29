@@ -62,6 +62,7 @@ export type ReviewItem = RequestedItem & {
 export type BorrowRequestStatus = 'pending' | 'approved' | 'rejected' | 'cancelled'
 
 export type PolicyRule = {
+  specialApproval?: boolean
   /** e.g. "ระยะยืม 3 วัน" */
   label: string
   /** e.g. "สูงสุด 7 วัน" */

@@ -16,7 +16,6 @@ import {
 } from '../../features/borrowing/booking'
 import { groupItems, isBookingList, submitMockRequest } from '../../features/borrowing/submission'
 import {
-  guestQuotaError,
   borrowingCaseQuery,
   getBookingBlock,
   readBorrowingCase,
@@ -73,7 +72,6 @@ export default function BorrowReviewPage() {
   const [title, setTitle] = useState(draft?.title ?? savedFields?.title ?? '')
   const [reason, setReason] = useState(draft?.reason ?? savedFields?.reason ?? '')
   const needsGuarantor = requiresGuarantor(items)
-  const quotaError = guestQuotaError(items)
   const [guarantor, setGuarantor] = useState(draft?.guarantor ?? savedFields?.guarantor ?? '')
   const [accepted, setAccepted] = useState(Boolean(draft) || Boolean(savedFields?.accepted))
   const [error, setError] = useState('')
@@ -99,7 +97,6 @@ export default function BorrowReviewPage() {
       : undefined
   const reapplicationOf = draft?.reapplicationOf
   const canSubmit =
-    !quotaError &&
     (!needsGuarantor || validGuarantor(guarantor)) &&
     items.length > 0 &&
     accepted &&
@@ -121,11 +118,6 @@ export default function BorrowReviewPage() {
 
   function submit() {
     if (!canSubmit) return
-    const currentQuotaError = guestQuotaError(items)
-    if (currentQuotaError) {
-      setError(currentQuotaError)
-      return
-    }
     const pending = getPendingRequests()
     for (const item of items) {
       const block = getBookingBlock(item, pending, scenario, true)
@@ -274,7 +266,6 @@ export default function BorrowReviewPage() {
               )}
             </div>
             {needsGuarantor && <GuarantorField value={guarantor} onChange={setGuarantor} />}
-            {quotaError && <p role="alert">{quotaError}</p>}
             <label>
               ชื่อกิจกรรมที่นำอุปกรณ์ไปใช้
               <input

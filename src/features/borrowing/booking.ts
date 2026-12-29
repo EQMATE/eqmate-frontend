@@ -1,3 +1,4 @@
+import { OPERATING_HOURS } from '../../config/operatingHours'
 import { getEquipment } from '../equipment/catalog'
 
 export type Booking = {
@@ -46,10 +47,19 @@ export const reapplicationCase = {
 export const startTimes = ['09:00', '10:00']
 export const endTimes = ['15:00', '16:00']
 
-export const bookingTimeSlots = Array.from({ length: 17 }, (_, index) => {
-  const minutes = 8 * 60 + 30 + index * 30
-  return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${minutes % 60 === 0 ? '00' : '30'}`
-})
+const toMinutes = (time: string) => {
+  const [hour, minute] = time.split(':').map(Number)
+  return hour * 60 + minute
+}
+
+/** 30-minute slots across the same pickup/return hours Staff uses (OPERATING_HOURS). */
+export const bookingTimeSlots = Array.from(
+  { length: (toMinutes(OPERATING_HOURS.close) - toMinutes(OPERATING_HOURS.open)) / 30 + 1 },
+  (_, index) => {
+    const minutes = toMinutes(OPERATING_HOURS.open) + index * 30
+    return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${minutes % 60 === 0 ? '00' : '30'}`
+  },
+)
 
 export function minutesOfDay(time: string) {
   const [hour, minute] = time.split(':').map(Number)
@@ -69,6 +79,12 @@ export function bookingCapacity(equipmentId: string, day: number, reapplicationO
   // The 26 November snapshot includes TX-PH-003. Its approval is deducted dynamically.
   if (equipmentId === 'EQ-CAM-442' && day === 26) return item.available + 1
   return item.available
+}
+
+export function equipmentQuantityError(booking: Booking) {
+  const item = getEquipment(booking.equipmentId)
+  if (item?.maxPerRequest !== undefined && booking.quantity > item.maxPerRequest)
+    return `${item.name} · ยืมได้สูงสุด ${item.maxPerRequest} ชิ้นต่อคำขอ`
 }
 
 export function bookingLimit(equipmentId: string, day: number, reapplicationOf?: string) {

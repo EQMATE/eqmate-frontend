@@ -1,5 +1,5 @@
-import { useRef, type ReactNode } from 'react'
-import { ArrowRight, Check, ChevronLeft, Clock, Info } from 'lucide-react'
+import type { ReactNode } from 'react'
+import { ArrowRight, Check, ChevronLeft, Clock } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useMemberBack } from '../../../utils/useMemberBack'
 import { demoNow } from '../../borrowing/tracking'
@@ -18,7 +18,6 @@ const dayKey = new Intl.DateTimeFormat('en-CA', { dateStyle: 'short', timeZone: 
 
 export function ReturnHeader({ backTo, onBack }: { backTo: string; onBack?: () => void }) {
   const back = useMemberBack(backTo, 'กลับไปรายการยืม')
-  const help = useRef<HTMLDialogElement>(null)
   const button = 'tap grid size-12 shrink-0 place-items-center rounded-full bg-frost'
   return (
     <header className="mx-auto flex w-full max-w-[560px] items-center gap-2 px-4 pt-[max(16px,env(safe-area-inset-top))] pb-1">
@@ -32,24 +31,7 @@ export function ReturnHeader({ backTo, onBack }: { backTo: string; onBack?: () =
         </Link>
       )}
       <h1 className="flex-1 text-center text-[28px] leading-9 font-bold">ใบคืนของ</h1>
-      <button
-        type="button"
-        className={button}
-        aria-label="ข้อมูลการคืนอุปกรณ์"
-        aria-haspopup="dialog"
-        onClick={() => help.current?.showModal()}
-      >
-        <Info aria-hidden size={19} />
-      </button>
-      <dialog ref={help} className="member-request-dialog" aria-label="ข้อมูลการคืนอุปกรณ์">
-        <h2>ข้อมูลการคืนอุปกรณ์</h2>
-        <p>
-          ถ่ายรูปอย่างน้อยชิ้นละ 3 รูป แล้วถ่ายรูปที่จุดคืนก่อนกดยืนยัน ระบบจะบันทึกเวลาคืนและส่งหลักฐานให้ Staff ตรวจรับ
-        </p>
-        <form method="dialog" className="member-flow-actions">
-          <button className="member-flow-primary">ปิด</button>
-        </form>
-      </dialog>
+      <span aria-hidden="true" className="w-12 shrink-0" />
     </header>
   )
 }

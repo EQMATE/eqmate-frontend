@@ -7,7 +7,7 @@ import { getScoreCase, scoreCaseQuery } from '../reliability-score/score-data'
 const readKey = 'eqmate-member-read-notifications'
 export const noticeCategories = ['ทั้งหมด', 'คำขอ', 'ยืม–คืน', 'คะแนน'] as const
 export type NoticeKind =
-  'return' | 'overdue' | 'pickup' | 'partial' | 'request' | 'rejected' | 'score' | 'verified'
+  'return' | 'overdue' | 'pickup' | 'partial' | 'request' | 'rejected' | 'cancelled' | 'score' | 'verified'
 export type Notice = {
   id: string
   category: Exclude<(typeof noticeCategories)[number], 'ทั้งหมด'>
@@ -54,7 +54,8 @@ export function getMemberNotices(scenario: string | null = null): Notice[] {
       const verified = request.cancellation?.state === 'settled' && request.cancellation.verified
       const pickup = request.status === 'รอรับอุปกรณ์' || request.status === 'อนุมัติบางส่วน'
       const partial = request.status === 'อนุมัติบางส่วน'
-      const rejected = request.status === 'ถูกปฏิเสธ' || request.cancellation?.state === 'settled'
+      const rejected = request.status === 'ถูกปฏิเสธ'
+      const cancelled = request.status === 'ยกเลิกแล้ว' || request.cancellation?.state === 'settled'
       return {
         id: `request:${request.id}:${request.status}:${request.revision ?? 0}`,
         category: 'คำขอ',
@@ -72,11 +73,13 @@ export function getMemberNotices(scenario: string | null = null): Notice[] {
           ? 'verified'
           : rejected
             ? 'rejected'
-            : partial
-              ? 'partial'
-              : pickup
-                ? 'pickup'
-                : 'request',
+            : cancelled
+              ? 'cancelled'
+              : partial
+                ? 'partial'
+                : pickup
+                  ? 'pickup'
+                  : 'request',
         todo: pickup
           ? {
               title: `ไปรับ${getEquipment(request.items[0]?.equipmentId)?.name ?? 'อุปกรณ์'}`,

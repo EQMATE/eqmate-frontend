@@ -1,4 +1,4 @@
-import { getEquipment, photographyClub } from '../equipment/catalog'
+import { getClubReturnPoint, getEquipment, photographyClub } from '../equipment/catalog'
 import { readSubmissions } from './submission'
 import type { RequestChange } from './request-changes'
 import { readRequestChanges } from './request-changes'
@@ -458,11 +458,7 @@ export function pickupSummary(request: TrackedRequest) {
 }
 
 export function getRequestLocation(request: TrackedRequest) {
-  return (
-    request.location ??
-    getEquipment(request.items[0]?.equipmentId)?.location ??
-    'ห้องชมรมถ่ายภาพ อาคารกิจกรรม'
-  )
+  return request.location ?? getClubReturnPoint(getEquipment(request.items[0]?.equipmentId)?.club)
 }
 
 export function getPendingRequests() {

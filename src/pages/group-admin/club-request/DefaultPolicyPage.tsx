@@ -1,3 +1,4 @@
+import { specialApprovalEnabled } from '../../../features/borrowing/special-approval'
 import { Info } from 'lucide-react'
 import type { DefaultPolicy } from '../../../types/clubRequest'
 import NumberStepper from '../../../features/group-admin/components/NumberStepper'
@@ -94,26 +95,28 @@ export default function DefaultPolicyPage() {
           />
         </section>
 
-        <section className="rounded-2xl border border-indigo-50 bg-white p-4 shadow-[0_6px_24px_rgba(245,158,11,.08)]">
-          <h2 className="font-bold text-slate-900">ข้อกำหนดผู้รับรอง</h2>
-          <div className="mt-3 flex flex-wrap gap-2">
-            {(['ไม่บังคับ', 'บังคับเมื่อยืมเกิน 24 ชม.', 'บังคับทุกกรณี'] as const).map((rule) => (
-              <button
-                key={rule}
-                type="button"
-                aria-pressed={form.policy.penaltyRule === rule}
-                onClick={() => setPolicy('penaltyRule', rule)}
-                className={`min-h-11 rounded-full border px-3 text-xs transition ${
-                  form.policy.penaltyRule === rule
-                    ? 'border-[#5B6AF0] bg-indigo-50 font-semibold text-[#5B6AF0]'
-                    : 'border-slate-200 bg-white text-slate-600'
-                }`}
-              >
-                {rule}
-              </button>
-            ))}
-          </div>
-        </section>
+        {specialApprovalEnabled && (
+          <section className="rounded-2xl border border-indigo-50 bg-white p-4 shadow-[0_6px_24px_rgba(245,158,11,.08)]">
+            <h2 className="font-bold text-slate-900">ข้อกำหนดผู้รับรอง</h2>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {(['ไม่บังคับ', 'บังคับเมื่อยืมเกิน 24 ชม.', 'บังคับทุกกรณี'] as const).map((rule) => (
+                <button
+                  key={rule}
+                  type="button"
+                  aria-pressed={form.policy.penaltyRule === rule}
+                  onClick={() => setPolicy('penaltyRule', rule)}
+                  className={`min-h-11 rounded-full border px-3 text-xs transition ${
+                    form.policy.penaltyRule === rule
+                      ? 'border-[#5B6AF0] bg-indigo-50 font-semibold text-[#5B6AF0]'
+                      : 'border-slate-200 bg-white text-slate-600'
+                  }`}
+                >
+                  {rule}
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
       </div>
     </ClubRequestPageFrame>
   )

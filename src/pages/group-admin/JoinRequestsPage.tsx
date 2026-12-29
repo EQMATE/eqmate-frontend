@@ -76,13 +76,14 @@ export default function JoinRequestsPage() {
   })
   const [selected, setSelected] = useState<JoinRequest | null>(null)
   const [notice, setNotice] = useState('')
+  const [rejectionReason, setRejectionReason] = useState('')
 
   const decide = (approved: boolean) => {
     if (!selected) return
     if (selected.clubId) {
       if (club?.id !== selected.clubId) return
       try {
-        decideMembership(club.id, approved ? 'approved' : 'rejected')
+        decideMembership(club.id, approved ? 'approved' : 'rejected', rejectionReason)
       } catch {
         setNotice('บันทึกผลไม่ได้ กรุณาลองอีกครั้ง')
         return
@@ -119,7 +120,10 @@ export default function JoinRequestsPage() {
           <button
             key={request.id}
             type="button"
-            onClick={() => setSelected(request)}
+            onClick={() => {
+              setRejectionReason('')
+              setSelected(request)
+            }}
             className="flex w-full items-center gap-3 rounded-2xl border border-amber-100 bg-white p-4 text-left shadow-[0_4px_18px_rgba(245,158,11,.07)] transition hover:-translate-y-0.5 hover:shadow-[0_8px_24px_rgba(245,158,11,.12)] active:scale-[0.99]"
           >
             <span
@@ -189,11 +193,21 @@ export default function JoinRequestsPage() {
               </div>
             )}
 
+            <label className="grid gap-1.5 text-sm font-semibold text-slate-800">
+              เหตุผลที่ไม่อนุมัติ
+              <textarea
+                rows={3}
+                className="rounded-xl border border-slate-200 p-3 font-normal"
+                value={rejectionReason}
+                onChange={(event) => setRejectionReason(event.target.value)}
+              />
+            </label>
             <div className="grid grid-cols-2 gap-3">
               <button
                 type="button"
+                disabled={!rejectionReason.trim()}
                 onClick={() => decide(false)}
-                className="min-h-12 rounded-xl bg-rose-50 text-sm font-semibold text-rose-600 transition hover:bg-rose-100 active:scale-[0.99]"
+                className="min-h-12 rounded-xl bg-rose-50 text-sm font-semibold text-rose-600 transition hover:bg-rose-100 active:scale-[0.99] disabled:opacity-50"
               >
                 ปฏิเสธคำขอ
               </button>

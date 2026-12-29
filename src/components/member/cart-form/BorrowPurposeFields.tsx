@@ -9,7 +9,6 @@ export default function BorrowPurposeFields({
   reviewFields,
   onChange,
   needsGuarantor,
-  quotaError,
   clubCount,
   onOpenTerms,
   blocked,
@@ -17,7 +16,6 @@ export default function BorrowPurposeFields({
   reviewFields: ReviewFields
   onChange: (fields: ReviewFields) => void
   needsGuarantor: boolean
-  quotaError?: string
   clubCount: number
   onOpenTerms: () => void
   blocked: { booking: Booking; block: BookingBlock }[]
@@ -33,7 +31,6 @@ export default function BorrowPurposeFields({
           onChange={(guarantor) => onChange({ ...reviewFields, guarantor })}
         />
       )}
-      {quotaError && <p role="alert">{quotaError}</p>}
       <label className="grid gap-1.5 text-sm font-semibold">
         <span>
           ชื่อกิจกรรม <span className="text-[#a8231e]">*</span>

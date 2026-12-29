@@ -1,15 +1,14 @@
+import { requiresSpecialApproval } from './special-approval'
 import { isClubMember } from '../clubs/club-directory'
 import { getEquipment, photographyClub } from '../equipment/catalog'
 import type { Booking } from './booking'
-
-export const guestDailyLimit = 2
 
 export function borrowingAccess(equipmentId: string) {
   const item = getEquipment(equipmentId)
   if (!item) return 'blocked'
   if (isClubMember(item.club ?? photographyClub)) return 'member'
   if (item.permission === 'members-only') return 'blocked'
-  return item.permission === 'special' ? 'guarantor' : 'guest'
+  return requiresSpecialApproval(item) ? 'guarantor' : 'guest'
 }
 
 export function requiresGuarantor(items: Booking[]) {

@@ -1,8 +1,8 @@
+import { requiresSpecialApproval } from '../../features/borrowing/special-approval'
 import MemberOriginLink from '../../components/member/MemberOriginLink'
 import GuarantorField from '../../features/borrowing/components/GuarantorField'
 import {
   borrowingAccess,
-  guestDailyLimit,
   validGuarantor,
 } from '../../features/borrowing/guest-policy'
 import BookingCalendarGrid from '../../features/borrowing/components/BookingCalendarGrid'
@@ -15,7 +15,7 @@ import bookingBattery from '../../assets/member/detail/booking-battery.png'
 import locationIcon from '../../assets/member/detail/booking-location.svg'
 import externalIcon from '../../assets/member/detail/booking-external.svg'
 import AvailabilityPicker from '../../features/borrowing/components/AvailabilityPicker'
-import { getEquipment, photographyClub } from '../../features/equipment/catalog'
+import { getClubReturnPoint, getEquipment, photographyClub } from '../../features/equipment/catalog'
 import {
   endTimes,
   isBooking,
@@ -27,7 +27,6 @@ import {
   writeCart,
 } from '../../features/borrowing/booking'
 import {
-  guestQuotaError,
   readReservations,
   borrowingCaseQuery,
   currentBookingCapacity,
@@ -156,21 +155,21 @@ function BookingCalendar({
   const [guarantor, setGuarantor] = useState(fields?.guarantor ?? draft?.guarantor ?? '')
   const access = borrowingAccess(item.id)
   const needsGuarantor = access === 'guarantor'
+  const special = requiresSpecialApproval(item)
+  const permission = special || item.permission === 'members-only' ? item.permission : 'normal'
   const [accepted, setAccepted] = useState(fields?.accepted ?? Boolean(draft))
   const [cartError, setCartError] = useState(false)
   const reapplicationOf = reapplication ? reapplicationCase.originalId : undefined
   const booking: Booking = { equipmentId: item.id, day, start, end, quantity, reapplicationOf }
   const reservations = readReservations()
-  const quotaError = guestQuotaError([booking], reservations)
   const limit = currentBookingLimit(booking, scenario, false, reservations)
   const capacity = currentBookingCapacity(booking, scenario, false, reservations)
   const block = getBookingBlock(booking, getPendingRequests(), scenario, false, reservations)
   const caseQuery = borrowingCaseQuery(scenario)
   const club = item.club ?? photographyClub
-  const location = item.location ?? 'ห้องชมรมถ่ายภาพ อาคารกิจกรรม'
+  const location = getClubReturnPoint(club)
   const canSubmit =
     !block &&
-    !quotaError &&
     (!needsGuarantor || validGuarantor(guarantor)) &&
     limit > 0 &&
     accepted &&
@@ -184,7 +183,7 @@ function BookingCalendar({
   }
 
   function addToCart() {
-    if (!limit || block || quotaError) return
+    if (!limit || block) return
     try {
       writeCart([...readCart().filter((entry) => entry.equipmentId !== item.id), booking])
       navigate(`/member/cart${caseQuery}`)
@@ -221,19 +220,19 @@ function BookingCalendar({
           </div>
           {access !== 'member' && (
             <p>
-              Guest ของ{club} · สูงสุด {guestDailyLimit} ชิ้นต่อคนต่อวัน · คืนภายในวันเดียวกัน
+              Guest ของ{club}
               {needsGuarantor && ' · ต้องมีผู้รับรอง'}
             </p>
           )}
-          <div className="member-permission" data-permission={item.permission ?? 'normal'}>
-            {!item.permission ? (
+          <div className="member-permission" data-permission={permission}>
+            {permission === 'normal' && (
               <span>
                 <img src={eligibleIcon} alt="" />
               </span>
-            ) : null}
-            <strong>{item.permission === 'special' ? 'ต้องรออนุมัติพิเศษ' : 'คุณมีสิทธิ์ส่งคำขอยืม'}</strong>
+            )}
+            <strong>{special ? 'ต้องรออนุมัติพิเศษ' : 'คุณมีสิทธิ์ส่งคำขอยืม'}</strong>
             <p>
-              {item.permission === 'special' ? 'ผู้ดูแลชมรมจะพิจารณาคำขอ' : 'ชมรมอนุญาตให้คุณส่งคำขอยืมได้'}
+              {special ? 'ผู้ดูแลชมรมจะพิจารณาคำขอ' : 'ชมรมอนุญาตให้คุณส่งคำขอยืมได้'}
             </p>
           </div>
         </section>
@@ -295,7 +294,6 @@ function BookingCalendar({
           <strong aria-live="polite">
             {capacity}/{item.total} ชิ้น
           </strong>
-          {quotaError && <p role="alert">{quotaError}</p>}
           {(block?.kind === 'permission' || (block?.kind === 'stock' && capacity > 0)) && (
             <p role="status">{block.label}</p>
           )}
@@ -327,7 +325,7 @@ function BookingCalendar({
                 ...booking,
                 title: title.trim(),
                 reason: reason.trim(),
-                guarantor: guarantor.trim(),
+                ...(needsGuarantor ? { guarantor: guarantor.trim() } : {}),
               }
               navigate(`/member/borrow/review${caseQuery}`, { state: { draft, catalogSearch } })
             }
@@ -408,7 +406,7 @@ function BookingCalendar({
             {cartIntent ? (
               <button
                 className="member-flow-primary"
-                disabled={!limit || Boolean(block || quotaError)}
+                disabled={!limit || Boolean(block)}
               >
                 เพิ่มลงตะกร้า
               </button>
@@ -420,7 +418,7 @@ function BookingCalendar({
                 {!reapplication && (
                   <button
                     type="button"
-                    disabled={!limit || Boolean(block || quotaError)}
+                    disabled={!limit || Boolean(block)}
                     onClick={addToCart}
                   >
                     เพิ่มลงตะกร้า

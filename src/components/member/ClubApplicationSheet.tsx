@@ -8,7 +8,6 @@ import {
   setClubApplication,
 } from '../../features/clubs/club-directory'
 import { clubArtwork } from '../../features/clubs/club-artwork'
-import { guestDailyLimit } from '../../features/borrowing/guest-policy'
 import { cn } from '../../utils/cn'
 import MemberOriginLink from './MemberOriginLink'
 
@@ -279,7 +278,7 @@ export default function ClubApplicationSheet({
                 <div className="grid gap-1 rounded-2xl bg-[#f2f4fa] px-3 py-2.5 text-xs text-[#5b6478]">
                   ตอนนี้
                   <strong className="text-[15px] leading-5 text-[#1e293b]">
-                    {guestDailyLimit} ชิ้น / วัน
+                    ยืมได้ตามสิทธิ์ Guest
                   </strong>
                 </div>
                 <div className="grid gap-1 rounded-2xl bg-[#eef2ff] px-3 py-2.5 text-xs text-[#3730a3]">
@@ -419,6 +418,14 @@ export default function ClubApplicationSheet({
               </div>
             </div>
           </div>
+        )}
+        {rejected && (
+          <section className="grid gap-1 rounded-2xl bg-[#fff4f3] px-4 py-3">
+            <h3 className="text-sm font-semibold text-[#a8231e]">เหตุผลที่ไม่อนุมัติ</h3>
+            <p className="text-sm leading-6 whitespace-pre-wrap wrap-break-word text-ink">
+              {decision?.rejectionReason || 'เจ้าหน้าที่ยังไม่ได้ระบุเหตุผล'}
+            </p>
+          </section>
         )}
         {(approved || rejected) && (
           <div className="grid grid-cols-[1fr_2fr] gap-2">

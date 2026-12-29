@@ -1,10 +1,9 @@
-import { borrowingAccess, guestDailyLimit } from './guest-policy'
-import { itemClub } from './submission'
+import { borrowingAccess } from './guest-policy'
 import { getActivities } from './tracking'
 import { getEquipment } from '../equipment/catalog'
 import { getScoreCase, isScoreRestricted, isScoreScenario } from '../reliability-score/score-data'
 import type { ScoreScenario } from '../reliability-score/score-data'
-import { bookingCapacity, minutesOfDay } from './booking'
+import { bookingCapacity, equipmentQuantityError, minutesOfDay } from './booking'
 import type { Booking } from './booking'
 
 const borrowingCases = ['stock-change', 'stock-refresh', 'cart-stock', 'pending-request'] as const
@@ -53,20 +52,6 @@ export function readReservations(excludeRequestId?: string) {
           : []
       })
     })
-}
-
-export function guestQuotaError(items: Booking[], reservations = readReservations()) {
-  for (const item of items) {
-    const club = itemClub(item)
-    if (borrowingAccess(item.equipmentId) === 'member') continue
-    const requested = items.filter((entry) => itemClub(entry) === club && entry.day === item.day)
-    const reserved = reservations.filter(
-      (entry) => itemClub(entry) === club && entry.day <= item.day && entry.returnDay >= item.day,
-    )
-    const quantity = [...requested, ...reserved].reduce((sum, entry) => sum + entry.quantity, 0)
-    if (quantity > guestDailyLimit)
-      return `${club} · เกินโควตา Guest ${guestDailyLimit} ชิ้นต่อคนต่อวัน รวมรายการที่อนุมัติแล้ว`
-  }
 }
 
 export function reservationCapacity(
@@ -127,12 +112,10 @@ export function currentBookingLimit(
   const capacity = currentBookingCapacity(booking, scenario, submitting, reservations)
   const access = borrowingAccess(booking.equipmentId)
   if (access === 'blocked') return 0
-  const limit = access === 'member' ? capacity : guestDailyLimit
-  return Math.min(getEquipment(booking.equipmentId)?.maxPerRequest ?? capacity, capacity, limit)
+  return Math.min(getEquipment(booking.equipmentId)?.maxPerRequest ?? capacity, capacity)
 }
 
 export function clubBookingDays(booking: Booking) {
-  if (borrowingAccess(booking.equipmentId) !== 'member') return 1
   const club = getEquipment(booking.equipmentId)?.club
   if (club === 'ชมรมดนตรี') return 1
   if (!club || club === 'ชมรมถ่ายภาพ') return 3
@@ -140,8 +123,6 @@ export function clubBookingDays(booking: Booking) {
 
 export function durationError(booking: Booking, returnDay: number) {
   const days = returnDay - booking.day
-  if (days > 0 && borrowingAccess(booking.equipmentId) !== 'member')
-    return 'Guest ต้องคืนอุปกรณ์ภายในวันเดียวกัน'
   const clubDays = clubBookingDays(booking)
   if (clubDays !== undefined && days >= clubDays)
     return clubDays === 1 ? 'ชมรมกำหนดให้คืนภายในวันเดียวกัน' : `ชมรมให้ยืมสูงสุด ${clubDays} วัน`
@@ -182,7 +163,7 @@ export function getBookingBlock(
   if (limit < booking.quantity) {
     return {
       kind: 'stock',
-      label: limit ? 'จำนวนเปลี่ยน กรุณาปรับลด' : 'ไม่มีอุปกรณ์ว่างในช่วงเวลาที่เลือก',
+      label: equipmentQuantityError(booking) ?? (limit ? 'จำนวนเปลี่ยน กรุณาปรับลด' : 'ไม่มีอุปกรณ์ว่างในช่วงเวลาที่เลือก'),
       limit,
     }
   }

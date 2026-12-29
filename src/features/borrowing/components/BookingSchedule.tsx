@@ -4,7 +4,7 @@ import clockIcon from '../../../assets/member/home/Schedule.svg'
 import scheduleIcon from '../../../assets/member/review/schedule.svg'
 import externalIcon from '../../../assets/member/detail/booking-external.svg'
 import locationIcon from '../../../assets/member/detail/booking-location.svg'
-import { getEquipment } from '../../equipment/catalog'
+import { getClubReturnPoint, getEquipment } from '../../equipment/catalog'
 import { minutesOfDay, type Booking } from '../booking'
 
 type BookingScheduleProps = {
@@ -65,7 +65,7 @@ export default function BookingSchedule({
 
   for (const { equipmentId, day, start, end, returnDay: itemReturnDay } of items) {
     const item = getEquipment(equipmentId)
-    const location = pickupLocation ?? item?.location ?? 'ห้องชมรมถ่ายภาพ อาคารกิจกรรม'
+    const location = pickupLocation ?? getClubReturnPoint(item?.club)
     const dueDay = returnDay ?? itemReturnDay ?? day
     const key = JSON.stringify([day, dueDay, start, end])
     const name = item?.name ?? equipmentId

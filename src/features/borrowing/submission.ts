@@ -1,6 +1,7 @@
+import { specialApprovalEnabled } from './special-approval'
 import { requiresGuarantor, validGuarantor } from './guest-policy'
 import { getEquipment, photographyClub } from '../equipment/catalog'
-import { isBooking, reapplicationCase } from './booking'
+import { equipmentQuantityError, isBooking, reapplicationCase } from './booking'
 import type { Booking } from './booking'
 
 export type RequestContent = {
@@ -106,6 +107,8 @@ export function submitMockRequest(content: RequestContent): Submission {
   ) {
     throw new Error('Incomplete borrowing request')
   }
+  const quota = content.items.map(equipmentQuantityError).find(Boolean)
+  if (quota) throw new Error(quota)
   const previous = readSubmissions()
   const next =
     Math.max(
@@ -132,8 +135,10 @@ export function submitMockRequest(content: RequestContent): Submission {
     club,
     items,
   }))
+  const { guarantor, ...requestContent } = content
   const submission = {
-    ...content,
+    ...requestContent,
+    ...(specialApprovalEnabled && guarantor !== undefined ? { guarantor } : {}),
     id: `ACT-261126-${String(firstReapplication ? 6 : next).padStart(2, '0')}`,
     requests,
   }

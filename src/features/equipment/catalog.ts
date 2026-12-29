@@ -29,12 +29,31 @@ export type Equipment = {
   maxDuration?: string
   description?: string
   included?: string
-  location?: string
+  /** Staff's "เปิดให้ยืม" switch (DB `equipment.lending_enabled`); undefined means open. */
+  lendingEnabled?: boolean
 }
 
 export const photographyClub = 'ชมรมถ่ายภาพ'
 
-export const equipment: Equipment[] = [
+/**
+ * MOCK: each club's one pickup/return point (DB `return_points`, one row per club), set by Staff
+ * on ReturnPointPage. Every item of a club is picked up and returned here.
+ * TODO(backend): read the club's point from the return-points API (see CLAUDE.md).
+ */
+const clubReturnPoints: Record<string, string> = {
+  [photographyClub]: 'ห้องชมรมถ่ายภาพ อาคารกิจกรรม',
+  ชมรมดนตรี: 'ห้องชมรมดนตรี อาคารกิจกรรม',
+  ชมรมวิชาการ: 'ห้องชมรมวิชาการ อาคารกิจกรรมนักศึกษา',
+  ชมรมคอมพิวเตอร์: 'จุดรับ–คืนชมรมคอมพิวเตอร์',
+}
+
+export const unsetReturnPoint = 'ยังไม่ระบุจุดรับ–คืน (ข้อมูลจำลอง)'
+
+export function getClubReturnPoint(club: string = photographyClub) {
+  return clubReturnPoints[club] ?? unsetReturnPoint
+}
+
+const baseEquipment: Equipment[] = [
   {
     id: 'EQ-TRI-102',
     name: 'ขาตั้งกล้อง',
@@ -90,7 +109,6 @@ const lensItem: Equipment = {
   club: 'ชมรมดนตรี',
   permission: 'special',
   maxPerRequest: 1,
-  location: 'ห้องชมรมดนตรี อาคารกิจกรรม',
 }
 
 const cameraItem: Equipment = {
@@ -104,7 +122,6 @@ const cameraItem: Equipment = {
   category: 'กล้องและถ่ายภาพ',
   club: 'ชมรมนักประดิษฐ์',
   permission: 'members-only',
-  location: 'ยังไม่ระบุจุดรับ–คืน (ข้อมูลจำลอง)',
 }
 
 export const creativeMediaTripodId = 'EQ-TRI-320'
@@ -142,7 +159,7 @@ const equipmentVariants: Equipment[] = [
     status: 'พร้อมให้ยืม',
     category: 'เครื่องเสียง',
     club: 'ชมรมดนตรี',
-    location: 'ห้องชมรมดนตรี อาคารกิจกรรม',
+    maxPerRequest: 2,
   },
   lensItem,
   {
@@ -155,7 +172,6 @@ const equipmentVariants: Equipment[] = [
     category: 'หุ่นยนต์',
     club: 'ชมรมนักประดิษฐ์',
     permission: 'members-only',
-    location: 'ยังไม่ระบุจุดรับ–คืน (ข้อมูลจำลอง)',
   },
   cameraItem,
   {
@@ -170,7 +186,6 @@ const equipmentVariants: Equipment[] = [
     club: 'ชมรมวิชาการ',
     maxPerRequest: 1,
     maxDuration: '6 ชั่วโมง',
-    location: 'ห้องชมรมวิชาการ อาคารกิจกรรมนักศึกษา',
     description: 'เครื่องฉายสำหรับนำเสนอภาพและสไลด์ในกิจกรรมของชมรม',
     included: 'ตัวเครื่องโปรเจกเตอร์, สายชาร์จ Adapter, สาย HDMI และกระเป๋าเก็บกันกระแทก',
   },
@@ -187,7 +202,6 @@ const equipmentVariants: Equipment[] = [
     permission: 'special',
     maxPerRequest: 1,
     maxDuration: '6 ชั่วโมง',
-    location: 'จุดรับ–คืนชมรมคอมพิวเตอร์',
     description: 'เครื่องพิมพ์ 3D สำหรับทำชิ้นงานต้นแบบโครงงานของชมรม กรุณาตรวจสอบวัสดุและวิธีใช้กับผู้ดูแลก่อนยืม',
     included:
       'ตัวเครื่องพิมพ์ 3D, สายไฟและ Adapter, หัวฉีดสำรอง (Nozzle Kit), เกรียงและคีมแกะชิ้นงาน, คู่มือความปลอดภัย',
@@ -203,7 +217,6 @@ const equipmentVariants: Equipment[] = [
     category: 'กล้องและถ่ายภาพ',
     club: photographyClub,
     maxPerRequest: 2,
-    location: 'ห้องชมรมถ่ายภาพ อาคารกิจกรรม',
   },
   {
     id: 'EQ-SPK-012',
@@ -215,7 +228,6 @@ const equipmentVariants: Equipment[] = [
     category: 'เครื่องเสียง',
     club: 'ชมรมดนตรี',
     maxPerRequest: 1,
-    location: 'ห้องชมรมดนตรี อาคาร 30',
   },
   {
     id: 'EQ-CAM-301',
@@ -226,7 +238,8 @@ const equipmentVariants: Equipment[] = [
     status: 'พร้อมให้ยืม',
     category: 'กล้องและถ่ายภาพ',
     club: 'ชมรมอาสาพัฒนาและบำเพ็ญประโยชน์',
-    location: 'ยังไม่ระบุจุดรับ–คืน (ข้อมูลจำลอง)',
+    // MOCK: Staff turned "เปิดให้ยืม" off for this item.
+    lendingEnabled: false,
   },
   {
     id: 'EQ-TRI-210',
@@ -252,7 +265,22 @@ const equipmentVariants: Equipment[] = [
   },
 ]
 
-export const searchableEquipment = [...equipment, ...equipmentVariants]
+export const lendingClosedStatus = 'ปิดให้ยืมชั่วคราว'
+
+/**
+ * Staff closed lending: shown with no free units, so every Member page (catalog, detail, availability,
+ * cart, booking capacity) treats it as not borrowable without its own check.
+ * TODO(backend): read `lending_enabled` from the equipment API instead of the mock field (see CLAUDE.md).
+ */
+function applyLendingSwitch(item: Equipment): Equipment {
+  return item.lendingEnabled === false
+    ? { ...item, available: 0, status: lendingClosedStatus }
+    : item
+}
+
+export const equipment = baseEquipment.map(applyLendingSwitch)
+
+export const searchableEquipment = [...equipment, ...equipmentVariants.map(applyLendingSwitch)]
 
 export const popular = ['EQ-CAM-110', 'EQ-AUD-122', 'EQ-SPK-012'].flatMap((id) =>
   searchableEquipment.filter((item) => item.id === id),

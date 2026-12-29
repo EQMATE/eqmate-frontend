@@ -3,7 +3,6 @@ import { reapplicationCase, type Booking } from './booking'
 import {
   borrowingCaseQuery,
   getBookingBlock,
-  guestQuotaError,
   readReservations,
   type BorrowingCase,
 } from './booking-policy'
@@ -32,8 +31,7 @@ export function getRejectedRequestOptions(request: TrackedRequest, scenario?: Bo
   const today = new Date(demoNow + 7 * 3_600_000).getUTCDate()
   const available = (booking: Booking) =>
     booking.day >= today &&
-    !getBookingBlock(booking, pending, scenario, false, reservations) &&
-    !guestQuotaError([booking], reservations)
+    !getBookingBlock(booking, pending, scenario, false, reservations)
   const firstDay = Math.max(1, Math.min(first.day - 3, 24))
   const options = Array.from({ length: 7 }, (_, index) => {
     const day = firstDay + index

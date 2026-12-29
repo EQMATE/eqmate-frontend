@@ -5,9 +5,9 @@ import AvailabilityPicker from '../../features/borrowing/components/Availability
 import BookingCalendarGrid from '../../features/borrowing/components/BookingCalendarGrid'
 import BookingSchedule from '../../features/borrowing/components/BookingSchedule'
 import RequestCard, { RequestLocation } from '../../features/borrowing/components/RequestCard'
+import { equipmentQuantityError } from '../../features/borrowing/booking'
 import {
   durationError,
-  guestQuotaError,
   readReservations,
   reservationCapacity,
 } from '../../features/borrowing/booking-policy'
@@ -197,7 +197,7 @@ function RequestEditor({
       }))
       const problem =
         selected.map((item) => durationError(item, returnDay)).find(Boolean) ??
-        guestQuotaError(selected, reservations)
+        selected.map(equipmentQuantityError).find(Boolean)
       if (problem) {
         setError(problem)
         return
@@ -357,7 +357,7 @@ function RequestEditor({
                   label="เวลาสิ้นสุด"
                   title="เลือกเวลาคืนอุปกรณ์"
                   hint={`รับอุปกรณ์เวลา ${start} น.`}
-                  options={['08:00', ...bookingTimeSlots]}
+                  options={bookingTimeSlots}
                   value={end}
                   onSelect={(time) => {
                     if (returnDay === day && time <= start) showDialog('time')

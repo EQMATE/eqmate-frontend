@@ -1,3 +1,4 @@
+import { requiresSpecialApproval } from '../../features/borrowing/special-approval'
 import MemberOriginLink from './MemberOriginLink'
 import { Check, ChevronRight, Hourglass, LockKeyhole, ShieldAlert } from 'lucide-react'
 import { Link } from 'react-router-dom'
@@ -43,7 +44,7 @@ export default function CatalogEquipmentCard({
   onAddToCart,
 }: Props) {
   const blocked = borrowingAccess(item.id) === 'blocked'
-  const special = item.permission === 'special'
+  const special = requiresSpecialApproval(item)
   const repair = item.status === 'อยู่ระหว่างซ่อม'
   const Icon =
     blocked || restricted

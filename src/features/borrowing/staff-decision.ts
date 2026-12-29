@@ -1,10 +1,9 @@
 import {
-  guestQuotaError,
   readReservations,
   reservationCapacity,
   durationError,
 } from './booking-policy'
-import type { Booking } from './booking'
+import { equipmentQuantityError } from './booking'
 import { getTrackedRequest, type TrackedRequest } from './tracking'
 import { saveRequestChange, type RequestChange, type StaffAction } from './request-changes'
 
@@ -39,7 +38,6 @@ export function staffDecision(request: TrackedRequest, action: StaffAction) {
     throw Error('กรุณาตรวจสอบรายการและจำนวนอุปกรณ์')
   }
   const reservations = approval ? readReservations(current.id) : []
-  const approvedItems: Booking[] = []
   for (const item of current.items) {
     const id = item.equipmentId
     const count = quantities[id] ?? 0
@@ -49,7 +47,9 @@ export function staffDecision(request: TrackedRequest, action: StaffAction) {
     if (!Number.isInteger(count) || count < 0 || count > limit)
       throw Error('จำนวนเกินยอดที่ขอหรือค้างคืน')
     if (!approval || !count) continue
-    const booking = { ...item, ...current.proposedPeriod }
+    const booking = { ...item, ...current.proposedPeriod, quantity: count }
+    const quota = equipmentQuantityError(booking)
+    if (quota) throw Error(quota)
     const lastDay = current.proposedPeriod?.returnDay ?? current.returnDay ?? booking.day
     const reason = durationError(booking, lastDay)
     if (reason) throw Error(reason)
@@ -57,18 +57,14 @@ export function staffDecision(request: TrackedRequest, action: StaffAction) {
       const line = {
         ...booking,
         day,
-        quantity: count,
         start: day === booking.day ? booking.start : '00:00',
         end: day === lastDay ? booking.end : '24:00',
       }
-      approvedItems.push(line)
       const available = reservationCapacity(line, reservations)
       if (count > available) throw Error(`จำนวนว่างไม่พอ · ${id} ว่าง ${available} ชิ้น`)
     }
   }
   if (approval) {
-    const quota = guestQuotaError(approvedItems, reservations)
-    if (quota) throw Error(quota)
     return save({
       ...action,
       quantities: Object.fromEntries(

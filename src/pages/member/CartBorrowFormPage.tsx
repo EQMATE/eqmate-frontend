@@ -10,7 +10,6 @@ import { isReviewFields } from '../../features/borrowing/booking'
 import type { Booking, ReviewFields } from '../../features/borrowing/booking'
 import {
   readReservations,
-  guestQuotaError,
   clubBookingDays,
   borrowingCaseQuery,
   getBookingBlock,
@@ -206,9 +205,7 @@ function CartRequestForm({
           ? 'ติ๊กรับเงื่อนไขก่อนส่ง'
           : ''
   const needsGuarantor = requiresGuarantor(bookings)
-  const quotaError = guestQuotaError(bookings, reservations)
   const canReview =
-    !quotaError &&
     (!needsGuarantor || validGuarantor(reviewFields.guarantor ?? '')) &&
     !blocked.length &&
     !invalidTimes &&
@@ -340,7 +337,6 @@ function CartRequestForm({
         reviewFields={reviewFields}
         onChange={setReviewFields}
         needsGuarantor={needsGuarantor}
-        quotaError={quotaError}
         clubCount={groups.size}
         onOpenTerms={() => terms.current?.showModal()}
         blocked={blocked}

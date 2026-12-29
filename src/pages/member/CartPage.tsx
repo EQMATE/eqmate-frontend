@@ -1,3 +1,4 @@
+import { requiresSpecialApproval } from '../../features/borrowing/special-approval'
 import { useMemberBack } from '../../utils/useMemberBack'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
@@ -6,7 +7,6 @@ import type { Booking } from '../../features/borrowing/booking'
 import { groupItems, isBookingList, itemClub } from '../../features/borrowing/submission'
 import {
   readReservations,
-  guestQuotaError,
   borrowingCaseQuery,
   getBookingBlock,
   readBorrowingCase,
@@ -107,7 +107,6 @@ export default function CartPage() {
   )
   const eligible = items.filter((item) => !blocks.get(item.equipmentId))
   const chosen = eligible.filter((item) => selected.has(item.equipmentId))
-  const quotaError = guestQuotaError(chosen, reservations)
   const excluded = items.length - eligible.length
   const excludedQuantity = cartQuantity(items.filter((item) => blocks.get(item.equipmentId)))
   const total = cartQuantity(chosen)
@@ -139,7 +138,6 @@ export default function CartPage() {
           quantity: 1,
         }
         if (getBookingBlock(booking, pending, scenario, false, reservations)) continue
-        if (guestQuotaError([booking], reservations)) continue
         return [{ equipment, booking, sameClub: itemClub(existing) === club }]
       }
       return []
@@ -482,7 +480,7 @@ export default function CartPage() {
                     />
                   ))}
                   {entries.some(
-                    (entry) => getEquipment(entry.equipmentId)?.permission === 'special',
+                    (entry) => requiresSpecialApproval(getEquipment(entry.equipmentId)),
                   ) && (
                     <p className="mb-3 flex items-start gap-2.5 rounded-[14px] bg-tone-warning-bg px-3 py-2.5 text-[13px] leading-5 text-tone-warning">
                       <Info aria-hidden size={15} className="mt-0.5 shrink-0" />
@@ -587,27 +585,16 @@ export default function CartPage() {
                     อีก {excludedQuantity} ชิ้นยังส่งไม่ได้
                   </button>
                 )}
-                {quotaError && (
-                  <p
-                    id="cart-checkout-quota"
-                    role="alert"
-                    className="rounded-xl bg-tone-warning-bg px-3 py-2 text-[13px] leading-5 text-tone-warning"
-                  >
-                    {quotaError}
-                    <span className="block">ลดจำนวนหรือเอาเครื่องหมายเลือกออกจากรายการของชมรมนี้</span>
-                  </p>
-                )}
                 <div className="flex items-center justify-between gap-3.5">
                   <div className="grid min-w-0 gap-1.5">
                     <span className="text-[13px] text-ink-muted">
-                      {quotaError ? 'เลือกไว้' : `พร้อมส่ง · ${requestCount} คำขอ`}
+                      พร้อมส่ง · {requestCount} คำขอ
                     </span>
                     <strong className="text-2xl leading-[30px] font-semibold">{total} ชิ้น</strong>
                   </div>
                   <button
                     type="button"
-                    disabled={!chosen.length || Boolean(quotaError)}
-                    aria-describedby={quotaError ? 'cart-checkout-quota' : undefined}
+                    disabled={!chosen.length}
                     onClick={openBorrowingForm}
                     className="tap flex min-h-14 shrink-0 items-center gap-3 rounded-full bg-accent pr-2 pl-[22px] font-semibold text-white disabled:bg-tone-neutral-bg disabled:text-tone-neutral"
                   >

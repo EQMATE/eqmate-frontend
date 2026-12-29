@@ -5,7 +5,6 @@ import MemberOriginLink from '../MemberOriginLink'
 import type { Booking } from '../../../features/borrowing/booking'
 import {
   currentBookingCapacity,
-  guestQuotaError,
   type BorrowingCase,
   type getBookingBlock,
   type readReservations,
@@ -85,8 +84,7 @@ export default function CartIssueAction({
     if (
       !equipment ||
       cartItems.some((item) => item.equipmentId === equipmentId) ||
-      blockFor(replacement) ||
-      guestQuotaError([replacement], reservations)
+      blockFor(replacement)
     )
       return []
     return [

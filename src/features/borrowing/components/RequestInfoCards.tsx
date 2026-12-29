@@ -3,6 +3,7 @@ import Avatar from '../../../components/ui/Avatar'
 import Badge from '../../../components/ui/Badge'
 import { cardClass } from '../../../components/ui/card'
 import Icon from '../../../components/ui/Icon'
+import { specialApprovalEnabled } from '../special-approval'
 import type { BorrowRequest } from '../types'
 
 const cardBody = 'flex w-full flex-col gap-2.5 p-3.5'
@@ -44,27 +45,32 @@ export function BorrowerCard({ request }: { request: BorrowRequest }) {
 export function PolicyCard({ request }: { request: BorrowRequest }) {
   const { policy, borrower } = request
   return (
-    <section aria-label="สิทธิ์และผู้รับรอง" className={cardClass('frosted', cardBody)}>
+    <section
+      aria-label={specialApprovalEnabled ? 'สิทธิ์และผู้รับรอง' : 'สิทธิ์การยืม'}
+      className={cardClass('frosted', cardBody)}
+    >
       <p className="flex items-center gap-1.5 text-caption text-text-card-title">
         <Icon name="shield" className="size-4 text-brand-primary" />
         {policy.title}
       </p>
       <ul className="flex flex-col gap-2.5">
-        {policy.rules.map((rule) => (
-          <li
-            key={rule.label}
-            className="flex items-center justify-between gap-3 text-meta leading-[14px]"
-          >
-            <span className="flex min-w-0 items-center gap-1.5 font-medium text-text-card-title">
-              <Icon name="checkBold" className="size-3.5 text-status-success-deep" />
-              <span className="truncate">{rule.label}</span>
-            </span>
-            <span className="shrink-0 text-text-muted">{rule.limit}</span>
-          </li>
-        ))}
+        {policy.rules
+          .filter((rule) => specialApprovalEnabled || !rule.specialApproval)
+          .map((rule) => (
+            <li
+              key={rule.label}
+              className="flex items-center justify-between gap-3 text-meta leading-[14px]"
+            >
+              <span className="flex min-w-0 items-center gap-1.5 font-medium text-text-card-title">
+                <Icon name="checkBold" className="size-3.5 text-status-success-deep" />
+                <span className="truncate">{rule.label}</span>
+              </span>
+              <span className="shrink-0 text-text-muted">{rule.limit}</span>
+            </li>
+          ))}
       </ul>
       {divider}
-      {policy.endorser && (
+      {specialApprovalEnabled && policy.endorser && (
         <div className="flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-2">
             <Avatar name={policy.endorser.name} size="xs" tone="success" />

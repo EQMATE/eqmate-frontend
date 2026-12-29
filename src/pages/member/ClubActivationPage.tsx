@@ -9,8 +9,6 @@ export default function ClubActivationPage() {
   const [description, setDescription] = useState('')
   const [logo, setLogo] = useState<File | null>(null)
   const [access, setAccess] = useState('members')
-  const [approval, setApproval] = useState(true)
-  const [quantity, setQuantity] = useState('1')
   const [days, setDays] = useState('1')
   const [error, setError] = useState('')
 
@@ -30,8 +28,7 @@ export default function ClubActivationPage() {
           description: description.trim(),
           logoName: logo?.name,
           access,
-          approval,
-          quantity: Number(quantity),
+          approval: true,
           days: Number(days),
           status: 'pending',
         }),
@@ -112,26 +109,9 @@ export default function ClubActivationPage() {
                 />{' '}
                 นักศึกษาทุกคนในคณะ
               </label>
-              <label className="member-booking-terms">
-                <input
-                  type="checkbox"
-                  checked={approval}
-                  onChange={(event) => setApproval(event.target.checked)}
-                />{' '}
-                ต้องมีการอนุมัติทุกครั้ง
-              </label>
+              <p>ชมรมเป็นผู้พิจารณาคำขอยืมทุกครั้ง</p>
             </fieldset>
-            <h3>กำหนดโควตาและระยะเวลา</h3>
-            <label>
-              จำนวนชิ้นสูงสุดต่อคน
-              <input
-                type="number"
-                min="1"
-                required
-                value={quantity}
-                onChange={(event) => setQuantity(event.target.value)}
-              />
-            </label>
+            <h3>กำหนดระยะเวลายืม</h3>
             <label>
               ระยะเวลายืมสูงสุด (วัน)
               <input

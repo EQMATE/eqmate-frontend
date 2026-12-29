@@ -1,3 +1,4 @@
+import { specialApprovalEnabled } from '../../borrowing/special-approval'
 import { useEffect, useRef, useState } from 'react'
 import calendar from '../../../assets/member/filters/filter-calendar.svg'
 import type { CatalogFilters } from '../catalog-filters'
@@ -130,14 +131,16 @@ export default function CatalogFilterSheet({
           </fieldset>
           <fieldset>
             <legend>เงื่อนไขเพิ่มเติม</legend>
-            <label>
-              <input
-                type="checkbox"
-                checked={draft.normalOnly}
-                onChange={(event) => setDraft({ ...draft, normalOnly: event.target.checked })}
-              />
-              เฉพาะรายการที่ไม่ต้องรออนุมัติพิเศษ
-            </label>
+            {specialApprovalEnabled && (
+              <label>
+                <input
+                  type="checkbox"
+                  checked={draft.normalOnly}
+                  onChange={(event) => setDraft({ ...draft, normalOnly: event.target.checked })}
+                />
+                เฉพาะรายการที่ไม่ต้องรออนุมัติพิเศษ
+              </label>
+            )}
             <label>
               <input
                 type="checkbox"

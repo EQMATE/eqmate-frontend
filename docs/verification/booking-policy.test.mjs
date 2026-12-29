@@ -2,12 +2,16 @@ import assert from 'node:assert/strict'
 import { after, test } from 'node:test'
 import { createServer } from 'vite'
 
-Object.defineProperty(globalThis, 'sessionStorage', { value: { getItem: () => null }, configurable: true })
+const storage = new Map()
+Object.defineProperty(globalThis, 'sessionStorage', {
+  value: { getItem: (key) => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value) },
+  configurable: true,
+})
 const vite = await createServer({ configFile: false, server: { middlewareMode: true, hmr: false } })
 after(() => vite.close())
 const load = name => vite.ssrLoadModule('/src/features/borrowing/' + name + '.ts')
-const { canChangeRequest } = await load('tracking')
-const { reservationCapacity, durationError, guestQuotaError } = await load('booking-policy')
+const { canChangeRequest, getTrackedRequest } = await load('tracking')
+const { reservationCapacity, durationError, currentBookingLimit } = await load('booking-policy')
 const { validGuarantor } = await load('guest-policy')
 const booking = { equipmentId: 'EQ-CAM-442', quantity: 1, day: 28, start: '09:00', end: '15:00' }
 const request = { status: 'รออนุมัติ', items: [booking] }
@@ -28,11 +32,27 @@ test('only overlapping reservations reduce capacity, including overnight booking
   assert.equal(reservationCapacity(booking, [{ ...earlier, returnDay: 29, quantity: 4 }]), 0)
 })
 
-test('guest limits include existing approvals in the same club on the same day', () => {
-  const music = { ...booking, equipmentId: 'EQ-AUD-122' }
-  const lens = { ...booking, equipmentId: 'EQ-LEN-205', returnDay: 28, quantity: 2 }
-  assert.match(guestQuotaError([music], [lens]), /เกินโควตา/)
-  assert.equal(guestQuotaError([{ ...music, day: 29 }], [lens]), undefined)
+test('formerly special equipment can be requested without a guarantor and waits for the owning club', async () => {
+  const { submitMockRequest } = await load('submission')
+  const music = { ...booking, equipmentId: 'EQ-AUD-122', quantity: 2 }
+  const lens = { ...booking, equipmentId: 'EQ-LEN-205' }
+  const previousLens = { ...lens, returnDay: lens.day }
+  assert.equal(currentBookingLimit(music, undefined, false, [previousLens]), 2)
+  assert.equal(currentBookingLimit(lens, undefined, false, [previousLens]), 1)
+  const content = {
+    items: [music, lens],
+    title: 'ทดสอบยืมอุปกรณ์',
+    reason: 'ใช้อุปกรณ์ในกิจกรรมชมรม',
+  }
+  assert.throws(
+    () => submitMockRequest({ ...content, items: [{ ...music, quantity: 3 }, lens] }),
+    /สูงสุด 2 ชิ้นต่อคำขอ/,
+  )
+  const { requests } = submitMockRequest(content)
+  assert.equal(requests.length, 1)
+  assert.equal(requests[0].club, 'ชมรมดนตรี')
+  assert.equal(requests[0].guarantor, undefined)
+  assert.equal(getTrackedRequest(requests[0].id).status, 'รออนุมัติ')
   assert.match(durationError(music, 29), /ภายในวันเดียวกัน/)
   assert.equal(durationError(music, 28), undefined)
 })

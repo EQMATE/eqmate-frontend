@@ -1,4 +1,5 @@
-﻿import {
+﻿import { specialApprovalEnabled } from '../../features/borrowing/special-approval'
+import {
   AlertCircle,
   Check,
   LockKeyhole,
@@ -225,32 +226,34 @@ export default function BorrowPolicyPage() {
             />
           </section>
 
-          <section className="rounded-2xl border border-indigo-50 bg-white p-4 shadow-[0_6px_20px_rgba(91,106,240,.07)]">
-            <h2 className="mb-3 font-bold text-slate-900">ผู้รับรอง</h2>
-            <div className="grid grid-cols-2 gap-3">
-              {(
-                [
-                  ['name', 'ชื่อ-สกุล'],
-                  ['studentId', 'รหัสนักศึกษา/บุคลากร'],
-                  ['phone', 'เบอร์โทร'],
-                  ['relation', 'ความสัมพันธ์'],
-                ] as const
-              ).map(([key, label]) => (
-                <label key={key} className="block text-[11px] font-medium text-slate-600">
-                  {label}
-                  <input
-                    value={guarantor[key]}
-                    onChange={(event) => {
-                      setGuarantor((current) => ({ ...current, [key]: event.target.value }))
-                      setSaved(false)
-                    }}
-                    placeholder={label}
-                    className="mt-1.5 min-h-11 w-full rounded-lg border border-slate-200 px-3 text-sm outline-none focus:border-indigo-400"
-                  />
-                </label>
-              ))}
-            </div>
-          </section>
+          {specialApprovalEnabled && (
+            <section className="rounded-2xl border border-indigo-50 bg-white p-4 shadow-[0_6px_20px_rgba(91,106,240,.07)]">
+              <h2 className="mb-3 font-bold text-slate-900">ผู้รับรอง</h2>
+              <div className="grid grid-cols-2 gap-3">
+                {(
+                  [
+                    ['name', 'ชื่อ-สกุล'],
+                    ['studentId', 'รหัสนักศึกษา/บุคลากร'],
+                    ['phone', 'เบอร์โทร'],
+                    ['relation', 'ความสัมพันธ์'],
+                  ] as const
+                ).map(([key, label]) => (
+                  <label key={key} className="block text-[11px] font-medium text-slate-600">
+                    {label}
+                    <input
+                      value={guarantor[key]}
+                      onChange={(event) => {
+                        setGuarantor((current) => ({ ...current, [key]: event.target.value }))
+                        setSaved(false)
+                      }}
+                      placeholder={label}
+                      className="mt-1.5 min-h-11 w-full rounded-lg border border-slate-200 px-3 text-sm outline-none focus:border-indigo-400"
+                    />
+                  </label>
+                ))}
+              </div>
+            </section>
+          )}
         </div>
       ) : (
         <section className="rounded-2xl border border-indigo-50 bg-white p-4 shadow-[0_6px_20px_rgba(91,106,240,.07)]">

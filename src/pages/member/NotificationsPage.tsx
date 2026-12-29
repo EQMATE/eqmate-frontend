@@ -35,7 +35,8 @@ const noticeIcons = {
   pickup: { Icon: Check, color: 'bg-[#e2f3e6] text-[#1c6b36]' },
   partial: { Icon: TriangleAlert, color: 'bg-[#fff0d4] text-[#8a5300]' },
   request: { Icon: ShoppingBag, color: 'bg-accent-soft text-accent-strong' },
-  rejected: { Icon: CircleX, color: 'bg-[#e8ebf2] text-[#4b5468]' },
+  rejected: { Icon: CircleX, color: 'bg-tone-danger-bg text-tone-danger' },
+  cancelled: { Icon: CircleX, color: 'bg-[#e8ebf2] text-[#4b5468]' },
   score: { Icon: Sparkles, color: 'bg-[#e2f3e6] text-[#1c6b36]' },
   verified: { Icon: Camera, color: 'bg-accent-soft text-accent-strong' },
 } satisfies Record<NoticeKind, { Icon: typeof Clock; color: string }>

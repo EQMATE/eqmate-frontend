@@ -2,6 +2,7 @@ import MemberOriginLink from '../../components/member/MemberOriginLink'
 import {
   Check,
   ChevronRight,
+  Plus,
   Search,
   ShieldAlert,
   SlidersHorizontal,
@@ -24,7 +25,7 @@ import {
 } from '../../features/clubs/club-directory'
 import { photographyClub, searchableEquipment } from '../../features/equipment/catalog'
 import { cn } from '../../utils/cn'
-const featuredClubIds = [inventorsClubId, 'CL-02', 'CL-07', 'CL-04', 'CL-01']
+const featuredClubIds = [inventorsClubId, 'CL-07', 'CL-04', 'CL-01']
 const applicationDateFormat = new Intl.DateTimeFormat('th-TH', {
   day: 'numeric',
   month: 'short',
@@ -147,17 +148,28 @@ export default function ClubsPage() {
     .slice(0, 4)
   const discoverable =
     showAll || activeCount || params.has('sort') || !featured.length ? nonMembers : featured
-  const groups =
-    mine || !isJoinClubsPage
-      ? [
-          { title: 'ชมรมที่ยังไม่ได้เป็นสมาชิก', list: discoverable, member: false },
-          {
-            title: 'ชมรมของฉัน',
-            list: filtered.filter(({ status }) => status === 'สมาชิก'),
-            member: true,
-          },
-        ]
-      : [{ title: 'ชมรมที่ยังไม่ได้เป็นสมาชิก', list: discoverable, member: false }]
+  const discoveryGroup = { title: 'ชมรมที่ยังไม่ได้เป็นสมาชิก', list: discoverable, member: false }
+  const membershipGroup = {
+    title: 'ชมรมของฉัน',
+    list: filtered.filter(({ status }) => status === 'สมาชิก'),
+    member: true,
+  }
+  const groups = mine
+    ? [membershipGroup]
+    : isJoinClubsPage
+      ? [discoveryGroup]
+      : [discoveryGroup, membershipGroup]
+
+  const canShowAll =
+    !mine && !showAll && !params.has('sort') && featured.length > 0 &&
+    nonMembers.length > featured.length
+  const membersSearch = new URLSearchParams({ mine: '1' })
+  const discoverySearch = new URLSearchParams()
+  const scenario = params.get('case')
+  if (scenario) {
+    membersSearch.set('case', scenario)
+    discoverySearch.set('case', scenario)
+  }
 
   function applyFilters() {
     const next = new URLSearchParams(params)
@@ -187,7 +199,11 @@ export default function ClubsPage() {
           <Link
             className={cn(tab, mine && 'bg-accent text-white')}
             aria-current={mine ? 'page' : undefined}
-            to={{ search: searchWith('mine', '1').toString() }}
+            to={
+              isJoinClubsPage && !mine
+                ? { pathname: '/member', search: discoverySearch.toString() }
+                : { search: mine ? params.toString() : membersSearch.toString() }
+            }
           >
             <Users aria-hidden size={17} strokeWidth={2.2} /> สมาชิก{' '}
             <span className="text-xs font-medium opacity-75">{joined.length} ชมรม</span>
@@ -195,19 +211,19 @@ export default function ClubsPage() {
           <Link
             className={cn(tab, !mine && 'bg-accent font-bold text-white')}
             aria-current={!mine ? 'page' : undefined}
-            to={{ search: searchWith('mine', '').toString() }}
+            to={{ pathname: '/member/guest', search: isJoinClubsPage && !mine ? params.toString() : discoverySearch.toString() }}
           >
             <UserPlus aria-hidden size={17} strokeWidth={2.2} /> ขอเข้าร่วมชมรม
           </Link>
         </nav>
       )}
-      <div className="mt-2.5 grid gap-3">
+      <div className="mt-3 grid min-w-0 gap-3">
         <div className="px-1">
-          <h1 className="text-[28px] leading-9 font-semibold tracking-[-0.02em]">สำรวจชมรม</h1>
+          <h1 className="text-[28px] leading-9 font-semibold tracking-[-0.02em]">{mine ? 'ชมรมของฉัน' : 'สำรวจชมรม'}</h1>
         </div>
         <form
           role="search"
-          className="mt-0.5 flex min-h-14 items-center gap-2.5 rounded-full bg-white pr-1.5 pl-[18px] text-ink-muted"
+          className="flex min-h-14 items-center gap-2.5 rounded-full bg-white pr-1.5 pl-[18px] text-ink-muted"
           onSubmit={(event) => {
             event.preventDefault()
             setParams(searchWith('q', query.trim()), { replace: true })
@@ -242,10 +258,19 @@ export default function ClubsPage() {
                 <section
                   key={title}
                   aria-label={title}
-                  className="rounded-[24px] bg-white px-4 pt-4 pb-0.5"
+                  className="rounded-[24px] bg-white px-4 pt-3.5 pb-0.5"
                 >
-                  <div className="flex items-baseline justify-between gap-2">
-                    <h2 className={heading}>{title}</h2>
+                  <div className="-mt-1.5 -mr-1 -mb-1 flex min-h-11 items-center gap-2">
+                    <h2 className={cn(heading, 'mb-0 min-w-0 flex-1')}>{title}</h2>
+                    {!member && canShowAll && (
+                      <Link
+                        aria-label="ดูชมรมทั้งหมด"
+                        className="tap inline-flex min-h-11 shrink-0 items-center gap-0.5 px-1 text-[13px] font-semibold text-accent-strong"
+                        to={{ search: searchWith('all', '1').toString() }}
+                      >
+                        ดูทั้งหมด <ChevronRight aria-hidden size={16} />
+                      </Link>
+                    )}
                     {member && <span className="text-xs text-ink-muted">{list.length} ชมรม</span>}
                   </div>
                   <ul>
@@ -374,28 +399,12 @@ export default function ClubsPage() {
             </p>
           )}
         </div>
-        <div
-          className={cn(
-            'flex flex-wrap justify-center gap-x-4 text-sm font-semibold text-accent',
-            isJoinClubsPage && !showAll && !activeCount && 'mt-[72px]',
-          )}
+        <MemberOriginLink
+          className="tap inline-flex min-h-11 items-center gap-1.5 justify-self-center px-4 text-sm font-semibold text-accent-strong"
+          to="/member/clubs/new"
         >
-          {!mine &&
-            !showAll &&
-            !params.has('sort') &&
-            featured.length > 0 &&
-            nonMembers.length > featured.length && (
-              <Link
-                className="inline-flex min-h-11 items-center"
-                to={{ search: searchWith('all', '1').toString() }}
-              >
-                ดูชมรมทั้งหมด
-              </Link>
-            )}
-          <MemberOriginLink className="inline-flex min-h-11 items-center" to="/member/clubs/new">
-            ขอเปิดใช้งานชมรม
-          </MemberOriginLink>
-        </div>
+          <Plus aria-hidden size={16} /> ขอเปิดใช้งานชมรม
+        </MemberOriginLink>
       </div>
       {selected && selected.status !== 'รอเปิดใช้' && (
         <ClubApplicationSheet

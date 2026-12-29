@@ -51,7 +51,7 @@ const canonPolicy = {
     { label: 'เป็นสมาชิกชมรม', limit: 'Member' },
     { label: 'ระยะยืม 2 วัน', limit: 'สูงสุด 7 วัน' },
     { label: 'จำนวน 4 ชิ้น/คำขอ', limit: 'สูงสุด 10 ชิ้น' },
-    { label: 'ไม่ต้องผ่านผู้รับรองพิเศษ', limit: '-' },
+    { label: 'ไม่ต้องผ่านผู้รับรองพิเศษ', limit: '-', specialApproval: true },
   ],
 }
 

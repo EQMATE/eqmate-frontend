@@ -12,10 +12,11 @@ export default function MembershipPage() {
   const club = clubs.find((entry) => entry.name === currentClub())
   const pending = club && getClubApplicationDate(club.id)
   const [message, setMessage] = useState('')
+  const [rejectionReason, setRejectionReason] = useState('')
   function decide(approved: boolean) {
     if (!club) return
     try {
-      decideMembership(club.id, approved ? 'approved' : 'rejected')
+      decideMembership(club.id, approved ? 'approved' : 'rejected', rejectionReason)
       setMessage(approved ? 'อนุมัติสมาชิกแล้ว' : 'ปฏิเสธคำขอแล้ว')
     } catch {
       setMessage('บันทึกผลไม่ได้ กรุณาลองอีกครั้ง')
@@ -32,9 +33,20 @@ export default function MembershipPage() {
           <p>
             {club.id}-{pending.getTime()} · {pending.toLocaleDateString('th-TH')}
           </p>
+          <label className="grid gap-1 text-sm">
+            เหตุผลที่ไม่อนุมัติ
+            <textarea
+              rows={3}
+              className="rounded-xl border border-slate-200 p-3"
+              value={rejectionReason}
+              onChange={(event) => setRejectionReason(event.target.value)}
+            />
+          </label>
           <div>
             <button onClick={() => decide(true)}>อนุมัติสมาชิก</button>
-            <button onClick={() => decide(false)}>ปฏิเสธคำขอ</button>
+            <button disabled={!rejectionReason.trim()} onClick={() => decide(false)}>
+              ปฏิเสธคำขอ
+            </button>
           </div>
         </article>
       ) : (
