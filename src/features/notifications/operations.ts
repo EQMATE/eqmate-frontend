@@ -317,14 +317,5 @@ export function getGroupAdminNotices(club = currentClub()): OperationNotice[] {
       })
     }
   }
-  if (club === photographyClub) {
-    notices.push({
-      id: 'appeal:example',
-      tag: 'ตรวจสอบ',
-      title: 'Staff ส่งเรื่องโต้แย้งให้พิจารณา',
-      description: 'TX-PH-004 · รอยที่ขาตั้งกล้อง',
-      detail: 'กรณีตัวอย่าง สมาชิกแจ้งว่ารอยสึกมีอยู่ตั้งแต่รับอุปกรณ์ Staff ขอให้ตรวจหลักฐานก่อนสรุปผลคะแนน',
-    })
-  }
   return notices
 }

@@ -45,7 +45,7 @@ export default function BorrowSuccessPage() {
               <StatusBadge label="รอ Staff ตรวจ" />
             </div>
             <section className="member-booking-panel">
-              <h2>รอ Group Admin พิจารณา</h2>
+              <h2>รอ Staff คนเดิมพิจารณา</h2>
               <strong className="member-score-impact">ยังไม่ปรับคะแนน</strong>
               <p>บันทึกหลักฐานเพิ่มเติมแล้ว</p>
               <small>
@@ -55,9 +55,9 @@ export default function BorrowSuccessPage() {
             <section className="member-booking-panel">
               <h2>รายละเอียดเหตุการณ์</h2>
               <p>รับคำชี้แจงแล้ว</p>
-              <p>Group Admin ตรวจสอบ</p>
+              <p>Staff คนที่ตรวจครั้งแรกจะทบทวนหลักฐาน</p>
               <strong>รอผลการพิจารณา</strong>
-              <p>หากอุทธรณ์สำเร็จ ให้แก้รายการคะแนนที่หักผิด</p>
+              <p>ถ้าหลักฐานไม่พอ จะไม่หักคะแนน</p>
               <small>ระบบแจ้งผลเมื่อพิจารณาเสร็จ</small>
             </section>
             <section className="member-booking-panel">

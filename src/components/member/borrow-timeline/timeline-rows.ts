@@ -164,7 +164,7 @@ export function timelineRows(scenario: string | null): Record<Tab, TimelineRow[]
           : summary.complete
             ? 'ready'
             : 'pending',
-      action: { label: summary.hasIssue ? 'ดูผลตรวจ / อุทธรณ์' : 'ใบรับคืน', to: detail },
+      action: { label: summary.hasIssue ? 'ดูผลตรวจ / ขอทบทวน' : 'ใบรับคืน', to: detail },
     })
   }
 

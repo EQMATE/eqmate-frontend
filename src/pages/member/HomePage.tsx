@@ -21,7 +21,7 @@ const sampleTodos = [
   {
     id: 'sample-lens-review',
     title: 'ผลตรวจ: เลนส์มีรอยขีด',
-    note: 'TX-PH-003 · ไม่เห็นด้วย ขอทบทวนได้ถึง 30 ธ.ค. · ยังไม่หักคะแนน',
+    note: 'TX-PH-003 · ไม่เห็นด้วย ขอทบทวนได้ถึง 23 ธ.ค. · ยังไม่หักคะแนน',
     badge: 'ขอทบทวน',
     dot: 'bg-[#d64545]',
     chip: 'bg-tone-danger-bg text-tone-danger',

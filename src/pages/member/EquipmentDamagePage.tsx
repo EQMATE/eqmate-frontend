@@ -73,7 +73,7 @@ export default function EquipmentDamagePage({ mode = 'report' }: { mode?: Mode }
           <div className="member-flow-actions member-stacked-actions">
             {outcome.permission === 'ระงับสิทธิ์' && request.damageReport && !request.clarification && (
               <Link className="member-flow-primary" to={`${backTo}/issue/clarification`}>
-                ส่งคำชี้แจง / โต้แย้ง
+                ขอทบทวน
               </Link>
             )}
             <Link
@@ -188,7 +188,7 @@ export default function EquipmentDamagePage({ mode = 'report' }: { mode?: Mode }
             <p>บันทึกรายงานและหลักฐานแล้ว</p>
             <p>Staff ตรวจสภาพก่อนรับและผลตรวจคืน</p>
             <strong>ยังไม่สรุปความรับผิด</strong>
-            <p>หากหลักฐานไม่พอหรือมีข้อโต้แย้ง ส่ง Group Admin</p>
+            <p>ไม่เห็นด้วยกับผลตรวจ ขอให้ Staff คนเดิมทบทวนได้</p>
             <small>แจ้งผลเมื่อพิจารณาเสร็จ</small>
             {request.damageReport && (
               <details>

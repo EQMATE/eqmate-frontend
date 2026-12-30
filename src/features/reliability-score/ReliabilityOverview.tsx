@@ -339,7 +339,7 @@ export default function ReliabilityOverview({
           </MemberOriginLink>
         </div>
         <p className={cn('px-1.5 text-xs leading-[18px]', muted)}>
-          ทุกการหักคะแนนเรื่องของเสียหาย Group Admin จะตรวจก่อนเสมอ · ของที่มีรอยเดิมก่อนยืมไม่นับ
+          ไม่เห็นด้วยกับผลตรวจ ขอทบทวนได้ภายใน 3 วัน · ของที่มีรอยเดิมก่อนยืมไม่นับ
         </p>
       </section>
     </div>

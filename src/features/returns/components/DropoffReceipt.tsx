@@ -249,7 +249,7 @@ export default function DropoffReceipt({ id }: { id: string }) {
           </div>
           <ReturnScoreRules />
         </section>
-        <p className="px-2 text-center text-xs text-ink-muted">ไม่เห็นด้วยกับผลตรวจ โต้แย้งได้</p>
+        <p className="px-2 text-center text-xs text-ink-muted">ไม่เห็นด้วยกับผลตรวจ ขอทบทวนได้ภายใน 3 วัน</p>
       </div>
       <dialog
         ref={evidence}
