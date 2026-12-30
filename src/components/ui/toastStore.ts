@@ -1,18 +1,20 @@
 // One short confirmation message, shown by <Toast /> in the layout (not in Figma).
 type Listener = () => void
 
-let message: string | null = null
+type ToastAction = { label: string; run: () => void }
+type ToastMessage = { text: string; action?: ToastAction }
+let message: ToastMessage | null = null
 let timer: ReturnType<typeof setTimeout> | undefined
 const listeners = new Set<Listener>()
 
-function emit(next: string | null) {
+function emit(next: ToastMessage | null) {
   message = next
   listeners.forEach((listener) => listener())
 }
 
-export function showToast(text: string, ms = 3000) {
+export function showToast(text: string, ms = 3000, action?: ToastAction) {
   clearTimeout(timer)
-  emit(text)
+  emit({ text, action })
   timer = setTimeout(() => emit(null), ms)
 }
 

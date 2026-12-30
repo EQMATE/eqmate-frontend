@@ -1,3 +1,4 @@
+import { hasAppBackEntry } from '../../../utils/useMemberBack'
 import { useState, type FormEvent } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import BackHeader from '../../../components/common/BackHeader'
@@ -126,7 +127,7 @@ function EditForm({ item, actor = 'Staff' }: { item: EquipmentDetail; actor?: st
   }
 
   const cancel = () => {
-    if (location.key !== 'default') navigate(-1)
+    if (hasAppBackEntry()) navigate(-1)
     else navigate(equipmentDetailPath(item), { replace: true })
   }
 

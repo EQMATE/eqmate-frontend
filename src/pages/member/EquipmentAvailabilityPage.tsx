@@ -1,3 +1,4 @@
+import BorrowTermsDialog from '../../components/member/cart-form/BorrowTermsDialog'
 import { requiresSpecialApproval } from '../../features/borrowing/special-approval'
 import MemberOriginLink from '../../components/member/MemberOriginLink'
 import GuarantorField from '../../features/borrowing/components/GuarantorField'
@@ -7,7 +8,7 @@ import {
 } from '../../features/borrowing/guest-policy'
 import BookingCalendarGrid from '../../features/borrowing/components/BookingCalendarGrid'
 import MemberFlowHeading from '../../components/common/MemberFlowHeading'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import eligibleIcon from '../../assets/member/cart/eligible.svg'
 import calendarIcon from '../../assets/member/review/schedule.svg'
@@ -21,6 +22,7 @@ import {
   isBooking,
   isBorrowingDraft,
   isReviewFields,
+  minimumBorrowReasonLength,
   readCart,
   reapplicationCase,
   startTimes,
@@ -157,6 +159,7 @@ function BookingCalendar({
   const needsGuarantor = access === 'guarantor'
   const special = requiresSpecialApproval(item)
   const permission = special || item.permission === 'members-only' ? item.permission : 'normal'
+  const termsDialog = useRef<HTMLDialogElement>(null)
   const [accepted, setAccepted] = useState(fields?.accepted ?? Boolean(draft))
   const [cartError, setCartError] = useState(false)
   const reapplicationOf = reapplication ? reapplicationCase.originalId : undefined
@@ -174,7 +177,7 @@ function BookingCalendar({
     limit > 0 &&
     accepted &&
     Boolean(title.trim()) &&
-    reason.trim().length >= 10
+    reason.trim().length >= minimumBorrowReasonLength
 
   function selectDay(nextDay: number) {
     if (nextDay === day) return
@@ -385,20 +388,29 @@ function BookingCalendar({
                 เหตุผลและวัตถุประสงค์ในการยืม <span aria-hidden="true">*</span>
                 <textarea
                   required
-                  minLength={10}
+                  minLength={minimumBorrowReasonLength}
                   value={reason}
                   onChange={(event) => setReason(event.target.value)}
                 />
               </label>
-              <small>กรุณาระบุรายละเอียดอย่างน้อย 10 ตัวอักษร</small>
-              <label className="member-booking-terms">
-                <input
-                  type="checkbox"
-                  checked={accepted}
-                  onChange={(event) => setAccepted(event.target.checked)}
-                />{' '}
-                ฉันอ่านและยอมรับเงื่อนไขการยืม-คืนของชมรม และจะดูแลอุปกรณ์ตลอดระยะเวลาที่ยืม
-              </label>
+              <small>กรุณาระบุรายละเอียดอย่างน้อย {minimumBorrowReasonLength} ตัวอักษร</small>
+              <div className="flex items-start gap-2">
+                <label className="member-booking-terms">
+                  <input
+                    type="checkbox"
+                    checked={accepted}
+                    onChange={(event) => setAccepted(event.target.checked)}
+                  />{' '}
+                  ฉันอ่านและยอมรับเงื่อนไขการยืม-คืนของชมรม และจะดูแลอุปกรณ์ตลอดระยะเวลาที่ยืม
+                </label>
+                <button
+                  type="button"
+                  className="tap shrink-0 text-sm font-semibold underline"
+                  onClick={() => termsDialog.current?.showModal()}
+                >
+                  อ่าน
+                </button>
+              </div>
             </>
           )}
           {cartError && <p role="alert">เพิ่มลงตะกร้าไม่ได้ กรุณาลองอีกครั้ง</p>}
@@ -428,6 +440,7 @@ function BookingCalendar({
             )}
           </div>
         </form>
+        <BorrowTermsDialog dialogRef={termsDialog} onAccept={() => setAccepted(true)} />
       </div>
     </>
   )

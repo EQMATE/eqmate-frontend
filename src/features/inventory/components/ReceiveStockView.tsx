@@ -1,3 +1,4 @@
+import { hasAppBackEntry } from '../../../utils/useMemberBack'
 import { useRef, useState, type FormEvent } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import BackHeader from '../../../components/common/BackHeader'
@@ -71,7 +72,7 @@ function ReceiveForm({ pools, actor }: { pools: EquipmentDetail[]; actor: string
 
   const item = pools.find((entry) => entry.id === params.get('item'))
   // Kept from the first render: choosing an item replaces the history entry.
-  const [entry] = useState(() => ({ itemId: item?.id, hasHistory: location.key !== 'default' }))
+  const [entry] = useState(() => ({ itemId: item?.id, hasHistory: hasAppBackEntry() }))
   const [fields, setFields] = useState(EMPTY_FIELDS)
   const [touched, setTouched] = useState({ item: false, lotName: false, price: false, date: false })
   const [confirmLeave, setConfirmLeave] = useState(false)

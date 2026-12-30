@@ -16,7 +16,6 @@ import pendingClock from '../../assets/member/transactions/request-pending-clock
 import RequestActions from '../../features/borrowing/components/RequestActions'
 import { borrowingCaseQuery, readBorrowingCase } from '../../features/borrowing/booking-policy'
 import { readSubmissions } from '../../features/borrowing/submission'
-import { readRequestChanges } from '../../features/borrowing/request-changes'
 import {
   canChangeRequest,
   approvedQuantity,
@@ -68,12 +67,16 @@ export default function BorrowDetailPage({ cancel = false }: { cancel?: boolean 
       : undefined
   const groupedSubmission = submission && !reapplicationOf && request && request.items.length > 1
   const samePeriod = hasSharedSchedule(request)
+  const historyBack =
+    typeof state?.historySearch === 'string' ? `/member/history${state.historySearch}` : undefined
+  const pendingBack = '/member/history?status=' + encodeURIComponent('รออนุมัติ')
   const backTo =
     activityBack ??
+    historyBack ??
     (submission
       ? `/member/borrow/success${borrowingCaseQuery(readBorrowingCase(scenario), { activity: submission.id })}`
       : waiting
-        ? '/member?tab=pending'
+        ? pendingBack
         : '/member/borrowings')
   const backLabel = activityBack
     ? 'กลับไปคำขอในกิจกรรม'
@@ -88,11 +91,8 @@ export default function BorrowDetailPage({ cancel = false }: { cancel?: boolean 
     return <Navigate to="/member/borrowings/TX-HK-002/return" replace state={state} />
 
   if (!noShow && !example && activity && request && first && !cancelDemo) {
-    const lastChange =
-      request.cancellation?.state === 'settled'
-        ? readRequestChanges()[request.id]?.at(-1)
-        : undefined
-    const cancelledAt = lastChange?.kind === 'cancel' ? lastChange.pendingCancelledAt : undefined
+    const cancelledAt =
+      request.cancellation?.state === 'settled' ? request.cancellation.pendingCancelledAt : undefined
     if (
       cancelledAt !== undefined ||
       (waiting && approvedQuantity(request) === 0 && (!cancel || params.get('sheet') === '1'))
@@ -102,7 +102,7 @@ export default function BorrowDetailPage({ cancel = false }: { cancel?: boolean 
           key={request.id}
           request={request}
           activityTitle={activity.title}
-          backTo={activityBack || submission ? backTo : '/member?tab=pending'}
+          backTo={activityBack || historyBack || submission ? backTo : pendingBack}
           canChange={Boolean(canChange)}
           showSheet={cancel && Boolean(canChange)}
           cancelledAt={cancelledAt}
@@ -153,7 +153,7 @@ export default function BorrowDetailPage({ cancel = false }: { cancel?: boolean 
       <RejectedRequestTicket
         request={{ ...request, purpose }}
         activityTitle={activity.title}
-        backTo={activityBack ?? '/member?tab=rejected'}
+        backTo={activityBack ?? historyBack ?? '/member/history?status=' + encodeURIComponent('ปฏิเสธ')}
         backLabel="กลับไปรายการของฉัน"
         scenario={readBorrowingCase(scenario)}
       />

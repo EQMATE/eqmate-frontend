@@ -3,7 +3,6 @@ import { ChevronRight, ShieldCheck } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import RoleSwitcher from '../../features/auth/components/RoleSwitcher'
-import HomeRequestList from '../../features/borrowing/components/HomeRequestList'
 import WeeklyAgenda from '../../features/borrowing/components/WeeklyAgenda'
 import { getDueLoans } from '../../features/borrowing/home-summary'
 import { getActivities } from '../../features/borrowing/tracking'
@@ -33,7 +32,6 @@ export default function HomePage() {
   const [params] = useSearchParams()
   const sampleDialog = useRef<HTMLDialogElement>(null)
   const [sample, setSample] = useState<(typeof sampleTodos)[number]>()
-  if (params.get('view') === 'requests' || params.has('tab')) return <HomeRequestList />
 
   const scenario = params.get('case')
   const scoreQuery = scoreCaseQuery(scenario)

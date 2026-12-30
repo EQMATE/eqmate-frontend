@@ -29,7 +29,10 @@ export default function BorrowTimeline() {
 
   useEffect(() => {
     if (!recent) return
-    const timer = window.setTimeout(() => setRecent(undefined), recent.at + pendingUndoWindow - Date.now())
+    const timer = window.setTimeout(
+      () => setRecent(undefined),
+      recent.at + pendingUndoWindow - Date.now(),
+    )
     return () => window.clearTimeout(timer)
   }, [recent])
 
@@ -310,7 +313,11 @@ export default function BorrowTimeline() {
           <CancellationUndo onUndo={undo} />
         </div>
       )}
-      {!selected && cancelError && <p role="alert" className="text-tone-danger">{cancelError}</p>}
+      {!selected && cancelError && (
+        <p role="alert" className="text-tone-danger">
+          {cancelError}
+        </p>
+      )}
     </section>
   )
 }

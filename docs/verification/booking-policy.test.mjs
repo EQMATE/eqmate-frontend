@@ -42,7 +42,7 @@ test('formerly special equipment can be requested without a guarantor and waits 
   const content = {
     items: [music, lens],
     title: 'ทดสอบยืมอุปกรณ์',
-    reason: 'ใช้อุปกรณ์ในกิจกรรมชมรม',
+    reason: 'ใช้บันทึกเสียงและถ่ายวิดีโอสำหรับกิจกรรมแนะนำชมรมให้นักศึกษาใหม่',
   }
   assert.throws(
     () => submitMockRequest({ ...content, items: [{ ...music, quantity: 3 }, lens] }),

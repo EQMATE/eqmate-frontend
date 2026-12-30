@@ -337,6 +337,17 @@
     -webkit-tap-highlight-color: transparent;
   }
 
+  /* Native and portal modals share the same page scroll lock. */
+  html:has(dialog:modal, [aria-modal='true']),
+  html:has(dialog:modal, [aria-modal='true']) body {
+    overflow: hidden;
+  }
+
+  dialog:modal,
+  [aria-modal='true'] {
+    overscroll-behavior: contain;
+  }
+
   body {
     @apply font-sans text-text-primary antialiased;
     /* Fallback colour while the background image loads (bottom tone of Bg1). */

@@ -1,6 +1,9 @@
 import StatusBadge from '../../components/member/StatusBadge'
 import MemberFlowHeading from '../../components/common/MemberFlowHeading'
+import ScrollToTop from '../../components/common/ScrollToTop'
+import RequestWindowsSummary from '../../components/member/cart-form/RequestWindowsSummary'
 import BookingSchedule from '../../features/borrowing/components/BookingSchedule'
+import { ArrowRight, ChevronLeft, Hourglass } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { reapplicationCase } from '../../features/borrowing/booking'
 import { borrowingCaseQuery, readBorrowingCase } from '../../features/borrowing/booking-policy'
@@ -80,6 +83,54 @@ export default function BorrowSuccessPage() {
           </div>
         )}
       </>
+    )
+  }
+
+  if (submission && params.get('view') === 'summary') {
+    const pendingPath = `/member/history${borrowingCaseQuery(scenario, { status: 'รออนุมัติ' })}`
+    const groups = new Map(submission.requests.map((request) => [request.club, request.items]))
+
+    return (
+      <div className="member-request-r3 mx-auto flex min-h-dvh w-full max-w-[560px] flex-col gap-3 px-4 pt-[max(16px,env(safe-area-inset-top))] pb-[max(24px,env(safe-area-inset-bottom))] font-thai text-ink">
+        <ScrollToTop />
+        <header className="grid grid-cols-[48px_1fr_48px] items-center">
+          <Link
+            to={home}
+            aria-label="กลับหน้าแรก"
+            className="tap grid size-12 place-items-center rounded-full bg-white/70"
+          >
+            <ChevronLeft size={21} aria-hidden />
+          </Link>
+          <h1 className="text-center text-2xl leading-8 font-semibold">กรอกคำขอยืม</h1>
+        </header>
+
+        <section className="grid justify-items-center gap-4 rounded-[28px] bg-white px-5 py-5 text-center">
+          <span className="grid size-16 place-items-center rounded-full bg-accent-soft text-accent">
+            <Hourglass size={26} aria-hidden />
+          </span>
+          <h2 className="text-2xl leading-8 font-bold">ส่ง {submission.requests.length} คำขอแล้ว</h2>
+          <p className="max-w-[280px] text-sm leading-5 text-ink-muted">
+            ดูกำหนดรับ–คืนของแต่ละชมรมได้ในรายการคำขอ กรุณารอ Staff อนุมัติก่อนไปรับของ
+          </p>
+        </section>
+        <RequestWindowsSummary groups={groups} isUnfinished={() => false} />
+
+        <div className="mt-auto grid gap-2 pt-4">
+          <p className="text-center text-[13px] text-ink-muted">ติดตามได้ที่แท็บคำขอ ตัวกรองรออนุมัติ</p>
+          <Link
+            to={pendingPath}
+            className="tap relative flex h-16 items-center justify-center rounded-full bg-accent px-14 text-base font-semibold text-white shadow-[0_14px_32px_#1e286438]"
+          >
+            ดูคำขอของฉัน
+            <span
+              aria-hidden
+              className="absolute right-1.5 grid size-[52px] place-items-center rounded-full bg-white text-accent"
+            >
+              <ArrowRight size={20} />
+            </span>
+          </Link>
+        </div>
+      </div>
     )
   }
 

@@ -1,5 +1,6 @@
+import { hasAppBackEntry } from '../../../utils/useMemberBack'
 import { useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import BackHeader from '../../../components/common/BackHeader'
 import DiscardDialog from '../../../components/common/DiscardDialog'
 import { ErrorState, LoadingState } from '../../../components/common/States'
@@ -43,7 +44,6 @@ export default function ReturnPointForm() {
 
 function Form({ point }: { point: ReturnPoint | null }) {
   const navigate = useNavigate()
-  const location = useLocation()
   const online = useOnlineStatus()
   const save = useSaveReturnPoint()
 
@@ -87,7 +87,7 @@ function Form({ point }: { point: ReturnPoint | null }) {
   const leave = () => {
     if (left.current) return
     left.current = true
-    if (location.key !== 'default') navigate(-1)
+    if (hasAppBackEntry()) navigate(-1)
     else navigate(RETURNS_LIST, { replace: true })
   }
   const requestLeave = () => (dirty ? setConfirmLeave(true) : leave())

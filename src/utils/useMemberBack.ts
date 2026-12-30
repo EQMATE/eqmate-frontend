@@ -9,16 +9,17 @@ export function useMemberBack(
   const navigate = useNavigate()
   const origin: unknown = location.state?.memberBack
 
-  if (
-    typeof origin !== 'string' ||
-    !/^\/member(?:\/|\?|#|$)/.test(origin) ||
-    origin === location.pathname + location.search + location.hash
-  ) {
-    return { to, state, 'aria-label': label }
+  const hasOrigin =
+    typeof origin === 'string' &&
+    /^\/member(?:\/|\?|#|$)/.test(origin) &&
+    origin !== location.pathname + location.search + location.hash
+
+  if (!hasAppBackEntry() || (!hasOrigin && state !== undefined)) {
+    return { to: hasOrigin ? origin : to, state, 'aria-label': label }
   }
 
   return {
-    to: origin,
+    to: hasOrigin ? origin : to,
     'aria-label': 'ย้อนกลับ',
     onClick(event) {
       if (
@@ -34,4 +35,8 @@ export function useMemberBack(
       navigate(-1)
     },
   }
+}
+
+export function hasAppBackEntry() {
+  return window.history.state?.idx > 0
 }

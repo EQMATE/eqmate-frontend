@@ -1,3 +1,4 @@
+import { hasAppBackEntry } from '../../../utils/useMemberBack'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import {
   Navigate,
@@ -128,7 +129,7 @@ function Wizard({ items, target, actor, clubName }: WizardProps) {
   const [nameTouched, setNameTouched] = useState(restored?.nameTouched ?? false)
   const [pendingLeave, setPendingLeave] = useState<(() => void) | null>(null)
   const [savedPath, setSavedPath] = useState<string | null>(null)
-  const [hasHistory] = useState(() => location.key !== 'default')
+  const [hasHistory] = useState(() => hasAppBackEntry())
   // A reload or deep link past step 1 has no draft: start again.
   const [restart, setRestart] = useState(() => step > 1 && !restored)
   if (restart && step === 1) setRestart(false)

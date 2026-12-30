@@ -4,7 +4,8 @@ const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
 
 /**
- * Shared modal behaviour for BottomSheet and Dialog: locks body scroll, moves focus into the
+
+* Shared modal behaviour for BottomSheet and Dialog: moves focus into the
  * panel, traps Tab inside it, closes on Escape and restores focus to the opener on close.
  */
 export function useModalBehavior(
@@ -22,8 +23,6 @@ export function useModalBehavior(
     if (!open) return
     const panel = panelRef.current
     const opener = document.activeElement as HTMLElement | null
-    const { overflow } = document.body.style
-    document.body.style.overflow = 'hidden'
 
     const first = panel?.querySelector<HTMLElement>(FOCUSABLE)
     ;(first ?? panel)?.focus()
@@ -54,7 +53,6 @@ export function useModalBehavior(
     document.addEventListener('keydown', onKeyDown)
     return () => {
       document.removeEventListener('keydown', onKeyDown)
-      document.body.style.overflow = overflow
       opener?.focus?.()
     }
   }, [open, panelRef])

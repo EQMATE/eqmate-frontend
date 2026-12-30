@@ -1,3 +1,4 @@
+import { useMemberBack } from '../../utils/useMemberBack'
 import { Bell, ChevronLeft, ChevronRight } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -59,6 +60,10 @@ export default function OperationsInbox({
   notices: OperationNotice[]
 }) {
   const [tag, setTag] = useState<OperationNotice['tag'] | 'ทั้งหมด'>('ทั้งหมด')
+  const back = useMemberBack(
+    role === 'staff' && currentClub() !== photographyClub ? '/staff' : `/${role}/dashboard`,
+    'ย้อนกลับ',
+  )
   const [readIds, setReadIds] = useState(() => operationReadIds(role))
   const [expanded, setExpanded] = useState<string>()
   const unread = notices.filter(({ id }) => !readIds.has(id))
@@ -74,11 +79,8 @@ export default function OperationsInbox({
     <section className="space-y-4 text-slate-900">
       <header className="relative flex min-h-12 items-center justify-center">
         <Link
-          to={
-            role === 'staff' && currentClub() !== photographyClub ? '/staff' : `/${role}/dashboard`
-          }
+          {...back}
           className="absolute left-0 grid size-11 place-items-center rounded-full bg-white/75"
-          aria-label="ย้อนกลับ"
         >
           <ChevronLeft aria-hidden="true" size={20} />
         </Link>

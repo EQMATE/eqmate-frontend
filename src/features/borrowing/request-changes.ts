@@ -230,8 +230,10 @@ export class RequestStateChangedError extends Error {}
 export const pendingUndoWindow = 10_000
 
 export function cancelPendingRequest(id: string, revision: number, reason: string) {
+  const trimmedReason = reason.trim()
+  if (!trimmedReason) throw new Error('กรุณาระบุเหตุผลที่ยกเลิก')
   const pendingCancelledAt = Date.now()
-  saveRequestChange(id, { kind: 'cancel', reason, pendingCancelledAt }, revision)
+  saveRequestChange(id, { kind: 'cancel', reason: trimmedReason, pendingCancelledAt }, revision)
   return pendingCancelledAt
 }
 

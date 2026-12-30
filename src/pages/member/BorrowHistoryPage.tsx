@@ -1,3 +1,4 @@
+import MemberOriginLink from '../../components/member/MemberOriginLink'
 import BorrowTimeline from '../../components/member/borrow-timeline/BorrowTimeline'
 import SearchSuggestions from '../../components/common/SearchSuggestions'
 import MemberFlowHeading from '../../components/common/MemberFlowHeading'
@@ -285,7 +286,7 @@ function CancellationHistory({ search, scenario }: { search: string; scenario: s
         {cancellations
           .filter(({ request }) => !showNoShow || request.id !== 'TX-PH-003')
           .map(({ request, title }) => (
-            <Link
+            <MemberOriginLink
               key={request.id}
               className="member-booking-panel member-history-card"
               to={`/member/borrowings/${request.id}`}
@@ -296,7 +297,7 @@ function CancellationHistory({ search, scenario }: { search: string; scenario: s
               <h2>{title}</h2>
               <p>{request.club}</p>
               <p>{request.cancellation?.reason}</p>
-            </Link>
+            </MemberOriginLink>
           ))}
         {!showNoShow && !cancellations.length && (
           <div className="member-cancellation-empty">

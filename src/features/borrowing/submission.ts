@@ -1,7 +1,7 @@
 import { specialApprovalEnabled } from './special-approval'
 import { requiresGuarantor, validGuarantor } from './guest-policy'
 import { getEquipment, photographyClub } from '../equipment/catalog'
-import { equipmentQuantityError, isBooking, reapplicationCase } from './booking'
+import { equipmentQuantityError, isBooking, minimumBorrowReasonLength, reapplicationCase } from './booking'
 import type { Booking } from './booking'
 
 export type RequestContent = {
@@ -104,6 +104,7 @@ export function readSubmissions(): Submission[] {
 export function submitMockRequest(content: RequestContent): Submission {
   if (
     !isRequestContent(content) ||
+    content.reason.trim().length < minimumBorrowReasonLength ||
     (requiresGuarantor(content.items) && !validGuarantor(content.guarantor ?? ''))
   ) {
     throw new Error('Incomplete borrowing request')

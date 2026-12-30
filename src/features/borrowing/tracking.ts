@@ -26,7 +26,7 @@ export type RequestPeriod = Pick<
 
 type Cancellation =
   | { state: 'pending'; reason: string }
-  | { state: 'settled'; reason: string; releasedQuantity: number; verified: boolean }
+  | { state: 'settled'; reason: string; releasedQuantity: number; verified: boolean; pendingCancelledAt?: number }
 
 export type RequestReduction = {
   previous: number
@@ -439,6 +439,7 @@ function applyRequestChanges(
               cancellation: {
                 state: 'settled',
                 reason,
+                pendingCancelledAt: change.pendingCancelledAt,
                 releasedQuantity: approvedQuantity(current),
                 verified: demoVerifiedAt !== undefined,
               },

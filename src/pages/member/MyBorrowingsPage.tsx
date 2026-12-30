@@ -1,3 +1,4 @@
+import { useMemberBack } from '../../utils/useMemberBack'
 import { awaitingInspection } from '../../features/borrowing/status-labels'
 import { demoScenarios } from '../../features/returns/multi-club-demo'
 import MemberOriginLink from '../../components/member/MemberOriginLink'
@@ -116,6 +117,7 @@ function BorrowedCard({ loan, request }: { loan: DueLoan; request: TrackedReques
 }
 
 export default function MyBorrowingsPage() {
+  const back = useMemberBack('/member', 'กลับหน้าแรก')
   const [params] = useSearchParams()
   const [filters, setFilters] = useState(initialRequestFilters)
   const activities = getActivities()
@@ -138,8 +140,7 @@ export default function MyBorrowingsPage() {
       <header className="sticky top-0 z-30 -mx-4 -mt-4 flex flex-wrap items-center gap-2 bg-[#dceef4] px-4 pt-[max(16px,env(safe-area-inset-top))] pb-2">
         <Link
           className="grid size-12 place-items-center rounded-full bg-white"
-          to="/member"
-          aria-label="กลับหน้าแรก"
+          {...back}
         >
           <ArrowLeft />
         </Link>

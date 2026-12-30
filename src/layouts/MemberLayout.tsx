@@ -63,12 +63,9 @@ export default function MemberLayout() {
                     ? 'submitted-detail'
                     : 'default'
 
-  const isHomeRequestList =
-    section === 'home' && (params.get('view') === 'requests' || params.has('tab'))
   const showBottomNav =
-    !isHomeRequestList &&
-    (['home', 'catalog', 'history', 'club-discovery'].includes(section) ||
-      pathname === '/member/profile')
+    ['home', 'catalog', 'history', 'club-discovery'].includes(section) ||
+    pathname === '/member/profile'
   const isClubDirectory = Boolean(
     matchPath('/member/clubs', pathname) || matchPath('/member/guest', pathname),
   )

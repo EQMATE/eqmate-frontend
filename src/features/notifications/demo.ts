@@ -283,6 +283,7 @@ export const memberDemoNotices: Notice[] = [
   },
   {
     id: 'demo:club-cancelled',
+    demoDetail: true,
     group: 'ก่อนหน้านี้',
     category: 'คำขอ',
     kind: 'cancelled',
@@ -290,8 +291,8 @@ export const memberDemoNotices: Notice[] = [
     date: '11:20',
     title: 'ชมรมดนตรียกเลิกคำขอของคุณ',
     body: 'Staff ยกเลิกคำขอยืมเครื่องเสียงวันที่ 30 พ.ย. เพราะต้องส่งของไปซ่อม คะแนนของคุณไม่ถูกหัก',
-    to: '/member/equipment',
-    action: 'หาชิ้นอื่นที่ว่าง',
+    to: '/member/notifications',
+    action: 'ดูรายละเอียด',
     initiallyRead: true,
   },
   {

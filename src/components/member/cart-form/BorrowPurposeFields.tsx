@@ -1,6 +1,7 @@
 import { cn } from '../../../utils/cn'
 import { getEquipment } from '../../../features/equipment/catalog'
-import type { Booking, ReviewFields } from '../../../features/borrowing/booking'
+import { useId } from 'react'
+import { minimumBorrowReasonLength, type Booking, type ReviewFields } from '../../../features/borrowing/booking'
 import GuarantorField from '../../../features/borrowing/components/GuarantorField'
 import { panel, soft } from './shared'
 import type { BookingBlock } from './shared'
@@ -20,6 +21,9 @@ export default function BorrowPurposeFields({
   onOpenTerms: () => void
   blocked: { booking: Booking; block: BookingBlock }[]
 }) {
+  const reasonHintId = useId()
+  const reasonLength = reviewFields.reason.trim().length
+
   return (
     <section className={panel}>
       <h2 className="text-xl font-semibold">
@@ -42,13 +46,15 @@ export default function BorrowPurposeFields({
           onChange={(event) => onChange({ ...reviewFields, title: event.target.value })}
         />
       </label>
-      <label className="grid gap-1.5 text-sm font-semibold">
-        <span>
+      <div className="grid gap-1.5 text-sm">
+        <label htmlFor={reasonHintId + '-input'} className="font-semibold">
           เหตุผลที่ยืม <span className="text-[#a8231e]">*</span>
-        </span>
+        </label>
         <textarea
           required
-          minLength={10}
+          id={reasonHintId + '-input'}
+          aria-describedby={reasonHintId}
+          minLength={minimumBorrowReasonLength}
           rows={2}
           className={cn(
             'min-h-[68px] resize-y rounded-[14px] px-3.5 py-2.5 text-[15px] font-normal',
@@ -57,7 +63,13 @@ export default function BorrowPurposeFields({
           value={reviewFields.reason}
           onChange={(event) => onChange({ ...reviewFields, reason: event.target.value })}
         />
-      </label>
+        <div id={reasonHintId} className="flex flex-wrap justify-between gap-x-2 text-xs text-ink-muted">
+          <span>อย่างน้อย {minimumBorrowReasonLength} ตัวอักษร</span>
+          <span className={cn('tabular-nums', reasonLength >= minimumBorrowReasonLength && 'text-tone-success')}>
+            พิมพ์แล้ว {reasonLength} ตัวอักษร
+          </span>
+        </div>
+      </div>
       <div className="flex items-start gap-1 text-sm">
         <label className="flex items-start gap-3">
           <input

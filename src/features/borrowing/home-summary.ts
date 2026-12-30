@@ -2,14 +2,10 @@ import { returnDeadline, timeSpan } from '../returns/dropoff-display'
 import { pendingDropoffReceipt } from '../returns/dropoff'
 import { currentLoans } from '../returns/return-history'
 import { getEquipment } from '../equipment/catalog'
-import { getActivityPreview, matchesTab, type ActivityTab } from './activity-preview'
 import {
-  approvedQuantity,
-  canChangeRequest,
   demoNow,
   getActivities,
   getRequestLocation,
-  isOverdue,
   type TrackedActivity,
 } from './tracking'
 
@@ -18,12 +14,6 @@ export type StatusTone = 'accent' | 'accent-solid' | 'success' | 'warning' | 'da
 export type StatusIcon = 'hourglass' | 'calendar' | 'package' | 'check' | 'alert' | 'x'
 
 export type StatusLabel = { label: string; tone: StatusTone; icon: StatusIcon }
-
-export const requestTabs: { key: ActivityTab; label: string }[] = [
-  { key: 'approved', label: 'อนุมัติแล้ว' },
-  { key: 'pending', label: 'รออนุมัติ' },
-  { key: 'rejected', label: 'ปฏิเสธ' },
-]
 
 const hour = 3_600_000
 const day = 24 * hour
@@ -103,71 +93,4 @@ export function getDueLoans(activities: TrackedActivity[] = getActivities()) {
         image: getEquipment(id)?.image,
       })),
     }))
-}
-
-function approvedBadge(activity: NonNullable<ReturnType<typeof getActivityPreview>>): StatusLabel {
-  const { request, badge } = activity
-  const loaned =
-    Boolean(request.pickup) || request.status === 'คืนบางส่วน' || request.status === 'กำลังยืม'
-  if (request.status === 'เกินกำหนด' || (loaned && isOverdue(request)))
-    return { label: 'เกินกำหนด', tone: 'danger', icon: 'alert' }
-  if (request.status === 'รอรับอุปกรณ์') return { label: 'พร้อมรับ', tone: 'success', icon: 'check' }
-  if (request.status === 'อนุมัติบางส่วน' && !request.pickup) {
-    const requested = request.items.reduce((sum, item) => sum + item.quantity, 0)
-    return {
-      label: `อนุมัติ ${approvedQuantity(request)} จาก ${requested} ชิ้น`,
-      tone: 'warning',
-      icon: 'alert',
-    }
-  }
-  if (loaned)
-    return {
-      label: badge === 'รับบางส่วน' ? badge : request.status === 'คืนบางส่วน' ? 'คืนบางส่วน' : 'กำลังยืม',
-      tone: 'accent',
-      icon: 'package',
-    }
-  return { label: request.status, tone: 'neutral', icon: 'hourglass' }
-}
-
-export type RequestCardView = NonNullable<ReturnType<typeof requestCardView>>
-
-/** One activity in the "คำขอยืมของฉัน" list of the home screen. */
-export function requestCardView(activity: TrackedActivity, tab: ActivityTab) {
-  const preview = getActivityPreview(activity, tab)
-  if (!preview) return null
-  const { request } = preview
-  const requests = activity.requests.filter((entry) => matchesTab(entry, tab))
-  const clubs = new Set(requests.map((entry) => entry.club))
-  const item = request.items[0]
-  const returnDay = request.returnDay ?? item?.day
-
-  const status: StatusLabel =
-    tab === 'pending'
-      ? { label: 'รอ Staff ตรวจ', tone: 'neutral', icon: 'hourglass' }
-      : tab === 'rejected'
-        ? { label: 'ปฏิเสธ', tone: 'danger', icon: 'x' }
-        : approvedBadge(preview)
-  const note =
-    tab === 'rejected'
-      ? request.rejectionReason && { text: request.rejectionReason, tone: 'danger' as const }
-      : tab === 'pending' && canChangeRequest(request)
-        ? { text: 'ยังแก้ไขหรือยกเลิกได้', tone: 'muted' as const }
-        : undefined
-
-  return {
-    id: activity.id,
-    title: activity.title,
-    meta: `${requests.length} คำขอ · ${clubs.size === 1 ? request.club : 'หลายชมรม'}`,
-    day: item?.day,
-    period:
-      item &&
-      (returnDay === item.day
-        ? `${item.start} – ${item.end} น.`
-        : `${item.start} น. – ${returnDay} พ.ย. ${item.end} น.`),
-    status,
-    note: note || undefined,
-    searchText:
-      `${activity.title} ${activity.id} ${requests.map((entry) => `${entry.id} ${entry.club}`).join(' ')}`.toLowerCase(),
-    to: `/member/activities/${activity.id}?tab=${tab}`,
-  }
 }

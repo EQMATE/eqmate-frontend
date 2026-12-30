@@ -1,3 +1,4 @@
+import BorrowTermsDialog from '../../components/member/cart-form/BorrowTermsDialog'
 import MemberOriginLink from '../../components/member/MemberOriginLink'
 import '../../styles/member-request.css'
 import GuarantorField from '../../features/borrowing/components/GuarantorField'
@@ -11,6 +12,7 @@ import documentIcon from '../../assets/member/review/document.svg'
 import {
   isBorrowingDraft,
   isReviewFields,
+  minimumBorrowReasonLength,
   readCart,
   writeCart,
 } from '../../features/borrowing/booking'
@@ -77,6 +79,7 @@ export default function BorrowReviewPage() {
   const [reason, setReason] = useState(draft?.reason ?? savedFields?.reason ?? '')
   const needsGuarantor = requiresGuarantor(items)
   const [guarantor, setGuarantor] = useState(draft?.guarantor ?? savedFields?.guarantor ?? '')
+  const termsDialog = useRef<HTMLDialogElement>(null)
   const [accepted, setAccepted] = useState(Boolean(draft) || Boolean(savedFields?.accepted))
   const [error, setError] = useState('')
   const total = items.reduce((sum, item) => sum + item.quantity, 0)
@@ -106,7 +109,7 @@ export default function BorrowReviewPage() {
     items.length > 0 &&
     accepted &&
     Boolean(title.trim()) &&
-    reason.trim().length >= 10
+    reason.trim().length >= minimumBorrowReasonLength
   const submitLabel = reapplicationOf ? 'ยืนยันส่งคำขอใหม่' : 'ยืนยันส่งคำขอ'
   const backScenario = scenario === 'stock-change' && failure ? 'stock-refresh' : scenario
   const cartPath = `/member/cart${borrowingCaseQuery(backScenario)}`
@@ -285,7 +288,7 @@ export default function BorrowReviewPage() {
               เหตุผลและวัตถุประสงค์ในการยืม
               <textarea
                 required
-                minLength={10}
+                minLength={minimumBorrowReasonLength}
                 value={reason}
                 onChange={(event) => setReason(event.target.value)}
               />
@@ -293,23 +296,32 @@ export default function BorrowReviewPage() {
           </section>
           <section className="member-booking-panel member-review-terms">
             <h2>เงื่อนไขการยืม–คืน</h2>
-            <label className="member-booking-terms">
-              <input
-                type="checkbox"
-                required
-                checked={accepted}
-                onChange={(event) => setAccepted(event.target.checked)}
-              />
-              <span>
-                {accepted && (
-                  <strong className="member-review-accepted">
-                    <img src={acceptedIcon} alt="" />
-                    ยอมรับเงื่อนไขแล้ว
-                  </strong>
-                )}
-                <span>ฉันอ่านและยอมรับเงื่อนไขการยืม–คืนของชมรม และจะดูแลอุปกรณ์ตลอดระยะเวลาที่ยืม</span>
-              </span>
-            </label>
+            <div className="flex items-start gap-2">
+              <label className="member-booking-terms">
+                <input
+                  type="checkbox"
+                  required
+                  checked={accepted}
+                  onChange={(event) => setAccepted(event.target.checked)}
+                />
+                <span>
+                  {accepted && (
+                    <strong className="member-review-accepted">
+                      <img src={acceptedIcon} alt="" />
+                      ยอมรับเงื่อนไขแล้ว
+                    </strong>
+                  )}
+                  <span>ฉันอ่านและยอมรับเงื่อนไขการยืม–คืนของชมรม และจะดูแลอุปกรณ์ตลอดระยะเวลาที่ยืม</span>
+                </span>
+              </label>
+              <button
+                type="button"
+                className="tap shrink-0 text-sm font-semibold underline"
+                onClick={() => termsDialog.current?.showModal()}
+              >
+                อ่าน
+              </button>
+            </div>
             <div className="member-review-next-step">
               <img src={clockIcon} alt="" />
               <div>
@@ -335,6 +347,7 @@ export default function BorrowReviewPage() {
           </div>
         </form>
       )}
+      <BorrowTermsDialog dialogRef={termsDialog} onAccept={() => setAccepted(true)} />
       <dialog
         ref={submitDialog}
         className="member-request-dialog"

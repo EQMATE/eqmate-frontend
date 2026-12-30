@@ -1,4 +1,5 @@
 import { requiresSpecialApproval } from '../../features/borrowing/special-approval'
+import AddToCartButton from './AddToCartButton'
 import MemberOriginLink from './MemberOriginLink'
 import { Check, ChevronRight, Hourglass, LockKeyhole, ShieldAlert } from 'lucide-react'
 import { Link } from 'react-router-dom'
@@ -176,26 +177,7 @@ export default function CatalogEquipmentCard({
                   <Check aria-hidden size={20} />
                 </MemberOriginLink>
               ) : (
-                <button
-                  type="button"
-                  onClick={onAddToCart}
-                  aria-label={`เพิ่ม ${item.name} ลงตะกร้า`}
-                  className="tap grid size-11 shrink-0 place-items-center rounded-full bg-accent-soft text-accent ring-1 ring-inset ring-[#c4cbff]"
-                >
-                  <svg
-                    aria-hidden="true"
-                    width="20"
-                    height="20"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <path d="M5 8h14l-1.2 11.1a1 1 0 0 1-1 .9H7.2a1 1 0 0 1-1-.9zM9 8V6a3 3 0 0 1 6 0v2m-5 6h4m-2-2v4" />
-                  </svg>
-                </button>
+                <AddToCartButton label={`เพิ่ม ${item.name} ลงตะกร้า`} onClick={onAddToCart} />
               )}
             </>
           ) : (

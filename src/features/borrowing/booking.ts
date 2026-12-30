@@ -21,6 +21,8 @@ export type ReviewFields = Pick<BorrowingDraft, 'title' | 'reason' | 'guarantor'
   accepted: boolean
 }
 
+export const minimumBorrowReasonLength = 40
+
 export function isReviewFields(value: unknown): value is ReviewFields {
   return (
     typeof value === 'object' &&

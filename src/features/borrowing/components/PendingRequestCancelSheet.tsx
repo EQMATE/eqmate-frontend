@@ -1,13 +1,13 @@
-import { CalendarDays, Check, ShieldCheck, X } from 'lucide-react'
+import { CalendarDays, ShieldCheck, X } from 'lucide-react'
 import { useId, useState } from 'react'
 import EquipmentThumb from '../../../components/member/EquipmentThumb'
 import StatusBadge from '../../../components/member/StatusBadge'
 import BottomSheet from '../../../components/ui/BottomSheet'
 import { getEquipment } from '../../equipment/catalog'
-import type { TrackedRequest } from '../tracking'
+import { formatRequestPeriod, type TrackedRequest } from '../tracking'
 
-const reasons = ['ไม่ได้ใช้แล้ว', 'อยากเปลี่ยนวัน', 'ยืมที่อื่นแล้ว', 'อื่น ๆ']
 const otherReason = 'อื่น ๆ'
+const reasons = ['ไม่ได้ใช้แล้ว', 'อยากเปลี่ยนวัน', 'ยืมที่อื่นแล้ว', otherReason]
 
 export default function PendingRequestCancelSheet({
   request,
@@ -26,16 +26,19 @@ export default function PendingRequestCancelSheet({
   const limitId = useId()
   const [reason, setReason] = useState('')
   const [other, setOther] = useState('')
-  const first = request.items[0]
-  const returnDay = request.returnDay ?? first?.returnDay ?? first?.day
+  const cancellationReason = reason === otherReason ? other.trim() : reason
+  const periods = request.items.map((item) =>
+    formatRequestPeriod({ ...item, returnDay: request.returnDay ?? item.returnDay ?? item.day }),
+  )
+  const sharedPeriod = periods.every((period) => period === periods[0])
 
   return (
     <BottomSheet open labelledBy={titleId} onClose={onClose}>
       <form
-        className="grid w-full shrink-0 gap-4 font-thai text-ink"
+        className="grid w-full shrink-0 grid-cols-1 gap-3.5 font-thai text-ink"
         onSubmit={(event) => {
           event.preventDefault()
-          onConfirm((reason === otherReason ? other.trim() : reason) || 'ไม่ได้ระบุเหตุผล')
+          if (cancellationReason) onConfirm(cancellationReason)
         }}
       >
         <div className="flex items-center justify-between gap-2">
@@ -51,7 +54,7 @@ export default function PendingRequestCancelSheet({
             <X aria-hidden size={20} />
           </button>
         </div>
-        <div className="grid gap-2.5 rounded-[20px] bg-accent-soft p-3.5">
+        <div className="grid grid-cols-1 gap-2 rounded-[20px] bg-accent-soft p-3.5 wrap-anywhere">
           <div className="flex flex-wrap items-center justify-between gap-1.5">
             <StatusBadge label={request.status} />
             <span className="text-xs text-ink-muted">{request.id}</span>
@@ -60,25 +63,32 @@ export default function PendingRequestCancelSheet({
             <p className="text-base font-semibold">{activityTitle}</p>
             <p className="text-[13px] text-ink-muted">{request.club}</p>
           </div>
-          {request.items.map((item) => {
+          {request.items.map((item, index) => {
             const equipment = getEquipment(item.equipmentId)
             return (
-              <div key={item.equipmentId} className="flex items-center gap-2.5 text-sm">
+              <div
+                key={`${item.equipmentId}-${index}`}
+                className="flex items-center gap-2.5 text-sm"
+              >
                 <EquipmentThumb
                   image={equipment?.image}
                   alt=""
-                  className="size-11 rounded-xl bg-white"
+                  className="size-12! rounded-xl! bg-white!"
                 />
-                <span className="min-w-0 flex-1">{equipment?.name ?? item.equipmentId}</span>
+                <span className="min-w-0 flex-1">
+                  {equipment?.name ?? item.equipmentId}
+                  {!sharedPeriod && (
+                    <span className="block text-xs text-accent-strong">{periods[index]}</span>
+                  )}
+                </span>
                 <span className="shrink-0 font-semibold">×{item.quantity}</span>
               </div>
             )
           })}
-          {first && (
+          {sharedPeriod && periods.length > 0 && (
             <p className="flex items-center gap-2 border-t border-accent/15 pt-2.5 text-[13px] font-semibold text-accent-strong">
               <CalendarDays size={16} aria-hidden className="shrink-0" />
-              {first.day} พ.ย. {first.start} – {returnDay !== first.day && `${returnDay} พ.ย. `}
-              {first.end} น.
+              {periods[0]}
             </p>
           )}
         </div>
@@ -87,34 +97,40 @@ export default function PendingRequestCancelSheet({
           การยกเลิกนี้ไม่มีผลต่อคะแนนความน่าเชื่อถือ
         </p>
         <fieldset className="min-w-0">
-          <legend className="mb-2 text-[13px] font-semibold">
-            เหตุผลที่ยกเลิก <span className="font-normal text-ink-muted">(ไม่บังคับ)</span>
+          <legend className="mb-2.5 text-base font-semibold">
+            เหตุผลที่ยกเลิก <span className="text-sm font-medium text-tone-danger">(จำเป็น)</span>
           </legend>
           <div className="grid grid-cols-2 gap-2">
             {reasons.map((entry) => (
-              <button
+              <label
                 key={entry}
-                type="button"
-                aria-pressed={entry === reason}
-                onClick={() => setReason(entry === reason ? '' : entry)}
-                className="tap flex min-h-11 items-center justify-center gap-1 rounded-2xl bg-sunken px-2 text-sm font-semibold aria-pressed:bg-accent-soft aria-pressed:text-accent-strong aria-pressed:ring-2 aria-pressed:ring-inset aria-pressed:ring-accent"
+                className="tap flex min-h-12 cursor-pointer items-center gap-2 rounded-2xl border border-border-chip px-3 py-2 text-sm font-medium has-checked:border-accent has-checked:bg-accent-soft has-checked:text-accent-strong has-checked:ring-1 has-checked:ring-accent has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent"
               >
-                {entry === reason && <Check aria-hidden size={15} />}
+                <input
+                  type="radio"
+                  name="cancellationReason"
+                  required
+                  value={entry}
+                  checked={entry === reason}
+                  onChange={() => setReason(entry)}
+                  className="size-4 shrink-0 cursor-pointer accent-accent"
+                />
                 {entry}
-              </button>
+              </label>
             ))}
           </div>
           {reason === otherReason && (
-            <div className="mt-2.5 grid gap-2">
+            <div className="mt-3 grid grid-cols-1 gap-1.5">
               <textarea
-                aria-label="ระบุเหตุผลเพิ่มเติม"
+                aria-label="ระบุเหตุผลที่ยกเลิก"
                 aria-describedby={limitId}
-                rows={3}
+                required
+                rows={2}
                 maxLength={100}
                 value={other}
                 onChange={(event) => setOther(event.target.value)}
-                placeholder="เล่าสั้น ๆ ได้ (ไม่บังคับ)"
-                className="min-h-[90px] w-full resize-y rounded-2xl border border-[#cdd4ed] bg-[#f2f4fa] px-3 py-2.5 text-sm"
+                placeholder="กรุณาระบุเหตุผลที่ยกเลิก"
+                className="w-full resize-y rounded-2xl border border-border-chip bg-sunken px-3 py-2.5 text-base focus:border-accent focus:outline-accent"
               />
               <p id={limitId} className="text-right text-xs text-ink-muted">
                 {other.length}/100 ตัวอักษร
@@ -137,7 +153,8 @@ export default function PendingRequestCancelSheet({
           </button>
           <button
             type="submit"
-            className="tap min-h-[50px] rounded-full bg-tone-danger px-3 text-[15px] font-semibold text-white"
+            disabled={!cancellationReason}
+            className="tap min-h-[50px] rounded-full bg-tone-danger px-3 text-[15px] font-semibold text-white disabled:cursor-not-allowed disabled:bg-[#e3e7f0] disabled:text-ink-muted"
           >
             ยืนยันยกเลิกคำขอ
           </button>

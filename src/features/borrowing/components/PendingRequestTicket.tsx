@@ -110,9 +110,8 @@ export default function PendingRequestTicket({
     .join(' + ')
   const dateLabel = (day: number) =>
     `${weekdays[new Date(Date.UTC(2026, 10, day)).getUTCDay()]} ${day} พ.ย.`
-  const cancellationDetail = [formatTimestamp(cancelledAt), request.cancellation?.reason]
-    .filter(Boolean)
-    .join(' · ')
+  const cancellationTime = formatTimestamp(cancelledAt)
+  const cancellationReason = request.cancellation?.reason.trim()
 
   return (
     <div className="member-pending-ticket mx-auto flex min-h-dvh w-full max-w-[560px] flex-col font-thai text-ink">
@@ -222,7 +221,7 @@ export default function PendingRequestTicket({
           </>
         )}
         <ol aria-label="ความคืบหน้าคำขอ" className="overflow-hidden rounded-[26px] bg-white p-4">
-          <li className="grid min-h-14 grid-cols-[24px_1fr] gap-3">
+          <li className="grid min-h-11 grid-cols-[24px_1fr] gap-3">
             <span className="flex flex-col items-center gap-0.5">
               <span className="grid size-6 place-items-center rounded-full bg-accent text-white">
                 <Check size={13} aria-hidden />
@@ -239,7 +238,7 @@ export default function PendingRequestTicket({
             </div>
           </li>
           {cancelled ? (
-            <li className="grid grid-cols-[24px_1fr] gap-3">
+            <li className="grid grid-cols-[24px_minmax(0,1fr)] gap-3">
               <span className="grid size-6 place-items-center rounded-full bg-[#b33432] text-white">
                 <X size={13} aria-hidden />
               </span>
@@ -247,10 +246,16 @@ export default function PendingRequestTicket({
                 <p className="text-[15px] leading-[21px] font-semibold text-[#962623]">
                   คุณยกเลิกคำขอ
                 </p>
-                {cancellationDetail && (
-                  <p className="text-[13px] leading-[19px] text-ink-muted">{cancellationDetail}</p>
+                {cancellationTime && (
+                  <p className="text-[13px] leading-5 text-ink-muted">{cancellationTime}</p>
                 )}
-                <p className="mt-1 text-sm text-ink-muted">อุปกรณ์เปิดให้ผู้อื่นจองได้แล้ว</p>
+                <dl className="my-2 rounded-2xl bg-sunken px-3.5 py-2.5">
+                  <dt className="text-xs font-medium text-ink-muted">เหตุผลที่ยกเลิก</dt>
+                  <dd className="mt-0.5 text-[15px] leading-6 font-semibold whitespace-pre-wrap [overflow-wrap:anywhere]">
+                    {cancellationReason || 'ไม่ได้ระบุเหตุผล'}
+                  </dd>
+                </dl>
+                <p className="mt-1 text-[13px] text-ink-muted">อุปกรณ์เปิดให้ผู้อื่นจองได้แล้ว</p>
               </div>
             </li>
           ) : (

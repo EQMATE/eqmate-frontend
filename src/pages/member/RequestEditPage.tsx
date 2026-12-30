@@ -1,3 +1,4 @@
+import { hasAppBackEntry } from '../../utils/useMemberBack'
 import StatusBadge from '../../components/member/StatusBadge'
 import { useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
@@ -74,7 +75,7 @@ function RequestEditor({
   const navigate = useNavigate()
   const first = request.items[0]
   const backTo = `/member/borrowings/${request.id}`
-  const [leaveTo, setLeaveTo] = useState(backTo)
+  const [leaveTo, setLeaveTo] = useState<string | -1>(backTo)
   const [day, setDay] = useState(first.day)
   const [returnDay, setReturnDay] = useState(request.returnDay ?? first.day)
   const [start, setStart] = useState(first.start)
@@ -141,11 +142,12 @@ function RequestEditor({
     dialog.current?.showModal()
   }
 
-  function leave(destination: string) {
+  function leave(destination: string | -1) {
     if (changed) {
       setLeaveTo(destination)
       showDialog('discard')
-    } else navigate(destination)
+    } else if (destination === -1) navigate(-1)
+    else navigate(destination)
   }
 
   function hasCapacity(pickupDay: number, dueDay: number) {
@@ -242,7 +244,7 @@ function RequestEditor({
         title={reviewing ? reviewTitle : editTitle}
         backTo={backTo}
         backLabel="กลับไปที่คำขอ"
-        onBack={() => leave(backTo)}
+        onBack={() => leave(hasAppBackEntry() ? -1 : backTo)}
       />
       <form
         className="member-booking-content member-request-editor"
@@ -683,9 +685,16 @@ function RequestEditor({
             <p>ข้อมูลที่แก้ไขยังไม่ได้บันทึก คำขอเดิมและยอดสำรองยังไม่เปลี่ยน</p>
             <div className="member-flow-actions">
               <button onClick={() => dialog.current?.close()}>แก้ไขต่อ</button>
-              <Link className="member-flow-primary" to={leaveTo} replace>
+              <button
+                type="button"
+                className="member-flow-primary"
+                onClick={() => {
+                  if (leaveTo === -1) navigate(-1)
+                  else navigate(leaveTo, { replace: true })
+                }}
+              >
                 ไม่บันทึก
-              </Link>
+              </button>
             </div>
           </>
         ) : dialogCase === 'time' ? (

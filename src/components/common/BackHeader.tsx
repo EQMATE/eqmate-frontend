@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
+import { hasAppBackEntry } from '../../utils/useMemberBack'
 import Icon from '../ui/Icon'
 
 type BackHeaderProps = {
@@ -20,16 +21,13 @@ type BackHeaderProps = {
  */
 export default function BackHeader({ title, fallback, subtitle, action, onBack }: BackHeaderProps) {
   const navigate = useNavigate()
-  const location = useLocation()
-  // React Router gives the first history entry of the session the key "default".
-  const hasHistory = location.key !== 'default'
 
   return (
     <header className="page-box pt-[calc(env(safe-area-inset-top)+26px)]">
       <button
         type="button"
         onClick={
-          onBack ?? (() => (hasHistory ? navigate(-1) : navigate(fallback, { replace: true })))
+          onBack ?? (() => (hasAppBackEntry() ? navigate(-1) : navigate(fallback, { replace: true })))
         }
         className="hit-area flex h-[23px] items-center rounded-sm text-[11px] leading-none text-brand-primary focus-visible:outline-2 focus-visible:outline-brand-primary"
       >

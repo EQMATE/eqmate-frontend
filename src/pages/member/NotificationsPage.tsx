@@ -24,7 +24,7 @@ import {
   TriangleAlert,
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import {
   getMemberNotices,
   markNoticesRead,
@@ -60,7 +60,9 @@ const listCard = 'tap flex w-full items-start gap-3 rounded-[22px] px-3.5 py-4 t
 
 export default function NotificationsPage() {
   const back = useMemberBack('/member', 'กลับหน้าแรก')
-  const [params] = useSearchParams()
+  const { state } = useLocation()
+  const [params, setParams] = useSearchParams()
+  const category = noticeCategories.find((name) => name === params.get('category')) ?? 'ทั้งหมด'
   const notices = getMemberNotices(params.get('case'))
   const applicationRoute = useClubApplicationRoute()
   const applicationClub = clubs.find((club) => club.id === applicationRoute.clubId)
@@ -69,7 +71,6 @@ export default function NotificationsPage() {
     : []
   const [, refresh] = useState(0)
   const [read, setRead] = useState(readNoticeIds)
-  const [category, setCategory] = useState<(typeof noticeCategories)[number]>('ทั้งหมด')
   const [slide, setSlide] = useState(0)
   const [selected, setSelected] = useState<Notice>()
   const dialog = useRef<HTMLDialogElement>(null)
@@ -311,7 +312,12 @@ export default function NotificationsPage() {
                 type="button"
                 key={name}
                 aria-pressed={name === category}
-                onClick={() => setCategory(name)}
+                onClick={() => {
+                  const next = new URLSearchParams(params)
+                  if (name === 'ทั้งหมด') next.delete('category')
+                  else next.set('category', name)
+                  setParams(next, { replace: true, state })
+                }}
                 className={cn(
                   'tap inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-frost text-sm font-semibold aria-pressed:bg-accent aria-pressed:text-white',
                   'px-3',

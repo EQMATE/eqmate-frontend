@@ -9,8 +9,12 @@ import {
 import { ArrowRight, ChevronLeft, Info } from 'lucide-react'
 import { useMemberBack } from '../../utils/useMemberBack'
 import { cn } from '../../utils/cn'
+import ScrollToTop from '../../components/common/ScrollToTop'
+import AddToCartButton from '../../components/member/AddToCartButton'
+import Toast from '../../components/ui/Toast'
+import { showToast } from '../../components/ui/toastStore'
 import MemberFlowHeading from '../../components/common/MemberFlowHeading'
-import { isReviewFields, readCart, writeCart } from '../../features/borrowing/booking'
+import { isReviewFields, minimumBorrowReasonLength, readCart, writeCart } from '../../features/borrowing/booking'
 import type { Booking, ReviewFields } from '../../features/borrowing/booking'
 import {
   currentBookingLimit,
@@ -22,10 +26,11 @@ import {
   readBorrowingCase,
 } from '../../features/borrowing/booking-policy'
 import type { BorrowingCase } from '../../features/borrowing/booking-policy'
-import { groupItems, isBookingList, itemClub } from '../../features/borrowing/submission'
+import { groupItems, isBookingList, itemClub, submitMockRequest } from '../../features/borrowing/submission'
 import { demoNow, getPendingRequests } from '../../features/borrowing/tracking'
 import { getClubReturnPoint, getEquipment } from '../../features/equipment/catalog'
 import BookingTimeDropdown from '../../components/member/cart-form/BookingTimeDropdown'
+import BorrowConfirmSheet from '../../components/member/cart-form/BorrowConfirmSheet'
 import BorrowPurposeFields from '../../components/member/cart-form/BorrowPurposeFields'
 import BorrowTermsDialog from '../../components/member/cart-form/BorrowTermsDialog'
 import CartBookingCalendar from '../../components/member/cart-form/CartBookingCalendar'
@@ -100,7 +105,7 @@ function CartRequestForm({
   repeatId,
   catalogSearch,
   fields,
-  scenario,
+  scenario: initialScenario,
 }: {
   items: Booking[]
   cartItems: Booking[]
@@ -111,6 +116,7 @@ function CartRequestForm({
   scenario?: BorrowingCase
 }) {
   const navigate = useNavigate()
+  const [scenario, setScenario] = useState(initialScenario)
   const [reviewFields, setReviewFields] = useState(fields)
   const [bookings, setBookings] = useState(items)
   const [cartError, setCartError] = useState(false)
@@ -120,6 +126,9 @@ function CartRequestForm({
   const [draftPickup, setDraftPickup] = useState<number>()
   const pickingReturn = draftPickup !== undefined
   const terms = useRef<HTMLDialogElement>(null)
+  const confirmation = useRef<HTMLDialogElement>(null)
+  const submitted = useRef(false)
+  const [submitError, setSubmitError] = useState('')
   const editing = shared ? bookings : groups.get(club)!
   const window = editing[0]
   const pickupDay = draftPickup ?? window.day
@@ -129,12 +138,15 @@ function CartRequestForm({
   )
   const mixedWindows = editing.some((item) => !sameWindow(item, window))
   const caseQuery = borrowingCaseQuery(scenario)
-  const cartPath = `/member/cart${caseQuery}`
-  const returnPath = fromCatalog ? `/member/equipment${catalogSearch ?? caseQuery}` : cartPath
+  const returnPath = fromCatalog ? `/member/equipment${catalogSearch ?? caseQuery}` : `/member/cart${caseQuery}`
   const returnState = fromCatalog
     ? undefined
     : { items: cartItems, reviewFields, bookingWindows: bookings }
-  const catalogBack = useMemberBack(returnPath, 'กลับไปหน้าค้นหาอุปกรณ์')
+  const back = useMemberBack(
+    repeatId ? `/member/borrowings/${encodeURIComponent(repeatId)}${caseQuery}` : returnPath,
+    repeatId ? 'กลับไปที่ใบคำขอ' : fromCatalog ? 'กลับไปหน้าค้นหาอุปกรณ์' : 'กลับไปที่ตะกร้า',
+    repeatId ? undefined : returnState,
+  )
   const pending = getPendingRequests()
   const reservations = readReservations()
 
@@ -213,8 +225,8 @@ function CartRequestForm({
     ? 'เลือกวันคืนก่อนส่ง'
     : blocked.length || invalidTimes
       ? 'ตรวจสอบวันและเวลาที่เลือก'
-      : !reviewFields.title.trim() || reviewFields.reason.trim().length < 10
-        ? 'กรอกชื่อกิจกรรมและเหตุผลอย่างน้อย 10 ตัวอักษร'
+      : !reviewFields.title.trim() || reviewFields.reason.trim().length < minimumBorrowReasonLength
+        ? `กรอกชื่อกิจกรรมและเหตุผลอย่างน้อย ${minimumBorrowReasonLength} ตัวอักษร`
         : !reviewFields.accepted
           ? 'ติ๊กรับเงื่อนไขก่อนส่ง'
           : ''
@@ -226,42 +238,111 @@ function CartRequestForm({
     !pickingReturn &&
     reviewFields.accepted &&
     Boolean(reviewFields.title.trim()) &&
-    reviewFields.reason.trim().length >= 10
+    reviewFields.reason.trim().length >= minimumBorrowReasonLength
+
+  function addToCart() {
+    const affectedIds = new Set(bookings.map(({ equipmentId }) => equipmentId))
+    const isAffected = (item: Booking) => affectedIds.has(item.equipmentId)
+    const current = readCart()
+    const previous = current.filter(isAffected)
+    if (JSON.stringify(previous) === JSON.stringify(bookings)) return
+
+    try {
+      writeCart([...current.filter((item) => !isAffected(item)), ...bookings])
+    } catch {
+      setCartError(true)
+      return
+    }
+    setCartError(false)
+    showToast('เพิ่มอุปกรณ์ลงตะกร้าแล้ว', 5000, {
+      label: 'เลิกทำ',
+      run: () => {
+        const latest = readCart()
+        if (JSON.stringify(latest.filter(isAffected)) !== JSON.stringify(bookings)) {
+          showToast('ตะกร้ามีการเปลี่ยนแปลง กรุณาตรวจสอบรายการในตะกร้า')
+          return
+        }
+        try {
+          writeCart([...latest.filter((item) => !isAffected(item)), ...previous])
+          showToast('เลิกเพิ่มอุปกรณ์ลงตะกร้าแล้ว')
+        } catch {
+          showToast('เลิกทำไม่ได้ กรุณาลองอีกครั้ง')
+        }
+      },
+    })
+  }
+
+  function confirmSubmission() {
+    if (!canReview || submitted.current) return
+    const currentPending = getPendingRequests()
+    for (const booking of bookings) {
+      const block = getBookingBlock(booking, currentPending, scenario, true)
+      if (block) {
+        if (scenario === 'stock-change' && block.kind === 'stock') setScenario('stock-refresh')
+        setSubmitError(block.label)
+        return
+      }
+    }
+
+    let submission
+    try {
+      submission = submitMockRequest({
+        items: bookings,
+        repeatId,
+        title: reviewFields.title.trim(),
+        reason: reviewFields.reason.trim(),
+        ...(needsGuarantor ? { guarantor: reviewFields.guarantor?.trim() } : {}),
+      })
+    } catch {
+      setSubmitError('ส่งคำขอไม่ได้ กรุณาลองอีกครั้ง')
+      return
+    }
+
+    submitted.current = true
+    if (!fromCatalog) {
+      try {
+        writeCart(
+          readCart().filter(
+            (item) => !cartItems.some(
+              (entry) =>
+                entry.equipmentId === item.equipmentId &&
+                sameWindow(entry, item) &&
+                entry.quantity === item.quantity &&
+                entry.reapplicationOf === item.reapplicationOf,
+            ),
+          ),
+        )
+      } catch {
+        // The stored submission is authoritative even if the cart cannot be cleared.
+      }
+    }
+
+    confirmation.current?.close()
+    navigate(
+      `/member/borrow/success${borrowingCaseQuery(scenario, { activity: submission.id, view: 'summary' })}`,
+      { replace: true },
+    )
+  }
 
   return (
     <form
       className="member-request-r3 mx-auto flex min-h-dvh w-full max-w-[560px] flex-col gap-3 px-4 pb-6 font-thai text-ink"
       onSubmit={(event) => {
         event.preventDefault()
-        const currentPending = getPendingRequests()
-        if (
-          !canReview ||
-          bookings.some((booking) => getBookingBlock(booking, currentPending, scenario))
-        )
-          return
-        navigate(`/member/borrow/review${caseQuery}`, {
-          state: {
-            items: bookings,
-            repeatId,
-            cartItems,
-            origin: fromCatalog ? 'catalog' : 'cart',
-            source: 'cart-form',
-            catalogSearch,
-            reviewFields,
-          },
-        })
+        if (!canReview) return
+        setSubmitError('')
+        confirmation.current?.showModal()
       }}
     >
+      {repeatId && (
+        <>
+          <ScrollToTop />
+          <Toast />
+        </>
+      )}
       <header className="grid grid-cols-[48px_1fr_48px] items-center pt-[max(16px,env(safe-area-inset-top))] pb-0.5">
         <Link
-          {...(repeatId
-            ? {
-                to: `/member/borrowings/${encodeURIComponent(repeatId)}${caseQuery}`,
-                'aria-label': 'กลับไปที่ใบคำขอ',
-              }
-            : fromCatalog
-              ? catalogBack
-              : { to: returnPath, state: returnState, 'aria-label': 'กลับไปที่ตะกร้า' })}
+          {...back}
           className="tap grid size-12 place-items-center rounded-full bg-white/70"
         >
           <ChevronLeft size={21} aria-hidden />
@@ -271,7 +352,20 @@ function CartRequestForm({
         >
           {repeatId ? 'ยืมอีกครั้ง' : 'กรอกคำขอยืม'}
         </h1>
+        {repeatId && (
+          <AddToCartButton
+            label="เพิ่มลงตะกร้า"
+            className="size-12! [&_svg]:size-6"
+            disabled={!!blocked.length || invalidTimes || pickingReturn}
+            onClick={addToCart}
+          />
+        )}
       </header>
+      {cartError && (
+        <p role="alert" className="rounded-2xl bg-white p-3 text-sm text-tone-danger">
+          เพิ่มลงตะกร้าไม่ได้ กรุณาลองอีกครั้ง
+        </p>
+      )}
 
       {repeatId ? (
         <section className={panel} aria-label="อุปกรณ์ที่ยืมอีกครั้ง">
@@ -441,27 +535,6 @@ function CartRequestForm({
       />
 
       <div className={cn('mt-auto grid gap-2', repeatId ? 'pt-2' : 'pt-28')}>
-        {repeatId && (
-          <button
-            type="button"
-            className="tap min-h-12 rounded-full bg-white font-semibold text-accent disabled:text-ink-muted"
-            disabled={!!blocked.length || invalidTimes || pickingReturn}
-            onClick={() => {
-              try {
-                const otherItems = readCart().filter(
-                  (entry) => !bookings.some((item) => item.equipmentId === entry.equipmentId),
-                )
-                writeCart([...otherItems, ...bookings])
-                navigate(cartPath)
-              } catch {
-                setCartError(true)
-              }
-            }}
-          >
-            เพิ่มลงตะกร้า
-          </button>
-        )}
-        {cartError && <p role="alert">เพิ่มลงตะกร้าไม่ได้ กรุณาลองอีกครั้ง</p>}
         {disabledReason && <p className={cn('text-center text-[13px]', muted)}>{disabledReason}</p>}
         <button
           type="submit"
@@ -481,7 +554,16 @@ function CartRequestForm({
         </button>
       </div>
 
-      <BorrowTermsDialog dialogRef={terms} />
+      <BorrowConfirmSheet
+        dialogRef={confirmation}
+        groups={groups}
+        error={submitError}
+        onConfirm={confirmSubmission}
+      />
+      <BorrowTermsDialog
+        dialogRef={terms}
+        onAccept={() => setReviewFields((current) => ({ ...current, accepted: true }))}
+      />
     </form>
   )
 }

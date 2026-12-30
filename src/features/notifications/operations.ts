@@ -35,32 +35,46 @@ export function saveOperationReadIds(role: InboxRole, ids: Set<string>, club = c
   sessionStorage.setItem(key, [...ids].join(','))
 }
 
-function repeatRequests(club: string): OperationNotice[] {
-  const submissions = readSubmissions().filter(
-    (submission) => typeof submission.repeatId === 'string',
-  )
-  if (!submissions.length) return []
-  return getActivities().flatMap(({ requests }) =>
+function memberRequestNotices(club: string): OperationNotice[] {
+  const repeats = readSubmissions().filter((submission) => typeof submission.repeatId === 'string')
+  return getActivities().flatMap(({ title, requests }) =>
     requests.flatMap((request): OperationNotice[] => {
-      if (request.club !== club || request.status !== 'รออนุมัติ') return []
-      const submission = submissions.find((entry) =>
-        entry.requests.some((item) => item.id === request.id),
-      )
-      if (!submission) return []
+      if (request.club !== club) return []
+      const cancellation = request.cancellation
+      const cancelledAt =
+        cancellation?.state === 'settled' ? cancellation.pendingCancelledAt : undefined
+      const repeat =
+        request.status === 'รออนุมัติ'
+          ? repeats.find((entry) => entry.requests.some((item) => item.id === request.id))
+          : undefined
+      if (!cancelledAt && !repeat) return []
       const schedule = request.items.map((item) => {
         const endDay = item.returnDay ?? request.returnDay ?? item.day
         return `${getEquipment(item.equipmentId)?.name ?? item.equipmentId} ×${item.quantity} · รับ ${item.day} พ.ย. ${item.start} · คืน ${endDay} พ.ย. ${item.end}`
       })
+      if (cancelledAt && cancellation) {
+        return [
+          {
+            id: `member-cancelled:${request.id}:${cancelledAt}`,
+            tag: 'คำขอ',
+            title: 'สมาชิกยกเลิกคำขอก่อนอนุมัติ',
+            description: `${request.id} · ${title}`,
+            date: new Date(cancelledAt).toISOString(),
+            detail: [...schedule, `เหตุผล · ${cancellation.reason}`].join('\n'),
+          },
+        ]
+      }
+      if (!repeat) return []
       return [
         {
           id: `member-request:${request.id}:${request.revision ?? 0}`,
           tag: 'คำขอ',
           title: 'สมาชิกขอยืมอีกครั้ง',
-          description: `${request.id} · ${submission.title}`,
+          description: `${request.id} · ${repeat.title}`,
           detail: [
-            `ใบคำขอเดิม ${submission.repeatId}`,
+            `ใบคำขอเดิม ${repeat.repeatId}`,
             ...schedule,
-            request.purpose ?? submission.reason,
+            request.purpose ?? repeat.reason,
           ].join('\n'),
         },
       ]
@@ -137,17 +151,17 @@ async function dropoffNotice(
 }
 
 export async function getStaffNotices(club = currentClub()): Promise<OperationNotice[]> {
-  const repeats = [...repeatRequests(club), ...multiClubIssueNotices(club)]
+  const clubNotices = [...memberRequestNotices(club), ...multiClubIssueNotices(club)]
   const multiClubDropoff = await dropoffNotice('TX-HK-002', club, multiClubDropoffKey(club))
-  if (multiClubDropoff) repeats.unshift(multiClubDropoff)
-  if (club !== photographyClub) return repeats
+  if (multiClubDropoff) clubNotices.unshift(multiClubDropoff)
+  if (club !== photographyClub) return clubNotices
 
   const handovers = readHandovers()
   const submissions = readSubmissions()
   const memberRequests = getActivities(true)
     .flatMap(({ requests }) => requests)
     .filter((request) => request.club === club)
-  const notices: OperationNotice[] = [...repeats]
+  const notices: OperationNotice[] = [...clubNotices]
 
   for (const request of readRequests()) {
     if (request.status !== 'pending') continue
@@ -280,7 +294,7 @@ export function getGroupAdminNotices(club = currentClub()): OperationNotice[] {
     description: `${request.name} · สมัคร ${request.appliedAt}`,
     to: '/group-admin/join-requests',
   }))
-  notices.unshift(...repeatRequests(club))
+  notices.unshift(...memberRequestNotices(club))
   if (activationRequests().some((activation) => activation.approved && activation.name === club)) {
     notices.push({
       id: 'activation:approved',

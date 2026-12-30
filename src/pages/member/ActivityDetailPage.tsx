@@ -85,11 +85,11 @@ export default function ActivityDetailPage() {
   const homeTab = params.get('tab')
   const backTo =
     homeTab === 'approved'
-      ? '/member?view=requests'
+      ? '/member/history?status=' + encodeURIComponent('อนุมัติแล้ว')
       : homeTab === 'rejected'
-        ? '/member?tab=rejected'
+        ? '/member/history?status=' + encodeURIComponent('ปฏิเสธ')
         : homeTab === 'pending' || waiting
-          ? '/member?tab=pending'
+          ? '/member/history?status=' + encodeURIComponent('รออนุมัติ')
           : '/member'
 
   const clubs = new Set(requests.map(({ request }) => request.club))
