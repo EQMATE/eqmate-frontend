@@ -1,14 +1,20 @@
 import '../../styles/member-request.css'
 import { useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
-import { requiresGuarantor, validGuarantor } from '../../features/borrowing/guest-policy'
+import {
+  borrowingAccess,
+  requiresGuarantor,
+  validGuarantor,
+} from '../../features/borrowing/guest-policy'
 import { ArrowRight, ChevronLeft, Info } from 'lucide-react'
 import { useMemberBack } from '../../utils/useMemberBack'
 import { cn } from '../../utils/cn'
 import MemberFlowHeading from '../../components/common/MemberFlowHeading'
-import { isReviewFields } from '../../features/borrowing/booking'
+import { isReviewFields, readCart, writeCart } from '../../features/borrowing/booking'
 import type { Booking, ReviewFields } from '../../features/borrowing/booking'
 import {
+  currentBookingLimit,
+  currentBookingCapacity,
   readReservations,
   clubBookingDays,
   borrowingCaseQuery,
@@ -18,7 +24,7 @@ import {
 import type { BorrowingCase } from '../../features/borrowing/booking-policy'
 import { groupItems, isBookingList, itemClub } from '../../features/borrowing/submission'
 import { demoNow, getPendingRequests } from '../../features/borrowing/tracking'
-import { getEquipment } from '../../features/equipment/catalog'
+import { getClubReturnPoint, getEquipment } from '../../features/equipment/catalog'
 import BookingTimeDropdown from '../../components/member/cart-form/BookingTimeDropdown'
 import BorrowPurposeFields from '../../components/member/cart-form/BorrowPurposeFields'
 import BorrowTermsDialog from '../../components/member/cart-form/BorrowTermsDialog'
@@ -77,6 +83,9 @@ export default function CartBorrowFormPage() {
       items={items}
       cartItems={cartItems}
       fromCatalog={fromCatalog}
+      repeatId={
+        'repeatId' in state && typeof state.repeatId === 'string' ? state.repeatId : undefined
+      }
       catalogSearch={catalogSearch}
       fields={fields}
       scenario={scenario}
@@ -88,6 +97,7 @@ function CartRequestForm({
   items,
   cartItems,
   fromCatalog,
+  repeatId,
   catalogSearch,
   fields,
   scenario,
@@ -95,6 +105,7 @@ function CartRequestForm({
   items: Booking[]
   cartItems: Booking[]
   fromCatalog: boolean
+  repeatId?: string
   catalogSearch?: string
   fields: ReviewFields
   scenario?: BorrowingCase
@@ -102,6 +113,7 @@ function CartRequestForm({
   const navigate = useNavigate()
   const [reviewFields, setReviewFields] = useState(fields)
   const [bookings, setBookings] = useState(items)
+  const [cartError, setCartError] = useState(false)
   const groups = groupItems(bookings)
   const [club, setClub] = useState(itemClub(items[0]))
   const [shared, setShared] = useState(groups.size === 1)
@@ -182,7 +194,7 @@ function CartRequestForm({
     const block = blockFor(booking)
     return block ? [{ booking, block }] : []
   })
-  const total = items.reduce((sum, item) => sum + item.quantity, 0)
+  const total = bookings.reduce((sum, item) => sum + item.quantity, 0)
   const maxDays = Math.min(...editing.map((item) => clubBookingDays(item) ?? 30))
   const equipmentLimits = [
     ...new Set(
@@ -193,7 +205,9 @@ function CartRequestForm({
     ),
   ]
   const sameDayBookings = editing.filter((item) => (item.returnDay ?? item.day) === item.day)
-  const invalidTimes = bookings.some(hasInvalidTime)
+  const invalidTimes = bookings.some(
+    (item) => hasInvalidTime(item) || (Boolean(repeatId) && item.day < firstSelectableDay),
+  )
   const invalidEditingTimes = editing.some(hasInvalidTime)
   const disabledReason = pickingReturn
     ? 'เลือกวันคืนก่อนส่ง'
@@ -228,6 +242,7 @@ function CartRequestForm({
         navigate(`/member/borrow/review${caseQuery}`, {
           state: {
             items: bookings,
+            repeatId,
             cartItems,
             origin: fromCatalog ? 'catalog' : 'cart',
             source: 'cart-form',
@@ -239,23 +254,97 @@ function CartRequestForm({
     >
       <header className="grid grid-cols-[48px_1fr_48px] items-center pt-[max(16px,env(safe-area-inset-top))] pb-0.5">
         <Link
-          {...(fromCatalog
-            ? catalogBack
-            : { to: returnPath, state: returnState, 'aria-label': 'กลับไปที่ตะกร้า' })}
+          {...(repeatId
+            ? {
+                to: `/member/borrowings/${encodeURIComponent(repeatId)}${caseQuery}`,
+                'aria-label': 'กลับไปที่ใบคำขอ',
+              }
+            : fromCatalog
+              ? catalogBack
+              : { to: returnPath, state: returnState, 'aria-label': 'กลับไปที่ตะกร้า' })}
           className="tap grid size-12 place-items-center rounded-full bg-white/70"
         >
           <ChevronLeft size={21} aria-hidden />
         </Link>
-        <h1 className="text-center text-lg font-bold">กรอกคำขอยืม</h1>
+        <h1
+          className={cn('text-center', repeatId ? 'text-2xl font-semibold' : 'text-lg font-bold')}
+        >
+          {repeatId ? 'ยืมอีกครั้ง' : 'กรอกคำขอยืม'}
+        </h1>
       </header>
 
-      <CartItemsSummary
-        groups={groups}
-        total={total}
-        returnPath={returnPath}
-        returnState={returnState}
-        isGroupReady={(name, entries) => isClubReady(entries) && !isUnfinished(name)}
-      />
+      {repeatId ? (
+        <section className={panel} aria-label="อุปกรณ์ที่ยืมอีกครั้ง">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-lg font-semibold">{club}</h2>
+            <span className="text-xs text-ink-muted">จาก {repeatId}</span>
+          </div>
+          {bookings.map((booking, index) => {
+            const equipment = getEquipment(booking.equipmentId)
+            const limit = currentBookingLimit(booking, scenario, false, reservations)
+            const capacity = currentBookingCapacity(booking, scenario, false, reservations)
+            const changeQuantity = (quantity: number) =>
+              setBookings((current) =>
+                current.map((entry, i) => (i === index ? { ...entry, quantity } : entry)),
+              )
+            return (
+              <div key={booking.equipmentId} className="flex flex-wrap items-center gap-3">
+                <img
+                  className="size-14 rounded-2xl bg-sunken object-contain p-1"
+                  src={equipment?.image}
+                  alt=""
+                />
+                <div className="min-w-28 flex-1">
+                  <h3 className="text-[15px] font-semibold">{equipment?.name}</h3>
+                  <p className="text-xs text-ink-muted">{booking.equipmentId}</p>
+                  <p
+                    aria-live="polite"
+                    className={cn(
+                      'text-xs font-semibold',
+                      limit ? 'text-[#1c6b36]' : 'text-tone-danger',
+                    )}
+                  >
+                    ว่าง {capacity} ชิ้น{limit < capacity && ` · ยืมได้ ${limit}`}
+                  </p>
+                </div>
+                <div className="ml-auto flex items-center rounded-full bg-sunken font-semibold">
+                  <button
+                    type="button"
+                    className="tap size-11 text-xl text-accent disabled:text-ink-muted"
+                    aria-label={`ลดจำนวน${equipment?.name}`}
+                    disabled={booking.quantity <= 1}
+                    onClick={() => changeQuantity(booking.quantity - 1)}
+                  >
+                    −
+                  </button>
+                  {booking.quantity}
+                  <button
+                    type="button"
+                    className="tap size-11 text-xl text-accent disabled:text-ink-muted"
+                    aria-label={`เพิ่มจำนวน${equipment?.name}`}
+                    disabled={booking.quantity >= limit}
+                    onClick={() => changeQuantity(booking.quantity + 1)}
+                  >
+                    +
+                  </button>
+                </div>
+              </div>
+            )
+          })}
+          <p className="border-t border-sunken pt-3 text-[13px] text-ink-muted">
+            {borrowingAccess(window.equipmentId) === 'member' ? 'สมาชิก' : 'Guest'} · จุดรับ–คืน{' '}
+            {getClubReturnPoint(club)}
+          </p>
+        </section>
+      ) : (
+        <CartItemsSummary
+          groups={groups}
+          total={total}
+          returnPath={returnPath}
+          returnState={returnState}
+          isGroupReady={(name, entries) => isClubReady(entries) && !isUnfinished(name)}
+        />
+      )}
 
       <section className={panel}>
         <div className="flex items-center justify-between gap-2">
@@ -283,7 +372,11 @@ function CartRequestForm({
               : ' · เลือกวันรับและวันคืนอุปกรณ์'}
             {equipmentLimits.length > 0 &&
               ` · อุปกรณ์บางรายการยืมได้สูงสุด ${equipmentLimits.join(', ')}`}
-            {pickingReturn ? ' · เลือกวันคืน' : maxDays < 30 ? ' · วันที่ลายขีดคือเกินสิทธิ์ของชมรมนี้' : ''}
+            {pickingReturn
+              ? ' · เลือกวันคืน'
+              : !repeatId && maxDays < 30
+                ? ' · วันที่ลายขีดคือเกินสิทธิ์ของชมรมนี้'
+                : ''}
           </span>
         </p>
         <CartBookingCalendar
@@ -295,6 +388,11 @@ function CartRequestForm({
           mixedWindows={mixedWindows}
           firstSelectableDay={firstSelectableDay}
           blockFor={blockFor}
+          capacityFor={
+            repeatId
+              ? (item) => currentBookingCapacity(item, scenario, false, reservations)
+              : undefined
+          }
           onSelectDay={selectDay}
         />
         <div className="mt-0.5 grid grid-cols-2 gap-2">
@@ -315,7 +413,7 @@ function CartRequestForm({
             onSelect={(end) => updateWindow({ end })}
           />
         </div>
-        {sameDayBookings.length > 0 && (
+        {sameDayBookings.length > 0 && (!repeatId || invalidEditingTimes) && (
           <p
             role={invalidEditingTimes ? 'alert' : undefined}
             className={cn(
@@ -342,7 +440,28 @@ function CartRequestForm({
         blocked={blocked}
       />
 
-      <div className="mt-auto grid gap-2 pt-28">
+      <div className={cn('mt-auto grid gap-2', repeatId ? 'pt-2' : 'pt-28')}>
+        {repeatId && (
+          <button
+            type="button"
+            className="tap min-h-12 rounded-full bg-white font-semibold text-accent disabled:text-ink-muted"
+            disabled={!!blocked.length || invalidTimes || pickingReturn}
+            onClick={() => {
+              try {
+                const otherItems = readCart().filter(
+                  (entry) => !bookings.some((item) => item.equipmentId === entry.equipmentId),
+                )
+                writeCart([...otherItems, ...bookings])
+                navigate(cartPath)
+              } catch {
+                setCartError(true)
+              }
+            }}
+          >
+            เพิ่มลงตะกร้า
+          </button>
+        )}
+        {cartError && <p role="alert">เพิ่มลงตะกร้าไม่ได้ กรุณาลองอีกครั้ง</p>}
         {disabledReason && <p className={cn('text-center text-[13px]', muted)}>{disabledReason}</p>}
         <button
           type="submit"

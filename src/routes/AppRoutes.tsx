@@ -2,7 +2,7 @@ import { currentClub } from '../features/auth/session'
 import RequireRole from './RequireRole'
 import RoleLayout from '../layouts/RoleLayout'
 import { lazy, Suspense } from 'react'
-import { Link, Navigate, Route, Routes } from 'react-router-dom'
+import { Link, Navigate, Outlet, Route, Routes } from 'react-router-dom'
 import MemberLoginPage from '../pages/member/MemberLoginPage'
 import MemberLayout from '../layouts/MemberLayout'
 import HomePage from '../pages/member/HomePage'
@@ -37,6 +37,7 @@ const BorrowerRecordCompensationPage = lazy(
   () => import('../pages/staff/BorrowerRecordCompensationPage'),
 )
 const ScorePolicyPage = lazy(() => import('../pages/staff/ScorePolicyPage'))
+const GroupAdminNotificationsPage = lazy(() => import('../pages/group-admin/NotificationsPage'))
 const StaffNotificationsPage = lazy(() => import('../pages/staff/NotificationsPage'))
 const StockLandingPage = lazy(() => import('../pages/staff/StockLandingPage'))
 const StockReceivePage = lazy(() => import('../pages/staff/StockReceivePage'))
@@ -89,11 +90,24 @@ const ReviewRequestPage = lazy(() => import('../pages/group-admin/club-request/R
 const TrackStatusPage = lazy(() => import('../pages/group-admin/club-request/TrackStatusPage'))
 const RequestResultPage = lazy(() => import('../pages/group-admin/club-request/RequestResultPage'))
 
+function StaffInboxLayout() {
+  return currentClub() === photographyClub ? (
+    <StaffLayout />
+  ) : (
+    <div className="min-h-dvh bg-(image:--gradient-member) pt-4 font-thai text-ink">
+      <Outlet />
+    </div>
+  )
+}
+
 function StaffHome() {
   return currentClub() === photographyClub ? (
     <Navigate to="/staff/dashboard" replace />
   ) : (
-    <h1>ยังไม่มีแดชบอร์ดสำหรับชมรมนี้</h1>
+    <>
+      <h1>ยังไม่มีแดชบอร์ดสำหรับชมรมนี้</h1>
+      <Link to="/staff/notifications">การแจ้งเตือน</Link>
+    </>
   )
 }
 
@@ -133,7 +147,6 @@ export default function AppRoutes() {
             element={<BorrowerRecordCompensationPage />}
           />
           <Route path="/staff/score-policy" element={<ScorePolicyPage />} />
-          <Route path="/staff/notifications" element={<StaffNotificationsPage />} />
           <Route path="/staff/calendar" element={<StaffCalendarPage />} />
           <Route path="/staff/stock" element={<StockLandingPage />} />
           <Route path="/staff/stock/receive" element={<StockReceivePage />} />
@@ -144,6 +157,17 @@ export default function AppRoutes() {
           <Route path="/staff/stock/trackables/:itemId/edit" element={<EditTrackablePage />} />
           <Route path="/staff/stock/statistics" element={<StockStatisticsPage />} />
           <Route path="/staff/stock/movements" element={<StockMovementHistoryPage />} />
+        </Route>
+      </Route>
+      <Route element={<RequireRole role="STAFF" />}>
+        <Route
+          element={
+            <Suspense fallback={<p role="status">กำลังโหลดการแจ้งเตือน…</p>}>
+              <StaffInboxLayout />
+            </Suspense>
+          }
+        >
+          <Route path="/staff/notifications" element={<StaffNotificationsPage />} />
         </Route>
       </Route>
       <Route element={<RoleLayout />}>
@@ -228,6 +252,7 @@ export default function AppRoutes() {
           </Route>
           <Route path="members" element={<MemberManagementPage />} />
           <Route path="join-requests" element={<JoinRequestsPage />} />
+          <Route path="notifications" element={<GroupAdminNotificationsPage />} />
           <Route path="club-info" element={<ClubInfoPage />} />
           <Route path="staff" element={<StaffManagementPage />} />
           <Route path="policy" element={<BorrowPolicyPage />} />

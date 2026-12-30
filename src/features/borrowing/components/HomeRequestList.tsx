@@ -4,7 +4,6 @@ import { Link, useSearchParams } from 'react-router-dom'
 import RequestCard from '../../../components/member/RequestCard'
 import RequestFilterSheet from '../../../components/member/RequestFilterSheet'
 import { cn } from '../../../utils/cn'
-import RoleSwitcher from '../../auth/components/RoleSwitcher'
 import { scoreCaseQuery } from '../../reliability-score/score-data'
 import { matchesTab, type ActivityTab } from '../activity-preview'
 import { requestCardView, requestTabs } from '../home-summary'
@@ -100,7 +99,6 @@ export default function HomeRequestList() {
           </Link>
           <h1 className="text-[22px] leading-[30px] font-semibold">คำขอยืมของฉัน</h1>
         </header>
-        <RoleSwitcher />
         <div
           role="tablist"
           aria-label="สถานะคำขอ"
@@ -127,7 +125,7 @@ export default function HomeRequestList() {
                   selected ? 'bg-accent text-white' : 'text-ink',
                 )}
               >
-                {label}
+                {key === 'rejected' ? 'ถูกปฏิเสธ' : label}
                 <span
                   className={cn(
                     'inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-xs',

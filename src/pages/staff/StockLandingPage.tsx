@@ -130,7 +130,6 @@ function StockOverview({ search, status, onStatusChange }: StockOverviewProps) {
       <StaffHeader
         subtitle="ยินดีต้องรับเข้าสู่หน้าคลังอุปกรณ์"
         user={staff && { name: staff.name, role: staff.roleLabel, club: staff.clubName }}
-        hasUnreadNotifications={staff?.hasUnreadNotifications}
       />
       <div className="page-box flex flex-col items-center gap-[17px]">
         <h1 className="sr-only">คลังอุปกรณ์</h1>

@@ -1,5 +1,5 @@
-import { useId, useRef, type ReactNode } from 'react'
-import { ArrowRight, Check, ChevronLeft, CircleX, Hourglass, Info, Package, X } from 'lucide-react'
+import type { ReactNode } from 'react'
+import { ArrowRight, Check, ChevronLeft, Hourglass, Package, X } from 'lucide-react'
 import { Link, useLocation } from 'react-router-dom'
 import StaffContactCard from '../../../components/member/StaffContactCard'
 import { cn } from '../../../utils/cn'
@@ -44,9 +44,17 @@ function formatTimestamp(value?: number) {
     : undefined
 }
 
-function PrimaryLink({ to, children }: { to: string; children: ReactNode }) {
+function PrimaryLink({
+  to,
+  children,
+  state,
+}: {
+  to: string
+  children: ReactNode
+  state?: unknown
+}) {
   return (
-    <Link to={to} className={primary}>
+    <Link to={to} state={state} className={primary}>
       <span className="flex-1 pl-12 text-center">{children}</span>
       <span className="grid size-12 shrink-0 place-items-center rounded-full bg-white text-accent">
         <ArrowRight size={18} aria-hidden />
@@ -71,8 +79,6 @@ export default function PendingRequestTicket({
 }: Props) {
   const back = useMemberBack(backTo, 'กลับไปที่การยืมของฉัน')
   const { state } = useLocation()
-  const details = useRef<HTMLDialogElement>(null)
-  const detailsTitle = useId()
   const first = request.items[0]
   if (!first) return null
 
@@ -99,21 +105,24 @@ export default function PendingRequestTicket({
           <ChevronLeft size={20} aria-hidden />
         </Link>
         <h1 className="flex-1 text-center text-2xl leading-8 font-semibold">ใบคำขอ</h1>
-        <button
-          type="button"
-          className={iconButton}
-          aria-haspopup="dialog"
-          aria-label="ดูรายละเอียดคำขอ"
-          onClick={() => details.current?.showModal()}
-        >
-          <Info size={20} aria-hidden />
-        </button>
+        <span aria-hidden className="size-12 shrink-0" />
       </header>
       <div className="grid gap-3.5 px-4 pt-2.5 pb-8">
         <section
           aria-label="สรุปคำขอ"
           className="relative grid gap-3 rounded-[28px] bg-white px-[18px] pt-4 pb-3.5 shadow-[0_8px_24px_#1e286414]"
         >
+          {cancelled && (
+            <div className="-mx-[18px] -mt-4 flex items-center gap-3 rounded-t-[28px] bg-[#ffedeb] px-[18px] py-4">
+              <span className="grid size-11 shrink-0 place-items-center rounded-full bg-[#b33432] text-white">
+                <X size={24} strokeWidth={2.5} aria-hidden />
+              </span>
+              <div>
+                <h2 className="text-[22px] leading-8 font-bold text-[#962623]">คำขอถูกยกเลิกแล้ว</h2>
+                <p className="text-sm leading-5 text-[#783c3b]">ไม่ต้องไปรับอุปกรณ์ · ไม่มีผลต่อคะแนน</p>
+              </div>
+            </div>
+          )}
           <div className="flex items-center justify-between gap-2">
             <p className="min-w-0 text-[13px] text-ink-muted">
               {activityTitle} · {request.id}
@@ -122,10 +131,17 @@ export default function PendingRequestTicket({
               สมาชิก
             </span>
           </div>
-          <div className="flex items-end gap-2.5">
+          <div className={cn('flex items-end gap-2.5', cancelled && 'text-ink-muted')}>
             <div className="flex-1">
               <p className="text-xs text-ink-muted">ขอรับ {dateLabel(first.day)}</p>
-              <p className="text-[26px] leading-8 font-semibold tracking-[-.01em]">{first.start}</p>
+              <p
+                className={cn(
+                  'leading-8 font-semibold tracking-[-.01em]',
+                  cancelled ? 'text-xl line-through decoration-1' : 'text-[26px]',
+                )}
+              >
+                {first.start}
+              </p>
             </div>
             <div className="flex min-w-10 flex-1 items-center gap-1 pb-1 before:flex-1 before:border-t-2 before:border-dashed before:border-[#e3e7f1] after:flex-1 after:border-t-2 after:border-dashed after:border-[#e3e7f1]">
               <span className="inline-flex h-[26px] shrink-0 items-center rounded-full bg-[#e3e7f1] px-2.5 text-xs font-semibold">
@@ -134,7 +150,14 @@ export default function PendingRequestTicket({
             </div>
             <div className="flex-1 text-right">
               <p className="text-xs text-ink-muted">ขอคืน {dateLabel(returnDay)}</p>
-              <p className="text-[26px] leading-8 font-semibold tracking-[-.01em]">{first.end}</p>
+              <p
+                className={cn(
+                  'leading-8 font-semibold tracking-[-.01em]',
+                  cancelled ? 'text-xl line-through decoration-1' : 'text-[26px]',
+                )}
+              >
+                {first.end}
+              </p>
             </div>
           </div>
           <div
@@ -145,57 +168,48 @@ export default function PendingRequestTicket({
             <p className="min-w-0 text-sm">
               {equipmentSummary} · {quantity} ชิ้น
             </p>
-            <span
-              className={cn(
-                'inline-flex min-h-[30px] shrink-0 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold text-ink-muted',
-                cancelled ? 'bg-[#e3e7f1]' : 'bg-[#f0f2f8]',
-              )}
-            >
-              {cancelled ? <CircleX size={14} aria-hidden /> : <Hourglass size={14} aria-hidden />}
-              {request.status}
-            </span>
+            {!cancelled && (
+              <span className="inline-flex min-h-[30px] shrink-0 items-center gap-1.5 rounded-full bg-[#f0f2f8] px-3 text-[13px] font-semibold text-ink-muted">
+                <Hourglass size={14} aria-hidden />
+                {request.status}
+              </span>
+            )}
           </div>
         </section>
-        <ol aria-label="ขั้นตอนคำขอ" className="grid grid-cols-3 gap-1.5 text-sm font-semibold">
-          <li className="flex h-10 items-center justify-center gap-1.5 rounded-full bg-white/60">
-            <span className="grid size-5 place-items-center rounded-full bg-[#e2f3e6] text-[#1c6b36]">
-              <Check size={12} aria-hidden />
-            </span>
-            ส่งคำขอ
-          </li>
-          <li
-            aria-current="step"
-            className={cn(
-              'flex h-10 items-center justify-center gap-1.5 rounded-full',
-              cancelled ? 'bg-[#e3e7f1] text-ink-muted' : 'bg-accent text-white',
-            )}
-          >
-            <span
-              className={cn(
-                'grid size-5 place-items-center rounded-full text-[11px]',
-                cancelled ? 'bg-[#5b6478] text-white' : 'bg-white text-accent',
-              )}
-            >
-              {cancelled ? <X size={12} aria-hidden /> : '2'}
-            </span>
-            {cancelled ? 'ยกเลิก' : 'รออนุมัติ'}
-          </li>
-          <li className="flex h-10 items-center justify-center gap-1.5 rounded-full bg-white/60 text-[#7b8499]">
-            <span className="grid size-5 place-items-center rounded-full bg-[#f2f4fa] text-[11px]">
-              3
-            </span>
-            รับของ
-          </li>
-        </ol>
-        <div className="px-1 pt-0.5">
-          <h2 className="text-[26px] leading-[34px] font-semibold tracking-[-.01em]">
-            {cancelled ? 'ยกเลิก' : 'รอ'}
-            <span className="font-normal text-[#7b8499]">{cancelled ? ' แล้ว' : ' Staff อนุมัติ'}</span>
-          </h2>
-          <p className="mt-1 text-sm leading-[21px] text-ink-muted">
-            {cancelled ? 'ไม่มีผลกับคะแนน · ของว่างให้คนอื่นจองแล้ว' : 'ส่งคำขอแล้ว ยังไม่ใช่การอนุมัติ'}
-          </p>
-        </div>
+        {!cancelled && (
+          <>
+            <ol aria-label="ขั้นตอนคำขอ" className="grid grid-cols-3 gap-1.5 text-sm font-semibold">
+              <li className="flex h-10 items-center justify-center gap-1.5 rounded-full bg-white/60">
+                <span className="grid size-5 place-items-center rounded-full bg-[#e2f3e6] text-[#1c6b36]">
+                  <Check size={12} aria-hidden />
+                </span>
+                ส่งคำขอ
+              </li>
+              <li
+                aria-current="step"
+                className="flex h-10 items-center justify-center gap-1.5 rounded-full bg-accent text-white"
+              >
+                <span className="grid size-5 place-items-center rounded-full bg-white text-[11px] text-accent">
+                  2
+                </span>
+                รออนุมัติ
+              </li>
+              <li className="flex h-10 items-center justify-center gap-1.5 rounded-full bg-white/60 text-[#7b8499]">
+                <span className="grid size-5 place-items-center rounded-full bg-[#f2f4fa] text-[11px]">
+                  3
+                </span>
+                รับของ
+              </li>
+            </ol>
+            <div className="px-1 pt-0.5">
+              <h2 className="text-[26px] leading-[34px] font-semibold tracking-[-.01em]">
+                รอ
+                <span className="font-normal text-[#7b8499]"> Staff อนุมัติ</span>
+              </h2>
+              <p className="mt-1 text-sm leading-[21px] text-ink-muted">ส่งคำขอแล้ว ยังไม่ใช่การอนุมัติ</p>
+            </div>
+          </>
+        )}
         <ol aria-label="ความคืบหน้าคำขอ" className="overflow-hidden rounded-[26px] bg-white p-4">
           <li className="grid min-h-14 grid-cols-[24px_1fr] gap-3">
             <span className="flex flex-col items-center gap-0.5">
@@ -215,14 +229,17 @@ export default function PendingRequestTicket({
           </li>
           {cancelled ? (
             <li className="grid grid-cols-[24px_1fr] gap-3">
-              <span className="grid size-6 place-items-center rounded-full bg-[#5b6478] text-white">
+              <span className="grid size-6 place-items-center rounded-full bg-[#b33432] text-white">
                 <X size={13} aria-hidden />
               </span>
               <div>
-                <p className="text-[15px] leading-[21px] font-semibold">คุณยกเลิกคำขอ</p>
+                <p className="text-[15px] leading-[21px] font-semibold text-[#962623]">
+                  คุณยกเลิกคำขอ
+                </p>
                 {cancellationDetail && (
                   <p className="text-[13px] leading-[19px] text-ink-muted">{cancellationDetail}</p>
                 )}
+                <p className="mt-1 text-sm text-ink-muted">อุปกรณ์เปิดให้ผู้อื่นจองได้แล้ว</p>
               </div>
             </li>
           ) : (
@@ -255,7 +272,7 @@ export default function PendingRequestTicket({
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-[15px] font-semibold">อุปกรณ์ที่ขอ</h3>
             <p className="text-[13px] font-semibold text-ink-muted">
-              {quantity} ชิ้น · {cancelled ? 'ยกเลิกแล้ว' : 'รออนุมัติทั้งหมด'}
+              {quantity} ชิ้น{!cancelled && ' · รออนุมัติทั้งหมด'}
             </p>
           </div>
           <ul className="mt-3 grid divide-y divide-[#edf0f7]">
@@ -315,7 +332,30 @@ export default function PendingRequestTicket({
                   {undoError}
                 </p>
               )}
-              <PrimaryLink to={reapplyTo}>ยืมอีกครั้ง</PrimaryLink>
+              <PrimaryLink
+                to={reapplyTo}
+                state={{
+                  origin: 'catalog',
+                  repeatId: request.id,
+                  items: request.items.map(
+                    ({ equipmentId, quantity, day, start, end, returnDay }) => ({
+                      equipmentId,
+                      quantity,
+                      day,
+                      start,
+                      end,
+                      returnDay: request.returnDay ?? returnDay ?? day,
+                    }),
+                  ),
+                  reviewFields: {
+                    title: activityTitle,
+                    reason: request.purpose ?? '',
+                    accepted: false,
+                  },
+                }}
+              >
+                ยืมอีกครั้ง
+              </PrimaryLink>
             </>
           ) : (
             <div className="grid grid-cols-[2fr_3fr] gap-2">
@@ -332,17 +372,6 @@ export default function PendingRequestTicket({
           )}
         </div>
       )}
-      <dialog ref={details} className="member-request-dialog" aria-labelledby={detailsTitle}>
-        <h2 id={detailsTitle}>รายละเอียดคำขอ</h2>
-        <p>
-          {activityTitle} · {request.id}
-        </p>
-        <p>{request.club}</p>
-        {request.purpose && <p>{request.purpose}</p>}
-        <form method="dialog" className="member-flow-actions">
-          <button type="submit">ปิด</button>
-        </form>
-      </dialog>
       {children}
     </div>
   )

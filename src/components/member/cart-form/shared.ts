@@ -27,3 +27,5 @@ export const soft = 'bg-[#f0f2f9]'
 export const muted = 'text-[#5b6478]'
 export const pill =
   'inline-flex min-h-[22px] items-center rounded-full bg-accent-soft px-2 text-[11px] text-accent-strong'
+
+export const calendarDays = Array.from({ length: 30 }, (_, index) => index + 1)

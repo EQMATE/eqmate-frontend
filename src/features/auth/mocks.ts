@@ -7,5 +7,4 @@ export const mockCurrentStaff: CurrentStaff = {
   role: 'STAFF',
   roleLabel: 'Staff',
   clubName: 'ชมรมถ่ายภาพ',
-  hasUnreadNotifications: true,
 }

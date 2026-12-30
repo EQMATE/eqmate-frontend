@@ -24,10 +24,12 @@ function LoanSlide({ loan, index, total }: { loan: DueLoan; index: number; total
           <span className="min-w-0 truncate text-sm text-ink-muted">
             {loan.club} · {loan.id}
           </span>
-          {loan.pendingInspection || loan.countdown.tone === 'danger' ? (
+          {loan.pendingInspection ||
+          loan.countdown.tone === 'danger' ||
+          loan.countdown.tone === 'warning' ? (
             <StatusBadge
               {...(loan.pendingInspection
-                ? { label: 'รอ Staff ตรวจรับ', tone: 'neutral', icon: 'hourglass' }
+                ? { label: 'รอ Staff ตรวจรับ', tone: 'warning', icon: 'hourglass' }
                 : loan.countdown)}
               size="md"
             />

@@ -1,10 +1,8 @@
 import { cn } from '../../../utils/cn'
 import type { Booking } from '../../../features/borrowing/booking'
 import { durationError } from '../../../features/borrowing/booking-policy'
-import { muted } from './shared'
+import { calendarDays, muted } from './shared'
 import type { BookingBlock } from './shared'
-
-export const calendarDays = Array.from({ length: 30 }, (_, index) => index + 1)
 
 export default function CartBookingCalendar({
   editing,
@@ -18,6 +16,7 @@ export default function CartBookingCalendar({
   firstSelectableDay,
   blockFor,
   onSelectDay,
+  capacityFor,
 }: {
   editing: Booking[]
   pickingReturn: boolean
@@ -30,6 +29,7 @@ export default function CartBookingCalendar({
   firstSelectableDay: number
   blockFor: (item: Booking) => BookingBlock | undefined
   onSelectDay: (day: number) => void
+  capacityFor?: (item: Booking) => number
 }) {
   return (
     <div
@@ -75,6 +75,10 @@ export default function CartBookingCalendar({
           blocks.every((block) => !block) &&
           (canSelectWindow?.(candidate.day, candidate.returnDay) ?? true)
         const selected = receive || returns
+        const capacity =
+          available && capacityFor && editing.length === 1
+            ? capacityFor({ ...editing[0], ...candidate })
+            : undefined
         const label =
           receive && returns
             ? 'รับ·คืน'
@@ -86,7 +90,9 @@ export default function CartBookingCalendar({
                   ? 'เกินสิทธิ์'
                   : stock
                     ? 'เต็ม'
-                    : ''
+                    : capacity !== undefined
+                      ? `ว่าง ${capacity}`
+                      : ''
         return (
           <button
             type="button"
@@ -118,7 +124,16 @@ export default function CartBookingCalendar({
             }}
           >
             {day}
-            {label && <small className="text-[9px] leading-3">{label}</small>}
+            {label && (
+              <small
+                className={cn(
+                  'text-[10px] leading-3',
+                  !selected && capacity !== undefined && 'text-[#1c6b36]',
+                )}
+              >
+                {label}
+              </small>
+            )}
           </button>
         )
       })}

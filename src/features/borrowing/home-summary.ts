@@ -1,3 +1,4 @@
+import { returnDeadline, timeSpan } from '../returns/dropoff-display'
 import { pendingDropoffReceipt } from '../returns/dropoff'
 import { currentLoans } from '../returns/return-history'
 import { getEquipment } from '../equipment/catalog'
@@ -42,10 +43,16 @@ export function dueSummary(
   const weekday = thaiWeekdays[new Date(due + 7 * hour).getUTCDay()]
   const heading = `คืน · ${days === 0 ? 'วันนี้' : days === 1 ? 'พรุ่งนี้' : `${weekday} ${dueDay} พ.ย.`}`
 
+  const deadline = returnDeadline(due, now)
+  if (deadline.tone === 'warning') {
+    return { heading, countdown: { label: deadline.label, tone: 'warning', icon: 'hourglass' } }
+  }
   if (diff < 0) {
     const late =
       -diff < day
-        ? `${Math.max(1, Math.floor(-diff / hour))} ชั่วโมง`
+        ? -diff < 60_000
+          ? 'ไม่ถึง 1 นาที'
+          : timeSpan(Math.floor(-diff / 60_000))
         : `${Math.floor(-diff / day)} วัน`
     return { heading, countdown: { label: `เกินกำหนด ${late}`, tone: 'danger', icon: 'alert' } }
   }

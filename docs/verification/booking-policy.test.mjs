@@ -63,3 +63,33 @@ test('guarantor must supply a CMU email', () => {
     assert.equal(validGuarantor(email), false)
   }
 })
+
+test('return deadline colors and point deductions use exact time boundaries', async () => {
+  const { returnDeadline } = await vite.ssrLoadModule('/src/features/returns/dropoff-display.ts')
+  const dueAt = Date.parse('2026-11-25T15:00:00+07:00')
+  const minute = 60_000
+
+  for (const [offset, tone, penalty] of [
+    [-120 * minute, 'accent', 0],
+    [-60 * minute - 1, 'accent', 0],
+    [-60 * minute, 'warning', 0],
+    [-45 * minute, 'warning', 0],
+    [0, 'warning', 0],
+    [1, 'danger', 0],
+    [15 * minute, 'danger', 0],
+    [15 * minute + 1, 'danger', 0.1],
+    [60 * minute, 'danger', 0.1],
+    [60 * minute + 1, 'danger', 0.2],
+    [24 * 60 * minute, 'danger', 0.2],
+    [24 * 60 * minute + 1, 'danger', 0.5],
+    [72 * 60 * minute, 'danger', 0.5],
+    [72 * 60 * minute + 1, 'danger', 1],
+  ]) {
+    const deadline = returnDeadline(dueAt, dueAt + offset)
+    assert.deepEqual([deadline.tone, deadline.penalty], [tone, penalty], `Offset: ${offset} ms`)
+  }
+
+  assert.equal(returnDeadline(dueAt, dueAt - 45 * minute).label, 'เหลือ 45 นาที')
+  assert.match(returnDeadline(dueAt, dueAt + 1).note, /ยังไม่หักคะแนน/)
+  assert.equal(returnDeadline(dueAt, dueAt + 135 * minute).note, 'เลยมา 2 ชม. 15 นาที · หัก 0.2 คะแนน')
+})

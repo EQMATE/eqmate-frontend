@@ -15,13 +15,15 @@ import {
   ChevronRight,
   CircleX,
   Clock,
+  Hourglass,
+  Info,
   Settings,
   ShoppingBag,
   Sparkles,
   Star,
   TriangleAlert,
 } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import {
   getMemberNotices,
@@ -39,10 +41,15 @@ const noticeIcons = {
   pickup: { Icon: Check, color: 'bg-[#e2f3e6] text-[#1c6b36]' },
   partial: { Icon: TriangleAlert, color: 'bg-[#fff0d4] text-[#8a5300]' },
   request: { Icon: ShoppingBag, color: 'bg-accent-soft text-accent-strong' },
-  rejected: { Icon: CircleX, color: 'bg-tone-danger-bg text-tone-danger' },
+  rejected: { Icon: CircleX, color: 'bg-[#e8ebf2] text-[#4b5468]' },
   cancelled: { Icon: CircleX, color: 'bg-[#e8ebf2] text-[#4b5468]' },
   score: { Icon: Sparkles, color: 'bg-[#e2f3e6] text-[#1c6b36]' },
   verified: { Icon: Camera, color: 'bg-accent-soft text-accent-strong' },
+  info: { Icon: Info, color: 'bg-accent-soft text-accent-strong' },
+  waiting: { Icon: Hourglass, color: 'bg-[#fff0d4] text-[#8a5300]' },
+  photo: { Icon: Camera, color: 'bg-[#fff0d4] text-[#8a5300]' },
+  damage: { Icon: Camera, color: 'bg-[#ffe3e1] text-[#a8231e]' },
+  penalty: { Icon: TriangleAlert, color: 'bg-[#ffe3e1] text-[#a8231e]' },
 } satisfies Record<NoticeKind, { Icon: typeof Clock; color: string }>
 const headerButton = 'tap grid size-12 shrink-0 place-items-center rounded-full bg-frost'
 const carouselButton =
@@ -68,15 +75,41 @@ export default function NotificationsPage() {
   const dialog = useRef<HTMLDialogElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
   const track = useRef<HTMLDivElement>(null)
+  const categoryRow = useRef<HTMLDivElement>(null)
+  const [categoryEdges, setCategoryEdges] = useState({ left: false, right: false })
+
+  useEffect(() => {
+    const row = categoryRow.current
+    if (!row) return
+
+    const updateEdges = () => {
+      const left = row.scrollLeft > 1
+      const right = row.scrollWidth - row.clientWidth - row.scrollLeft > 1
+      setCategoryEdges((previous) =>
+        previous.left === left && previous.right === right ? previous : { left, right },
+      )
+    }
+
+    updateEdges()
+    const observer = new ResizeObserver(updateEdges)
+    observer.observe(row)
+    for (const tab of row.children) observer.observe(tab)
+    row.addEventListener('scroll', updateEdges, { passive: true })
+    return () => {
+      observer.disconnect()
+      row.removeEventListener('scroll', updateEdges)
+    }
+  }, [])
   const urgent = notices.flatMap((notice) => (notice.todo ? [{ notice, task: notice.todo }] : []))
-  const unread = notices.filter((notice) => !read.includes(notice.id))
-  const hasUnreadScores = unread.some((notice) => notice.category === 'คะแนน')
-  const visible = notices.filter((notice) => category === 'ทั้งหมด' || category === notice.category)
-  const groups = [
-    { label: 'วันนี้', entries: visible.filter((notice) => notice.category === 'ยืม–คืน') },
-    { label: 'อัปเดตคำขอ', entries: visible.filter((notice) => notice.category === 'คำขอ') },
-    { label: 'ตามประวัติคะแนน', entries: visible.filter((notice) => notice.category === 'คะแนน') },
-  ]
+  const unread = notices.filter((notice) => !notice.initiallyRead && !read.includes(notice.id))
+  const unreadIds = new Set(unread.map(({ id }) => id))
+  const matchesCategory = (notice: Notice, name: (typeof noticeCategories)[number]) =>
+    name === 'ทั้งหมด' || notice.category === name || notice.secondaryCategory === name
+  const visible = notices.filter((notice) => matchesCategory(notice, category))
+  const groups = (['วันนี้', 'เมื่อวาน', 'ก่อนหน้านี้'] as const).map((label) => ({
+    label,
+    entries: visible.filter((notice) => (notice.group ?? 'วันนี้') === label),
+  }))
 
   function mark(ids: string[]) {
     const next = markNoticesRead(ids)
@@ -124,7 +157,7 @@ export default function NotificationsPage() {
               }}
             >
               {urgent.map(({ notice, task }) => {
-                const pickup = notice.category === 'คำขอ'
+                const pickup = notice.action === 'ดูจุดรับ'
                 const overdue = notice.kind === 'overdue'
                 return (
                   <article
@@ -135,10 +168,12 @@ export default function NotificationsPage() {
                     )}
                   >
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className={cn(taskTag, 'bg-[#f2f4fa] text-[#4b5468]')}>
-                        <House aria-hidden size={14} />
-                        {notice.meta}
-                      </span>
+                      {(task.clubs ?? [notice.meta]).map((club) => (
+                        <span key={club} className={cn(taskTag, 'bg-[#f0f2f9] text-[#4b5468]')}>
+                          <House aria-hidden size={14} />
+                          {club}
+                        </span>
+                      ))}
                       {task.quantity !== undefined && (
                         <span className={cn(taskTag, 'bg-[#f2f4fa] text-[#4b5468]')}>
                           <Box aria-hidden size={14} />
@@ -152,17 +187,17 @@ export default function NotificationsPage() {
                           overdue
                             ? 'bg-[#ffe3e1] text-[#a8231e]'
                             : pickup
-                              ? 'bg-[#e2f3e6] text-[#1c6b36]'
+                              ? 'bg-[#fff0d4] text-[#8a5300]'
                               : 'bg-accent text-white',
                         )}
                       >
                         {task.badge}
                       </span>
                     </div>
-                    <h3 className="text-[22px] leading-[30px] font-semibold">{task.title}</h3>
+                    <h3 className="text-[20px] leading-7 font-semibold">{task.title}</h3>
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       {task.time && (
-                        <span className="text-[52px] leading-[56px] font-bold tracking-[-0.04em]">
+                        <span className="text-[52px] leading-[58px] font-bold tracking-[-0.04em]">
                           {task.time}
                         </span>
                       )}
@@ -171,18 +206,11 @@ export default function NotificationsPage() {
                         onClick={() => mark([notice.id])}
                         className={cn(
                           'tap ml-auto flex h-14 items-center gap-3 rounded-full font-semibold',
-                          pickup
-                            ? 'bg-sunken px-4 text-sm text-ink'
-                            : 'bg-accent pr-1.5 pl-5 text-[15px] text-white',
+                          'bg-accent pr-1.5 pl-5 text-base text-white',
                         )}
                       >
                         {notice.action}
-                        <span
-                          className={cn(
-                            'grid place-items-center',
-                            !pickup && 'size-11 rounded-full bg-white text-accent',
-                          )}
-                        >
+                        <span className="grid size-11 place-items-center rounded-full bg-white text-accent">
                           <ArrowRight aria-hidden size={18} />
                         </span>
                       </MemberOriginLink>
@@ -193,12 +221,20 @@ export default function NotificationsPage() {
                           taskTag,
                           overdue
                             ? 'bg-[#ffe3e1] text-[#a8231e]'
-                            : 'bg-accent-soft text-accent-strong',
+                            : pickup
+                              ? 'bg-[#fff0d4] text-[#8a5300]'
+                              : 'bg-accent-soft text-accent-strong',
                         )}
                       >
                         <Clock aria-hidden size={13} />
                         {task.note}
                       </span>
+                      {pickup && (
+                        <span className={cn(taskTag, 'bg-[#f0f2f9] text-[#4b5468]')}>
+                          <CircleX aria-hidden size={13} />
+                          ไม่มารับ = ยกเลิก
+                        </span>
+                      )}
                       {!pickup && !overdue && (
                         <span className={cn(taskTag, 'bg-[#e2f3e6] text-[#1c6b36]')}>
                           <Star aria-hidden size={13} />
@@ -256,15 +292,20 @@ export default function NotificationsPage() {
           </section>
         )}
         <div
+          ref={categoryRow}
           role="group"
           aria-label="ประเภทแจ้งเตือน"
-          className="flex min-w-0 gap-1.5 overflow-x-auto [scrollbar-width:none]"
+          style={
+            categoryEdges.left || categoryEdges.right
+              ? {
+                  maskImage: `linear-gradient(to right, ${categoryEdges.left ? 'transparent, black 32px' : 'black'}, ${categoryEdges.right ? 'black calc(100% - 32px), transparent' : 'black'})`,
+                }
+              : undefined
+          }
+          className="-mr-4 flex min-w-0 gap-1.5 overflow-x-auto pr-4 [scrollbar-width:none]"
         >
           {noticeCategories.map((name) => {
-            const count =
-              name === 'ทั้งหมด'
-                ? unread.length
-                : unread.filter((notice) => notice.category === name).length
+            const count = unread.filter((notice) => matchesCategory(notice, name)).length
             return (
               <button
                 type="button"
@@ -273,7 +314,7 @@ export default function NotificationsPage() {
                 onClick={() => setCategory(name)}
                 className={cn(
                   'tap inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-frost text-sm font-semibold aria-pressed:bg-accent aria-pressed:text-white',
-                  hasUnreadScores ? 'px-2 min-[420px]:px-3' : 'px-3',
+                  'px-3',
                 )}
               >
                 {name}
@@ -312,12 +353,15 @@ export default function NotificationsPage() {
                 <div className="grid gap-2">
                   {entries.map((notice) => {
                     const { Icon, color } = noticeIcons[notice.kind]
-                    const isUnread = !read.includes(notice.id)
+                    const isUnread = unreadIds.has(notice.id)
                     const showAction =
-                      notice.kind === 'return' || notice.kind === 'overdue' || notice.verified
+                      notice.kind === 'return' ||
+                      notice.kind === 'overdue' ||
+                      notice.kind === 'damage' ||
+                      notice.verified
                     const style = cn(
                       listCard,
-                      isUnread ? 'bg-[#f4f5ff] ring-1 ring-inset ring-[#e0e4fb]' : 'bg-white',
+                      isUnread ? 'bg-[#f3f3fd] ring-1 ring-inset ring-[#e0e4fb]' : 'bg-white',
                     )
                     const contents = (
                       <>
@@ -355,7 +399,7 @@ export default function NotificationsPage() {
                             <span
                               className={cn(
                                 'mt-1.5 inline-flex min-h-9 items-center rounded-full px-4 text-[13px] font-semibold',
-                                notice.verified
+                                notice.verified || notice.kind === 'damage'
                                   ? 'bg-white text-[#a8231e] ring-[1.5px] ring-inset ring-[#f3b4b0]'
                                   : 'bg-accent text-white',
                               )}
@@ -374,7 +418,7 @@ export default function NotificationsPage() {
                         )}
                       </>
                     )
-                    return notice.verified || notice.applicationClubId ? (
+                    return notice.verified || notice.demoDetail || notice.applicationClubId ? (
                       <button
                         type="button"
                         key={notice.id}
@@ -435,11 +479,12 @@ export default function NotificationsPage() {
         aria-labelledby="notice-result"
         onClose={() => trigger.current?.focus()}
       >
-        <h2 id="notice-result">มีผลตรวจสอบจากชมรม</h2>
-        <p>ชมรมตรวจสอบสถานะอุปกรณ์แล้ว เปิดดูผลล่าสุดเพื่อดูสถานะคำขอและจำนวนสำรองที่คืนกลับ</p>
+        <h2 id="notice-result">{selected?.title}</h2>
+        <p>{selected?.body}</p>
+        {selected?.demoDetail && <p>ตัวอย่างการแจ้งเตือน</p>}
         <form method="dialog" className="member-flow-actions">
           <button>ปิด</button>
-          {selected && (
+          {selected && !selected.demoDetail && (
             <MemberOriginLink className="member-flow-primary" to={selected.to}>
               ดูผลล่าสุด
             </MemberOriginLink>

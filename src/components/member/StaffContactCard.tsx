@@ -1,5 +1,6 @@
-import { useId, useRef } from 'react'
+import { useRef } from 'react'
 import { Phone } from 'lucide-react'
+import StaffCallDialog from './StaffCallDialog'
 
 const photographyStaff = {
   nickname: 'มิ้นท์',
@@ -19,10 +20,9 @@ export default function StaffContactCard({
   club?: string
   dialogRef?: React.RefObject<HTMLDialogElement | null>
 }) {
-  const staff = contacts[club] ?? photographyStaff
+  const staff = contacts[club] ?? (club === 'ชมรมถ่ายภาพ' ? photographyStaff : undefined)
   const ownDialog = useRef<HTMLDialogElement>(null)
   const dialog = dialogRef ?? ownDialog
-  const titleId = useId()
 
   return (
     <section
@@ -30,7 +30,7 @@ export default function StaffContactCard({
       className="flex items-center gap-3 rounded-[24px] bg-white py-3 pr-3 pl-3.5 font-thai text-ink"
     >
       <span className="relative grid size-12 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#c7ccff] to-[#eef0ff] text-base font-semibold text-accent-strong">
-        {staff.nickname}
+        {staff?.nickname ?? 'Staff'}
         <span
           aria-hidden
           className="absolute right-0 bottom-0 size-3 rounded-full border-2 border-white bg-[#22c55e]"
@@ -38,8 +38,8 @@ export default function StaffContactCard({
       </span>
       <div className="min-w-0 flex-1">
         <p className="text-xs text-ink-muted">ติดต่อ Staff</p>
-        <p className="text-[15px] leading-[21px] font-semibold">{staff.name}</p>
-        <p className="text-xs text-ink-muted">{staff.role}</p>
+        <p className="text-[15px] leading-[21px] font-semibold">{staff?.name ?? 'Staff'}</p>
+        <p className="text-xs text-ink-muted">{staff?.role ?? club}</p>
       </div>
       <button
         type="button"
@@ -50,14 +50,7 @@ export default function StaffContactCard({
       >
         <Phone size={19} aria-hidden />
       </button>
-      <dialog ref={dialog} className="member-request-dialog" aria-labelledby={titleId}>
-        <h2 id={titleId}>โทรหา Staff</h2>
-        <p>{staff.name}</p>
-        <p>ข้อมูลติดต่อจำลองสำหรับทดสอบหน้าจอ</p>
-        <form method="dialog" className="member-flow-actions">
-          <button type="submit">ปิด</button>
-        </form>
-      </dialog>
+      <StaffCallDialog dialogRef={dialog} club={club} staffName={staff?.name} />
     </section>
   )
 }

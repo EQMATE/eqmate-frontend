@@ -1,5 +1,7 @@
+import ReturnUnitEvidence from './ReturnUnitEvidence'
+import StaffCallDialog from '../../../components/member/StaffCallDialog'
 import { useEffect, useRef, useState } from 'react'
-import { Check, ChevronRight, Copy, Info, MapPin, Phone, X } from 'lucide-react'
+import { Check, ChevronRight, TriangleAlert, MapPin, Phone, X } from 'lucide-react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import EquipmentThumb from '../../../components/member/EquipmentThumb'
 import Button from '../../../components/ui/Button'
@@ -11,7 +13,8 @@ import { getEquipment, photographyClub } from '../../equipment/catalog'
 import { scoreCaseQuery } from '../../reliability-score/score-data'
 import { findDropoff, submitDropoff, type UnitEvidence } from '../dropoff'
 import type { currentLoans } from '../return-history'
-import { receiptPath } from '../dropoff-display'
+import { useReturnClock } from '../useReturnClock'
+import { receiptPath, returnPreviewTime } from '../dropoff-display'
 import {
   action,
   card,
@@ -30,18 +33,20 @@ export default function MemberDropoff({
   loan,
   location,
   backTo,
-  detailsTo,
 }: {
   loan: Loan
   location: string
   backTo: string
-  detailsTo: string
 }) {
   const { request, outstanding } = loan
   const navigate = useNavigate()
   const { search, state } = useLocation()
-  const caseQuery = scoreCaseQuery(new URLSearchParams(search).get('case'))
+  const params = new URLSearchParams(search)
+  const caseQuery = scoreCaseQuery(params.get('case'))
   const dueAt = Date.parse(`2026-11-${String(loan.day).padStart(2, '0')}T${loan.time}:00+07:00`)
+  const { now, timeOfSubmission } = useReturnClock(
+    returnPreviewTime(params.get('timing'), dueAt, demoNow),
+  )
   const id =
     'drop-' + request.id + '-' + outstanding.map((item) => item.id + '-' + item.remaining).join('_')
   const [units, setUnits] = useState<UnitEvidence[]>(() =>
@@ -57,10 +62,8 @@ export default function MemberDropoff({
   const contact = useRef<HTMLDialogElement>(null)
   const checklist = useRef<HTMLDialogElement>(null)
   const [focusTarget, setFocusTarget] = useState<{ id: string }>()
-  const [contactMessage, setContactMessage] = useState('')
   const staffName =
     request.club === photographyClub ? 'พิมพ์ชนก' : request.club === 'ชมรมเดินป่า' ? 'ธนกร' : ''
-  const contactNumber = '08X-XXX-XXXX'
   const [step, setStep] = useState(0)
   const [placementPhotos, setPlacementPhotos] = useState<File[]>([])
   const [busy, setBusy] = useState(false)
@@ -129,7 +132,7 @@ export default function MemberDropoff({
         club: request.club,
         title: loan.loan.title,
         location,
-        submittedAt: request.id.startsWith('TX-HK-') ? dueAt - 28 * 60_000 : demoNow,
+        submittedAt: timeOfSubmission(),
         dueAt,
         units,
         placement,
@@ -159,7 +162,6 @@ export default function MemberDropoff({
           aria-label="ติดต่อ Staff"
           aria-haspopup="dialog"
           onClick={() => {
-            setContactMessage('')
             contact.current?.showModal()
           }}
           className="tap grid size-11 place-items-center rounded-full bg-accent-soft text-accent"
@@ -193,15 +195,12 @@ export default function MemberDropoff({
   ))
   return (
     <>
-      <ReturnHeader
-        backTo={backTo}
-        detailsTo={detailsTo}
-        onBack={step === 1 ? () => moveToStep(0) : undefined}
-      />
+      <ReturnHeader backTo={backTo} onBack={step === 1 ? () => moveToStep(0) : undefined} />
       <div className={frame}>
         <ReturnTicket
           title={`${loan.loan.title} · ${request.id}`}
           dueAt={dueAt}
+          now={now}
           startDay={request.items[0]?.day}
           count={units.length}
           progress={step === 0 ? `ครบแล้ว ${units.length - incomplete}/${units.length}` : 'รอวางของ'}
@@ -253,131 +252,18 @@ export default function MemberDropoff({
                       {units.length === 1 ? request.club : `ชิ้นที่ ${index + 1} จาก ${units.length}`}
                     </span>
                     <span
-                      className={`rounded-full px-2.5 py-1 ${complete ? 'bg-tone-success-bg text-tone-success' : 'bg-tone-warning-bg text-tone-warning'}`}
+                      className={`rounded-full px-2.5 py-1 ${complete ? 'bg-tone-success-bg text-tone-success' : 'bg-tone-danger-bg text-tone-danger'}`}
                     >
                       {complete ? 'ครบแล้ว' : 'ยังไม่ครบ'}
                     </span>
                   </div>
                   {itemRows[index]}
-                  <div className="flex items-baseline justify-between gap-2">
-                    <h3 className="text-sm font-semibold">รูปอุปกรณ์ก่อนคืน</h3>
-                    <span
-                      className={`text-xs font-semibold ${unit.photos.length < 3 ? 'text-tone-warning' : 'text-tone-success'}`}
-                    >
-                      {unit.photos.length < 3
-                        ? `${unit.photos.length}/3 รูป`
-                        : `${unit.photos.length} รูป · ครบแล้ว`}
-                    </span>
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    {unit.photos.map((file, n) => (
-                      <div
-                        key={n}
-                        className="relative grid size-[72px] place-items-center overflow-hidden rounded-2xl bg-[#e4e2f2]"
-                      >
-                        <Photo file={file} />
-                        <button
-                          type="button"
-                          className="absolute top-1 right-1 grid size-5 place-items-center rounded-full bg-[#4b4b56] text-white"
-                          aria-label={`ลบรูปที่ ${n + 1} ของชิ้นที่ ${index + 1}`}
-                          onClick={() =>
-                            update(index, { photos: unit.photos.filter((_, i) => i !== n) })
-                          }
-                        >
-                          <X aria-hidden size={13} />
-                        </button>
-                      </div>
-                    ))}
-                    {unit.photos.length < 8 && (
-                      <Capture
-                        multiple
-                        inputId={`return-photos-${index}`}
-                        needsPhoto={unit.photos.length < 3}
-                        label={`ถ่ายรูปชิ้นที่ ${index + 1}`}
-                        onFiles={(files) =>
-                          update(index, { photos: [...unit.photos, ...files].slice(0, 8) })
-                        }
-                      />
-                    )}
-                  </div>
-                  <label className="relative flex min-h-11 cursor-pointer items-center justify-between gap-2 text-sm">
-                    ชิ้นนี้มีจุดเสียหาย หรือของไม่ครบ
-                    <input
-                      type="checkbox"
-                      role="switch"
-                      className="peer sr-only"
-                      checked={Boolean(unit.issue)}
-                      onChange={(e) =>
-                        update(index, { issue: e.target.checked ? { note: '' } : undefined })
-                      }
-                    />
-                    <span
-                      aria-hidden
-                      className="relative h-[26px] w-11 shrink-0 rounded-full bg-[#e3e7f1] after:absolute after:top-[3px] after:left-[3px] after:size-5 after:rounded-full after:bg-white after:shadow-[0_1px_3px_#0002] peer-checked:bg-accent peer-checked:after:translate-x-[18px] peer-focus-visible:outline-2 peer-focus-visible:outline-accent"
-                    />
-                  </label>
-                  {unit.issue && (
-                    <div className="grid gap-2 rounded-2xl bg-tone-warning-bg p-3 text-sm text-tone-warning">
-                      <h3 className="font-semibold">รูปจุดที่มีปัญหา *</h3>
-                      <p className="text-xs">แนบอย่างน้อย 1 รูป แยกจากรูปอุปกรณ์ก่อนคืน</p>
-                      <div className="grid grid-cols-4 gap-2 [&>label]:aspect-square [&>label]:size-full [&>label]:gap-1">
-                        {[unit.issue.photo, ...(unit.issue.additionalPhotos ?? [])]
-                          .filter((file): file is File => Boolean(file))
-                          .map((file, photoIndex, files) => (
-                            <div key={photoIndex} className="relative aspect-square min-w-0">
-                              <Photo file={file} className="size-full rounded-2xl object-cover" />
-                              <button
-                                type="button"
-                                aria-label={`ลบรูปปัญหาที่ ${photoIndex + 1}`}
-                                className="absolute top-1 right-1 grid size-5 place-items-center rounded-full bg-[#4b4b56] text-white"
-                                onClick={() => {
-                                  const [photo, ...additionalPhotos] = files.filter(
-                                    (_, i) => i !== photoIndex,
-                                  )
-                                  update(index, {
-                                    issue: { ...unit.issue!, photo, additionalPhotos },
-                                  })
-                                }}
-                              >
-                                <X aria-hidden size={13} />
-                              </button>
-                            </div>
-                          ))}
-                        {(unit.issue.additionalPhotos?.length ?? 0) < 5 && (
-                          <Capture
-                            multiple
-                            inputId={`return-issue-photos-${index}`}
-                            needsPhoto={!unit.issue.photo}
-                            label={`ถ่ายรูปจุดที่มีปัญหาชิ้นที่ ${index + 1}`}
-                            onFiles={(files) => {
-                              const issue = unit.issue!
-                              const [photo, ...additionalPhotos] = [
-                                ...(issue.photo ? [issue.photo] : []),
-                                ...(issue.additionalPhotos ?? []),
-                                ...files,
-                              ].slice(0, 6)
-                              update(index, { issue: { ...issue, photo, additionalPhotos } })
-                            }}
-                          />
-                        )}
-                      </div>
-                      <label htmlFor={`return-issue-${index}`} className="font-semibold">
-                        รายละเอียดปัญหา *
-                      </label>
-                      <textarea
-                        id={`return-issue-${index}`}
-                        className="min-h-16 rounded-xl bg-white p-2.5 text-ink"
-                        value={unit.issue.note}
-                        placeholder="เช่น ชิ้นส่วนหาย / มีรอยแตก"
-                        onChange={(e) =>
-                          update(index, { issue: { ...unit.issue!, note: e.target.value } })
-                        }
-                      />
-                      <p className="text-right text-xs font-semibold">
-                        {unit.issue.note.trim().length}/50 ตัวอักษรขั้นต่ำ
-                      </p>
-                    </div>
-                  )}
+                  <ReturnUnitEvidence
+                    useReturnFocusIds
+                    unit={unit}
+                    index={index}
+                    onChange={(patch) => update(index, patch)}
+                  />
                 </section>
               )
             })}
@@ -465,75 +351,7 @@ export default function MemberDropoff({
           </p>
         )}
       </div>
-      <dialog
-        ref={contact}
-        aria-labelledby="return-staff-title"
-        onClick={(event) => {
-          if (event.target === event.currentTarget) event.currentTarget.close()
-        }}
-        className="fixed inset-x-0 top-auto bottom-[max(16px,env(safe-area-inset-bottom))] mx-auto max-h-[calc(100dvh-32px)] w-[calc(100%-32px)] max-w-[420px] overflow-y-auto rounded-[32px] bg-white p-0 text-ink backdrop:bg-black/50"
-      >
-        <div className="grid gap-[18px] px-4 py-5 text-center">
-          <header className="grid justify-items-center gap-1.5">
-            <span
-              aria-hidden
-              className="grid size-16 place-items-center rounded-full bg-accent-soft text-[25px] font-semibold text-accent"
-            >
-              {staffName ? staffName[0] : <Phone size={23} />}
-            </span>
-            <h2 id="return-staff-title" className="text-lg font-semibold">
-              {staffName ? `${staffName} · Staff` : 'Staff'}
-            </h2>
-            <p className="text-[13px] text-ink-muted">{request.club}</p>
-            <p className="text-[22px] font-semibold tracking-[.02em]">{contactNumber}</p>
-          </header>
-          <div className="grid grid-cols-3 gap-2">
-            <button
-              type="button"
-              onClick={() => setContactMessage('เบอร์ตัวอย่างสำหรับแสดงผล โทรออกไม่ได้')}
-              className="tap grid justify-items-center gap-1.5 text-[13px] font-semibold"
-            >
-              <span className="grid size-[60px] place-items-center rounded-full bg-accent text-white">
-                <Phone aria-hidden size={19} />
-              </span>
-              โทร
-            </button>
-            <button
-              type="button"
-              className="tap grid justify-items-center gap-1.5 text-[13px] font-semibold"
-              onClick={async () => {
-                try {
-                  await navigator.clipboard.writeText(contactNumber)
-                  setContactMessage('คัดลอกแล้ว')
-                } catch {
-                  setContactMessage('คัดลอกไม่ได้')
-                }
-              }}
-            >
-              <span className="grid size-[60px] place-items-center rounded-full bg-accent-soft text-accent">
-                <Copy aria-hidden size={19} />
-              </span>
-              คัดลอก
-            </button>
-            <form method="dialog">
-              <button
-                type="submit"
-                className="tap grid w-full justify-items-center gap-1.5 text-[13px] font-semibold"
-              >
-                <span className="grid size-[60px] place-items-center rounded-full bg-accent-soft text-accent">
-                  <X aria-hidden size={21} />
-                </span>
-                ปิด
-              </button>
-            </form>
-          </div>
-          {contactMessage && (
-            <p role="status" className="text-xs text-ink-muted">
-              {contactMessage}
-            </p>
-          )}
-        </div>
-      </dialog>
+      <StaffCallDialog dialogRef={contact} club={request.club} staffName={staffName} />
       <dialog
         ref={checklist}
         aria-labelledby="return-checklist-title"
@@ -588,7 +406,7 @@ export default function MemberDropoff({
                         className="tap flex min-h-12 w-full items-center justify-between gap-2 border-t border-ink/10 py-2 text-left text-[13px] font-medium"
                         onClick={() => showRequirement(0, target)}
                       >
-                        <span>{reason}</span>
+                        <span className="text-tone-danger">{reason}</span>
                         <span className="sr-only">{fixLabel}</span>
                         <span className="grid size-8 shrink-0 place-items-center rounded-full bg-brand-periwinkle-soft/60 text-accent">
                           <ChevronRight aria-hidden size={16} />
@@ -610,7 +428,7 @@ export default function MemberDropoff({
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block text-sm font-bold">วางของที่จุดคืน</span>
-                    <span className="block text-[13px] text-ink-muted">
+                    <span className="block text-[13px] text-tone-danger">
                       เพิ่มรูปตอนวางอย่างน้อย 1 รูป
                     </span>
                   </span>
@@ -638,10 +456,10 @@ export default function MemberDropoff({
           <button
             type="button"
             aria-haspopup="dialog"
-            className="tap flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-[#e8ebf2] px-4 text-sm font-semibold text-[#4b5468]"
+            className="tap flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-tone-danger-bg px-4 text-sm font-semibold text-tone-danger"
             onClick={() => checklist.current?.showModal()}
           >
-            <Info aria-hidden size={17} />
+            <TriangleAlert aria-hidden size={17} />
             ดูสิ่งที่ยังไม่ครบ
           </button>
         ) : (

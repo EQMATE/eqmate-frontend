@@ -5,14 +5,13 @@ import {
   Camera,
   ChevronLeft,
   Clock,
-  Info,
   LockKeyhole,
   MapPin,
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useMemberBack } from '../../../utils/useMemberBack'
 import { demoNow } from '../../borrowing/tracking'
-import { time, timeSpan } from '../dropoff-display'
+import { returnDeadline, returnDeadlineTones, time } from '../dropoff-display'
 
 export const card = 'rounded-[28px] bg-white'
 export const frame = 'mx-auto grid max-w-[560px] gap-3 px-4 pt-2.5 pb-32 text-ink'
@@ -25,17 +24,7 @@ const dayFormat = new Intl.DateTimeFormat('th-TH', {
 })
 const dayKey = new Intl.DateTimeFormat('en-CA', { dateStyle: 'short', timeZone: 'Asia/Bangkok' })
 
-export function ReturnHeader({
-  backTo,
-  onBack,
-  onInfo,
-  detailsTo,
-}: {
-  backTo: string
-  onBack?: () => void
-  onInfo?: () => void
-  detailsTo?: string
-}) {
+export function ReturnHeader({ backTo, onBack }: { backTo: string; onBack?: () => void }) {
   const back = useMemberBack(backTo, 'กลับไปรายการยืม')
   const button = 'tap grid size-12 shrink-0 place-items-center rounded-full bg-frost'
   return (
@@ -50,23 +39,7 @@ export function ReturnHeader({
         </Link>
       )}
       <h1 className="flex-1 text-center text-[28px] leading-9 font-bold">ใบคืนของ</h1>
-      {onInfo ? (
-        <button
-          className={button}
-          type="button"
-          aria-label="หลักฐานการคืน"
-          aria-haspopup="dialog"
-          onClick={onInfo}
-        >
-          <Info aria-hidden size={19} />
-        </button>
-      ) : detailsTo ? (
-        <Link className={button} to={detailsTo} aria-label="รายละเอียดการยืม">
-          <Info aria-hidden size={19} />
-        </Link>
-      ) : (
-        <span aria-hidden className="w-12 shrink-0" />
-      )}
+      <span aria-hidden className="w-12 shrink-0" />
     </header>
   )
 }
@@ -79,6 +52,7 @@ export function ReturnTicket({
   member,
   progress,
   submittedAt,
+  now = demoNow,
   detailsTo,
 }: {
   title: string
@@ -88,10 +62,11 @@ export function ReturnTicket({
   member: boolean
   progress?: string
   submittedAt?: number
+  now?: number
   detailsTo?: string
 }) {
-  const currentTime = submittedAt ?? demoNow
-  const minutesLeft = Math.ceil((dueAt - currentTime) / 60000)
+  const currentTime = submittedAt ?? now
+  const deadline = returnDeadline(dueAt, currentTime)
   const dueToday = dayKey.format(currentTime) === dayKey.format(dueAt)
   const dueDay = Number(
     new Intl.DateTimeFormat('en', { day: 'numeric', timeZone: 'Asia/Bangkok' }).format(dueAt),
@@ -138,9 +113,20 @@ export function ReturnTicket({
           <p className="text-xs text-ink-muted">
             คืนภายใน{dueToday ? 'วันนี้' : dayFormat.format(dueAt)}
           </p>
-          <p className="text-[26px] leading-8 font-bold">{time(dueAt)}</p>
+          <p
+            className={`text-[26px] leading-8 font-bold ${deadline.tone === 'danger' ? 'text-tone-danger' : ''}`}
+          >
+            {time(dueAt)}
+          </p>
         </div>
       </div>
+      {submittedAt === undefined && (
+        <p
+          className={`mt-1 flex items-center justify-end gap-1 text-xs font-semibold ${deadline.tone === 'danger' ? 'text-tone-danger' : 'text-tone-warning'}`}
+        >
+          <Clock aria-hidden size={13} /> {deadline.note}
+        </p>
+      )}
       <div className="relative mt-3 border-t-2 border-dashed border-[#e3e7f1]">
         <span
           aria-hidden
@@ -154,16 +140,10 @@ export function ReturnTicket({
       <div className="mt-3 flex items-center justify-between gap-2 text-sm">
         <span>{count} ชิ้น · 1 ชมรม</span>
         <span
-          className={`inline-flex min-h-[30px] items-center gap-1 rounded-full px-3 text-[13px] font-semibold ${submittedAt !== undefined ? 'bg-tone-success-bg text-tone-success' : minutesLeft < 0 ? 'bg-tone-danger-bg text-tone-danger' : 'bg-accent text-white'}`}
+          className={`inline-flex min-h-[30px] items-center gap-1 rounded-full px-3 text-[13px] font-semibold ${returnDeadlineTones[submittedAt !== undefined ? 'success' : deadline.tone]}`}
         >
           {submittedAt === undefined && <Clock aria-hidden size={13} />}
-          {submittedAt !== undefined
-            ? `คืนแล้ว ${time(submittedAt)}`
-            : minutesLeft < 0
-              ? 'เกินกำหนด'
-              : minutesLeft
-                ? `เหลือ ${timeSpan(minutesLeft)}`
-                : 'ครบกำหนดแล้ว'}
+          {submittedAt !== undefined ? `คืนแล้ว ${time(submittedAt)}` : deadline.label}
           {progress && ` · ${progress}`}
         </span>
       </div>

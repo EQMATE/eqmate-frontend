@@ -10,7 +10,6 @@ import {
   CircleX,
   Clock,
   FileText,
-  Info,
   Layers,
   Lock,
   Package,
@@ -93,10 +92,8 @@ export default function RejectedRequestTicket({
   scenario,
 }: Props) {
   const back = useMemberBack(backTo, backLabel)
-  const details = useRef<HTMLDialogElement>(null)
   const staffDialog = useRef<HTMLDialogElement>(null)
   const alternativeDialog = useRef<HTMLDialogElement>(null)
-  const titleId = useId()
   const alternativeId = useId()
   const first = request.items[0]
   if (!first) return null
@@ -211,15 +208,7 @@ export default function RejectedRequestTicket({
           <ChevronLeft size={20} aria-hidden />
         </Link>
         <h1 className="flex-1 text-center text-2xl leading-8 font-semibold">ใบคำขอ</h1>
-        <button
-          type="button"
-          className={iconButton}
-          aria-haspopup="dialog"
-          aria-label="ดูรายละเอียดคำขอ"
-          onClick={() => details.current?.showModal()}
-        >
-          <Info size={20} aria-hidden />
-        </button>
+        <span aria-hidden className="size-12 shrink-0" />
       </header>
       <div className="grid gap-3.5 px-4 pt-2.5 pb-8">
         <section
@@ -443,17 +432,6 @@ export default function RejectedRequestTicket({
         <div className="member-flow-actions">
           <MemberOriginLink to={`/member/equipment${catalogSearch}`}>ค้นหาอุปกรณ์</MemberOriginLink>
         </div>
-        <form method="dialog" className="member-flow-actions">
-          <button type="submit">ปิด</button>
-        </form>
-      </dialog>
-      <dialog ref={details} className="member-request-dialog" aria-labelledby={titleId}>
-        <h2 id={titleId}>รายละเอียดคำขอ</h2>
-        <p>
-          {activityTitle} · {request.id}
-        </p>
-        <p>{request.club}</p>
-        {request.purpose && <p>{request.purpose}</p>}
         <form method="dialog" className="member-flow-actions">
           <button type="submit">ปิด</button>
         </form>

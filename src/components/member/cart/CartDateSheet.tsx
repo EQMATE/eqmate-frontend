@@ -5,7 +5,8 @@ import { clubBookingDays } from '../../../features/borrowing/booking-policy'
 import { demoNow } from '../../../features/borrowing/tracking'
 import { getEquipment } from '../../../features/equipment/catalog'
 import BookingTimeDropdown from '../cart-form/BookingTimeDropdown'
-import CartBookingCalendar, { calendarDays } from '../cart-form/CartBookingCalendar'
+import { calendarDays } from '../cart-form/shared'
+import CartBookingCalendar from '../cart-form/CartBookingCalendar'
 import type { CartBlock } from './CartIssueAction'
 
 const firstDay = Number(

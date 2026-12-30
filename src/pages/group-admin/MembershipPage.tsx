@@ -25,6 +25,9 @@ export default function MembershipPage() {
   return (
     <>
       <h1>คำขอเข้าร่วมชมรม</h1>
+      <Link className="block py-2" to="/group-admin/notifications">
+        การแจ้งเตือน
+      </Link>
       <Link to="/group-admin/dashboard">เปิดหน้าบริหารชมรม · ข้อมูลทดสอบของ Group Admin</Link>
       {message && <p role="status">{message}</p>}
       {pending ? (

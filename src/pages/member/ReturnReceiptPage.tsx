@@ -92,7 +92,7 @@ export default function ReturnReceiptPage() {
                 </div>
               </dl>
             </section>
-            <StaffContactCard />
+            <StaffContactCard club={record.club} />
           </>
         ) : (
           <p className="member-catalog-empty">ไม่พบใบรับคืนอุปกรณ์</p>

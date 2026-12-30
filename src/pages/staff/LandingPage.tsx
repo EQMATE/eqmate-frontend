@@ -25,7 +25,6 @@ export default function LandingPage() {
       <StaffHeader
         subtitle="ยินดีต้องรับเข้าสู่หน้าคำขอการยืม-คืน"
         user={staff && { name: staff.name, role: staff.roleLabel, club: staff.clubName }}
-        hasUnreadNotifications={staff?.hasUnreadNotifications}
       />
       <main className="page-box flex flex-col gap-[22px] pb-6">
         <h1 className="sr-only">แดชบอร์ดเจ้าหน้าที่</h1>

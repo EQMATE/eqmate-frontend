@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { ArrowRight, Check, ChevronLeft, Clock, ExternalLink, Info, MapPin } from 'lucide-react'
+import { ArrowRight, Check, ChevronLeft, Clock, ExternalLink, MapPin } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import mapImage from '../../../assets/member/pickup-map.svg'
 import shelfImage from '../../../assets/member/pickup-shelf.svg'
@@ -48,13 +48,7 @@ export function PickupTicket({
           <ChevronLeft size={20} aria-hidden />
         </Link>
         <h1 className="flex-1 text-center text-2xl leading-8 font-semibold">ใบรับของ</h1>
-        <Link
-          to={`/member/borrowings/${request.id}`}
-          aria-label="ดูรายละเอียดคำขอ"
-          className={iconButton}
-        >
-          <Info size={20} aria-hidden />
-        </Link>
+        <span aria-hidden className="size-12 shrink-0" />
       </header>
       <div className="grid gap-3.5 px-4 pt-2.5 pb-8">
         <section
@@ -228,7 +222,7 @@ export default function PickupArrival({
             {request.pickupInstructions ?? location}
           </p>
         </article>
-        <StaffContactCard />
+        <StaffContactCard club={request.club} />
       </section>
     </PickupTicket>
   )

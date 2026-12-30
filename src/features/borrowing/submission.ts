@@ -5,6 +5,7 @@ import { equipmentQuantityError, isBooking, reapplicationCase } from './booking'
 import type { Booking } from './booking'
 
 export type RequestContent = {
+  repeatId?: string
   items: Booking[]
   title: string
   reason: string

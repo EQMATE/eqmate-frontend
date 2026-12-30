@@ -12,7 +12,7 @@ import {
   type UnitEvidence,
 } from '../dropoff'
 import { getReturnHistory } from '../return-history'
-import { receiptPath, time, timeSpan } from '../dropoff-display'
+import { receiptPath, returnDeadline, time, timeSpan } from '../dropoff-display'
 import { action, card, frame, ReturnFooter, ReturnHeader, Steps } from './ReturnDropoffLayout'
 import { PlacementGallery } from './ReturnEvidencePhotos'
 import ReturnScoreRules from './ReturnScoreRules'
@@ -128,7 +128,8 @@ export default function DropoffReceipt({ id }: { id: string }) {
     ?.receipts.findLast((receipt) => receipt.id.startsWith('RT-' + record.requestId + '-'))
   const closed = inspected?.remaining === 0
   const difference = record.submittedAt - record.dueAt
-  const late = difference > 0
+  const deadline = returnDeadline(record.dueAt, record.submittedAt)
+  const late = deadline.tone === 'danger'
   const minutesEarly = Math.floor(-difference / 60000)
   const placementPhotos = [record.placement, ...(record.additionalPlacementPhotos ?? [])]
 
@@ -158,14 +159,17 @@ export default function DropoffReceipt({ id }: { id: string }) {
             </div>
             <div className="text-right">
               <span
-                className={`inline-flex min-h-7 items-center gap-1 rounded-full px-2.5 text-[13px] font-semibold ${late ? 'bg-tone-warning-bg text-tone-warning' : 'bg-tone-success-bg text-tone-success'}`}
+                className={`inline-flex min-h-7 items-center gap-1 rounded-full px-2.5 text-[13px] font-semibold ${late ? 'bg-tone-danger-bg text-tone-danger' : 'bg-tone-success-bg text-tone-success'}`}
               >
                 {late
                   ? 'หลังเวลาที่กำหนด'
-                  : minutesEarly > 0
-                    ? `ก่อนกำหนด ${timeSpan(minutesEarly)}`
+                  : difference < 0
+                    ? minutesEarly > 0
+                      ? `ก่อนกำหนด ${timeSpan(minutesEarly)}`
+                      : 'ก่อนกำหนดไม่ถึง 1 นาที'
                     : 'ส่งตรงเวลา'}
               </span>
+              {late && <p className="mt-1 text-xs text-tone-danger">{deadline.note}</p>}
               <p className="mt-1 text-xs text-ink-muted">กำหนด {time(record.dueAt)}</p>
             </div>
           </div>
@@ -221,13 +225,13 @@ export default function DropoffReceipt({ id }: { id: string }) {
                   closed || index === 0
                     ? 'text-tone-success'
                     : index === 1
-                      ? 'text-accent-strong'
+                      ? 'text-tone-warning'
                       : 'text-ink-muted'
                 }
               >
                 <span
                   aria-hidden
-                  className={`mb-2 block h-1.5 rounded-full ${closed || index === 0 ? 'bg-tone-success' : index === 1 ? 'bg-accent' : 'bg-[#e3e7f1]'}`}
+                  className={`mb-2 block h-1.5 rounded-full ${closed || index === 0 ? 'bg-tone-success' : index === 1 ? 'bg-tone-warning' : 'bg-[#e3e7f1]'}`}
                 />
                 {closed && index === 1 ? 'Staff ตรวจแล้ว' : label}
               </li>
@@ -236,7 +240,11 @@ export default function DropoffReceipt({ id }: { id: string }) {
         </section>
         <section className={`${card} flex items-center justify-between gap-2 px-4 py-3`}>
           <div>
-            <h2 className="text-sm font-bold">{closed ? 'ตรวจรับแล้ว' : 'รอสรุปคะแนน'}</h2>
+            <h2
+              className={`text-sm font-bold ${closed ? 'text-tone-success' : 'text-tone-warning'}`}
+            >
+              {closed ? 'ตรวจรับแล้ว' : 'รอสรุปคะแนน'}
+            </h2>
             <p className="text-xs text-ink-muted">
               {closed ? inspected?.inspection : 'เมื่อ Staff ปิดรายการ'}
             </p>

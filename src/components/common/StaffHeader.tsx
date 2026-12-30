@@ -1,4 +1,10 @@
+import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
+import {
+  getStaffNotices,
+  operationReadIds,
+  staffNoticesKey,
+} from '../../features/notifications/operations'
 import Avatar from '../ui/Avatar'
 import Icon from '../ui/Icon'
 
@@ -11,14 +17,12 @@ export type StaffHeaderUser = {
 type StaffHeaderProps = {
   subtitle: string
   user?: StaffHeaderUser
-  hasUnreadNotifications?: boolean
 }
 
-export default function StaffHeader({
-  subtitle,
-  user,
-  hasUnreadNotifications = false,
-}: StaffHeaderProps) {
+export default function StaffHeader({ subtitle, user }: StaffHeaderProps) {
+  const { data } = useQuery({ queryKey: staffNoticesKey(), queryFn: () => getStaffNotices() })
+  const read = operationReadIds('staff')
+  const hasUnreadNotifications = data?.some(({ id }) => !read.has(id))
   return (
     <header className="page-box relative pt-[calc(env(safe-area-inset-top)+23px)] pb-[34px]">
       <div className="flex h-6 items-center justify-center gap-1.5 text-caption font-medium text-text-secondary">

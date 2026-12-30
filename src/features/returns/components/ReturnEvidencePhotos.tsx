@@ -52,7 +52,6 @@ export function Capture({
         className="absolute inset-0 size-full cursor-pointer opacity-0"
         type="file"
         accept="image/*"
-        capture="environment"
         multiple={multiple}
         onChange={(event) => {
           const files = Array.from(event.target.files ?? []).filter((file) =>
@@ -132,7 +131,6 @@ export function PlacementGallery({
             className="absolute inset-0 size-full cursor-pointer opacity-0"
             type="file"
             accept="image/*"
-            capture="environment"
             onChange={(event) => {
               const file = event.target.files?.[0]
               if (file?.type.startsWith('image/')) {

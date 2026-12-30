@@ -53,6 +53,10 @@ export default function BorrowReviewPage() {
     : 'items' in routeState && isBookingList(routeState.items)
       ? routeState.items
       : []
+  const repeatId =
+    'repeatId' in routeState && typeof routeState.repeatId === 'string'
+      ? routeState.repeatId
+      : undefined
   const fromCart = !draft && 'origin' in routeState && routeState.origin === 'cart'
   const fromCatalog = !draft && 'origin' in routeState && routeState.origin === 'catalog'
   const fromRequestForm =
@@ -93,6 +97,7 @@ export default function BorrowReviewPage() {
           catalogSearch,
           reviewFields,
           bookingWindows: items,
+          repeatId,
         }
       : undefined
   const reapplicationOf = draft?.reapplicationOf
@@ -131,6 +136,7 @@ export default function BorrowReviewPage() {
     try {
       submission = submitMockRequest({
         items,
+        ...(repeatId ? { repeatId } : {}),
         title: title.trim(),
         reason: reason.trim(),
         ...(needsGuarantor ? { guarantor: guarantor.trim() } : {}),

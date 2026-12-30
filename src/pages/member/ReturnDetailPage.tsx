@@ -1,3 +1,4 @@
+import MultiClubLoanDetail from '../../features/returns/components/MultiClubLoanDetail'
 import { pendingDropoffReceipt } from '../../features/returns/dropoff'
 import { Navigate, Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import MemberFlowHeading from '../../components/common/MemberFlowHeading'
@@ -12,7 +13,8 @@ import overdueIcon from '../../assets/member/transactions/return-clock.svg'
 import documentIcon from '../../assets/member/transactions/return-document.svg'
 import overdueBatteryIcon from '../../assets/member/transactions/return-overdueBattery.svg'
 import overdueMemoryIcon from '../../assets/member/transactions/return-overdueMemory.svg'
-import infoIcon from '../../assets/member/transactions/return-info.svg'
+import MultiClubDropoffDemo from '../../features/returns/components/MultiClubDropoffDemo'
+import { demoScenarios } from '../../features/returns/multi-club-demo'
 import MemberDropoff from '../../features/returns/components/MemberDropoff'
 import {
   currentLoans,
@@ -24,6 +26,17 @@ import { getRequestLocation, getActivities, getReturnExample, pickupSummary } fr
 import { getScoreCase, scoreCaseQuery } from '../../features/reliability-score/score-data'
 
 export default function ReturnDetailPage() {
+  const { requestId } = useParams()
+  const [params] = useSearchParams()
+  const demo = requestId === 'TX-HK-002'
+    ? demoScenarios.find(({ id }) => id === params.get('demo'))
+    : undefined
+  if (demo) return <MultiClubDropoffDemo key={demo.id} scenario={demo.id} />
+  if (requestId === 'TX-HK-002' && !params.has('state')) return <MultiClubLoanDetail />
+  return <ReturnDetail />
+}
+
+function ReturnDetail() {
   const { requestId } = useParams()
   const { state } = useLocation()
   const [params] = useSearchParams()
@@ -61,15 +74,12 @@ export default function ReturnDetailPage() {
           to={'/member/returns/' + receipt + scoreCaseQuery(scoreScenario)}
         />
       )
-    const query = new URLSearchParams(params)
-    query.set('view', 'details')
     return (
       <MemberDropoff
         key={loan.request.id}
         loan={loan}
         location={getRequestLocation(loan.request)}
         backTo={state?.fromHome ? '/member' : '/member/borrowings'}
-        detailsTo={`/member/borrowings/${loan.request.id}/return?${query}`}
       />
     )
   }
@@ -370,7 +380,6 @@ export default function ReturnDetailPage() {
                 ))}
               {!showRecordedReturn && (
                 <p className="member-return-help">
-                  <img src={infoIcon} alt="" />
                   นำอุปกรณ์ไปคืนและแจ้งเจ้าหน้าที่หากพบการชำรุดหรือสูญหาย สถานะจะอัปเดตเมื่อเจ้าหน้าที่บันทึกการรับคืน
                 </p>
               )}

@@ -6,5 +6,4 @@ export type CurrentStaff = {
   role: Role
   roleLabel: string
   clubName: string
-  hasUnreadNotifications: boolean
 }

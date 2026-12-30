@@ -1,3 +1,4 @@
+import { demoScenarios } from '../../features/returns/multi-club-demo'
 import MemberOriginLink from '../../components/member/MemberOriginLink'
 import { ArrowLeft, ArrowRight, Check, Clock, MapPin, TriangleAlert } from 'lucide-react'
 import { useState } from 'react'
@@ -26,7 +27,7 @@ function BorrowedCard({ loan, request }: { loan: DueLoan; request: TrackedReques
           </span>
           <StatusBadge
             {...(loan.pendingInspection
-              ? { label: 'รอ Staff ตรวจรับ', tone: 'neutral', icon: 'hourglass' }
+              ? { label: 'รอ Staff ตรวจรับ', tone: 'warning', icon: 'hourglass' }
               : loan.countdown)}
             size="md"
           />
@@ -149,6 +150,19 @@ export default function MyBorrowingsPage() {
           autoOpen={params.get('filters') === 'open'}
         />
       </header>
+      <details className="rounded-[24px] bg-white px-[18px] py-4">
+        <summary className="cursor-pointer font-semibold">ตัวอย่างใบคืนหลายชมรม</summary>
+        <ul className="mt-3 grid gap-2">
+          <li><Link className="block rounded-xl bg-accent-soft px-3 py-2 text-sm text-accent-strong" to="/member/borrowings/TX-HK-002/return">รายละเอียดการยืมหลายชมรม</Link></li>
+          {demoScenarios.map(({ id, label }) => (
+            <li key={id}>
+              <Link className="block rounded-xl bg-accent-soft px-3 py-2 text-sm text-accent-strong" to={`/member/borrowings/TX-HK-002/return?demo=${id}`}>
+                {label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </details>
       {borrowed.map((row) => (
         <BorrowedCard
           key={row.id}

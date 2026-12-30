@@ -83,11 +83,7 @@ export default function PendingRequestFlow({
       canChange={canChange}
       cancelTo={`${base}/cancel?${query}`}
       editTo={`${base}/edit${suffix}`}
-      reapplyTo={
-        request.items.length === 1
-          ? `/member/equipment/${request.items[0].equipmentId}/availability`
-          : '/member/equipment'
-      }
+      reapplyTo={`/member/borrow/form${suffix}`}
       cancelledAt={cancelledAt}
       onUndo={recent ? undo : undefined}
       undoError={showSheet ? undefined : error}
