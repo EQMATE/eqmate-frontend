@@ -1,7 +1,7 @@
 import { useId, type ReactNode } from 'react'
 import { X } from 'lucide-react'
 import type { UnitEvidence } from '../dropoff'
-import { Capture, Photo } from './ReturnEvidencePhotos'
+import { Capture, EvidencePhotoGrid, Photo } from './ReturnEvidencePhotos'
 
 type Evidence = Pick<UnitEvidence, 'photos' | 'issue'>
 
@@ -22,48 +22,22 @@ export default function ReturnUnitEvidence({
 }) {
   const generatedId = useId()
   const noteId = useReturnFocusIds ? `return-issue-${index}` : generatedId
-  const photoCount = seededCount + unit.photos.length
   return (
     <>
-      <div className="flex items-baseline justify-between gap-2">
-        <h3 className="text-sm font-semibold">รูปอุปกรณ์ก่อนคืน</h3>
-        <span
-          className={`text-xs font-semibold ${photoCount < 3 ? 'text-tone-danger' : 'text-tone-success'}`}
-        >
-          {photoCount < 3 ? `${photoCount}/3 รูป` : `${photoCount} รูป · ครบแล้ว`}
-        </span>
-      </div>
-      <div className="flex flex-wrap gap-2">
-        {seededPreviews}
-        {unit.photos.map((file, n) => (
-          <div
-            key={n}
-            className="relative grid size-[72px] place-items-center overflow-hidden rounded-2xl bg-[#e4e2f2]"
-          >
-            <Photo file={file} />
-            <button
-              type="button"
-              className="absolute top-1 right-1 grid size-5 place-items-center rounded-full bg-[#4b4b56] text-white"
-              aria-label={`ลบรูปที่ ${n + 1} ของชิ้นที่ ${index + 1}`}
-              onClick={() => onChange({ photos: unit.photos.filter((_, i) => i !== n) })}
-            >
-              <X aria-hidden size={13} />
-            </button>
-          </div>
-        ))}
-        {photoCount < 8 && (
-          <Capture
-            multiple
-
-            needsPhoto={photoCount < 3}
-            inputId={useReturnFocusIds ? `return-photos-${index}` : undefined}
-            label={`ถ่ายรูปชิ้นที่ ${index + 1}`}
-            onFiles={(files) =>
-              onChange({ photos: [...unit.photos, ...files].slice(0, 8 - seededCount) })
-            }
-          />
-        )}
-      </div>
+      <EvidencePhotoGrid
+        title="รูปอุปกรณ์ก่อนคืน"
+        photos={unit.photos}
+        minimum={3}
+        seededCount={seededCount}
+        seededPreviews={seededPreviews}
+        inputId={useReturnFocusIds ? `return-photos-${index}` : undefined}
+        label={`ถ่ายรูปชิ้นที่ ${index + 1}`}
+        removeLabel={(n) => `ลบรูปที่ ${n + 1} ของชิ้นที่ ${index + 1}`}
+        onRemove={(n) => onChange({ photos: unit.photos.filter((_, i) => i !== n) })}
+        onFiles={(files) =>
+          onChange({ photos: [...unit.photos, ...files].slice(0, 8 - seededCount) })
+        }
+      />
       <label className="relative flex min-h-11 cursor-pointer items-center justify-between gap-2 text-sm">
         ชิ้นนี้มีจุดเสียหาย หรือของไม่ครบ
         <input

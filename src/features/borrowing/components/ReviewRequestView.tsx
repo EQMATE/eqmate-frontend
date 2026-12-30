@@ -1,3 +1,4 @@
+import StatusBadge from '../../../components/member/StatusBadge'
 import { useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import BackHeader from '../../../components/common/BackHeader'
@@ -108,7 +109,7 @@ function ReviewContent({ request }: { request: BorrowRequest }) {
           </Badge>
         </li>
         <li>
-          <Badge tone={status.tone}>{status.label}</Badge>
+          <StatusBadge label={status.label} />
         </li>
         {request.urgent && (
           <li>

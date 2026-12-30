@@ -1,3 +1,6 @@
+import StatusBadge from '../../components/member/StatusBadge'
+import LoanDetail from '../../features/returns/components/LoanDetail'
+import { getReturnExample } from '../../features/borrowing/tracking'
 import RejectedRequestTicket from '../../features/borrowing/components/RejectedRequestTicket'
 import MemberOriginLink from '../../components/member/MemberOriginLink'
 import MemberFlowHeading from '../../components/common/MemberFlowHeading'
@@ -5,8 +8,6 @@ import { Link, Navigate, useLocation, useParams, useSearchParams } from 'react-r
 import RequestCancelDialog from '../../features/borrowing/components/RequestCancelDialog'
 import PendingRequestFlow from '../../features/borrowing/components/PendingRequestFlow'
 import CancellationReceipt from '../../features/borrowing/components/CancellationReceipt'
-import ActivePickupLoan from '../../features/borrowing/components/ActivePickupLoan'
-import HistoricalPickup from '../../features/borrowing/components/HistoricalPickup'
 import ReducedRequestReceipt from '../../features/borrowing/components/ReducedRequestReceipt'
 import BookingSchedule from '../../features/borrowing/components/BookingSchedule'
 import PickupEquipmentCard from '../../features/borrowing/components/PickupEquipmentCard'
@@ -54,6 +55,7 @@ export default function BorrowDetailPage({ cancel = false }: { cancel?: boolean 
   const example = getRequestExample(requestId, scenario)
   const activity =
     example ??
+    getReturnExample(requestId) ??
     getActivities(true).find((entry) => entry.requests.some((request) => request.id === requestId))
   const tracked = activity?.requests.find((entry) => entry.id === requestId)
   const noShow = requestId === 'TX-PH-003' ? getNoShowCase(scenario) : undefined
@@ -81,6 +83,9 @@ export default function BorrowDetailPage({ cancel = false }: { cancel?: boolean 
   const first = request?.items[0]
   const purpose = request?.purpose ?? activity?.reason
   const canChange = !example && request && canChangeRequest(request)
+
+  if (requestId === 'TX-HK-002' && !cancel)
+    return <Navigate to="/member/borrowings/TX-HK-002/return" replace state={state} />
 
   if (!noShow && !example && activity && request && first && !cancelDemo) {
     const lastChange =
@@ -117,21 +122,11 @@ export default function BorrowDetailPage({ cancel = false }: { cancel?: boolean 
       />
     )
   }
-  if (request?.returns?.length) {
-    return <Navigate to={`/member/borrowings/${request.id}/return`} replace />
-  }
-  if (!noShow && activity && request?.pickup) {
-    return (
-      <ActivePickupLoan
-        activity={activity}
-        request={{ ...request, pickup: request.pickup }}
-        cancel={cancel}
-        cancelDemo={cancelDemo}
-      />
-    )
-  }
-  if (activity && request?.id === 'TX-PH-001' && request.status === 'คืนบางส่วน') {
-    return <HistoricalPickup activity={activity} request={request} />
+  if (!noShow && activity && request &&
+      (request.pickup || request.status === 'คืนบางส่วน' || request.status === 'คืนแล้ว')) {
+    return <LoanDetail key={request.id} request={request} title={activity.title}
+      backTo={state?.fromHome ? '/member' : activityBack ?? '/member/borrowings'}
+      cancel={cancel} cancelDemo={cancelDemo} />
   }
   if (
     !noShow &&
@@ -281,9 +276,7 @@ export default function BorrowDetailPage({ cancel = false }: { cancel?: boolean 
                 <h2 className="member-request-id">{request.id}</h2>
                 <div className="member-submitted-status">
                   {waiting && submission && <img src={pendingClock} alt="" />}
-                  <strong className="member-request-status" data-status={request.status}>
-                    {request.status}
-                  </strong>
+                  <StatusBadge label={request.status} />
                 </div>
                 {waiting && (
                   <p>

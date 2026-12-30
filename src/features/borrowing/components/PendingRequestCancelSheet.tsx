@@ -1,5 +1,8 @@
-import { Tent } from 'lucide-react'
-import { useEffect, useId, useRef, useState } from 'react'
+import { CalendarDays, Check, ShieldCheck, X } from 'lucide-react'
+import { useId, useState } from 'react'
+import EquipmentThumb from '../../../components/member/EquipmentThumb'
+import StatusBadge from '../../../components/member/StatusBadge'
+import BottomSheet from '../../../components/ui/BottomSheet'
 import { getEquipment } from '../../equipment/catalog'
 import type { TrackedRequest } from '../tracking'
 
@@ -19,81 +22,84 @@ export default function PendingRequestCancelSheet({
   onConfirm: (reason: string) => void
   error?: string
 }) {
-  const dialogRef = useRef<HTMLDialogElement>(null)
   const titleId = useId()
-  const descriptionId = useId()
   const limitId = useId()
   const [reason, setReason] = useState('')
   const [other, setOther] = useState('')
-  const quantity = request.items.reduce((total, item) => total + item.quantity, 0)
-  const names = request.items.map(
-    (item) => getEquipment(item.equipmentId)?.name ?? item.equipmentId,
-  )
   const first = request.items[0]
-  const equipment = first && getEquipment(first.equipmentId)
   const returnDay = request.returnDay ?? first?.returnDay ?? first?.day
 
-  useEffect(() => {
-    const dialog = dialogRef.current
-    dialog?.showModal()
-    return () => dialog?.close()
-  }, [])
-
   return (
-    <dialog
-      ref={dialogRef}
-      aria-labelledby={titleId}
-      aria-describedby={descriptionId}
-      onCancel={(event) => {
-        event.preventDefault()
-        onClose()
-      }}
-      className="fixed inset-x-0 top-auto bottom-0 mx-auto max-h-[calc(100dvh-16px)] w-full max-w-[560px] overscroll-contain rounded-t-[28px] bg-white px-5 pt-2.5 pb-[max(28px,env(safe-area-inset-bottom))] font-thai text-ink shadow-[0_-10px_40px_#0b0b0f2e] backdrop:bg-[#1e293b]/45"
-    >
-      <div aria-hidden className="mx-auto mb-4 h-[5px] w-10 rounded-full bg-[#d1d6e9]" />
+    <BottomSheet open labelledBy={titleId} onClose={onClose}>
       <form
-        className="grid gap-3.5"
+        className="grid w-full shrink-0 gap-4 font-thai text-ink"
         onSubmit={(event) => {
           event.preventDefault()
           onConfirm((reason === otherReason ? other.trim() : reason) || 'ไม่ได้ระบุเหตุผล')
         }}
       >
-        <h2 id={titleId} className="text-[22px] leading-8 font-bold">
-          ยกเลิกคำขอนี้?
-        </h2>
-        <div className="flex items-center gap-3 rounded-[18px] bg-[#f2f4fa] px-3 py-2.5">
-          <span className="grid size-11 shrink-0 place-items-center rounded-[14px] bg-white text-[#be7232]">
-            {equipment?.image ? (
-              <img src={equipment.image} className="size-9 object-contain" alt="" />
-            ) : (
-              <Tent size={24} aria-hidden />
-            )}
-          </span>
-          <div className="min-w-0">
-            <p className="text-sm font-semibold">{activityTitle}</p>
-            <p className="text-xs leading-[18px] text-ink-muted">
-              {names.join(' + ')} · {quantity} ชิ้น
-              {first &&
-                ` · ${first.day} พ.ย.${returnDay !== first.day ? ` – ${returnDay} พ.ย.` : ''}`}
-            </p>
-          </div>
+        <div className="flex items-center justify-between gap-2">
+          <h2 id={titleId} className="text-[22px] leading-8 font-bold">
+            ยกเลิกคำขอนี้?
+          </h2>
+          <button
+            type="button"
+            aria-label="ปิด"
+            onClick={onClose}
+            className="tap grid size-11 shrink-0 place-items-center rounded-full bg-sunken text-ink-muted"
+          >
+            <X aria-hidden size={20} />
+          </button>
         </div>
-        <p id={descriptionId} className="text-sm text-ink-muted">
-          ไม่มีผลกับคะแนน · ของจะว่างให้คนอื่นจองได้ทันที
+        <div className="grid gap-2.5 rounded-[20px] bg-accent-soft p-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-1.5">
+            <StatusBadge label={request.status} />
+            <span className="text-xs text-ink-muted">{request.id}</span>
+          </div>
+          <div>
+            <p className="text-base font-semibold">{activityTitle}</p>
+            <p className="text-[13px] text-ink-muted">{request.club}</p>
+          </div>
+          {request.items.map((item) => {
+            const equipment = getEquipment(item.equipmentId)
+            return (
+              <div key={item.equipmentId} className="flex items-center gap-2.5 text-sm">
+                <EquipmentThumb
+                  image={equipment?.image}
+                  alt=""
+                  className="size-11 rounded-xl bg-white"
+                />
+                <span className="min-w-0 flex-1">{equipment?.name ?? item.equipmentId}</span>
+                <span className="shrink-0 font-semibold">×{item.quantity}</span>
+              </div>
+            )
+          })}
+          {first && (
+            <p className="flex items-center gap-2 border-t border-accent/15 pt-2.5 text-[13px] font-semibold text-accent-strong">
+              <CalendarDays size={16} aria-hidden className="shrink-0" />
+              {first.day} พ.ย. {first.start} – {returnDay !== first.day && `${returnDay} พ.ย. `}
+              {first.end} น.
+            </p>
+          )}
+        </div>
+        <p className="flex items-center gap-2 text-sm text-tone-success">
+          <ShieldCheck size={18} aria-hidden className="shrink-0" />
+          การยกเลิกนี้ไม่มีผลต่อคะแนนความน่าเชื่อถือ
         </p>
         <fieldset className="min-w-0">
           <legend className="mb-2 text-[13px] font-semibold">
-            เหตุผล <span className="font-normal text-ink-muted">(ไม่บังคับ)</span>
+            เหตุผลที่ยกเลิก <span className="font-normal text-ink-muted">(ไม่บังคับ)</span>
           </legend>
-          <div className="flex flex-wrap gap-1.5">
+          <div className="grid grid-cols-2 gap-2">
             {reasons.map((entry) => (
               <button
                 key={entry}
                 type="button"
                 aria-pressed={entry === reason}
                 onClick={() => setReason(entry === reason ? '' : entry)}
-                className="tap min-h-[38px] rounded-full bg-[#eef0f7] px-3.5 text-sm font-semibold aria-pressed:bg-[#1e293b] aria-pressed:text-white"
+                className="tap flex min-h-11 items-center justify-center gap-1 rounded-2xl bg-sunken px-2 text-sm font-semibold aria-pressed:bg-accent-soft aria-pressed:text-accent-strong aria-pressed:ring-2 aria-pressed:ring-inset aria-pressed:ring-accent"
               >
+                {entry === reason && <Check aria-hidden size={15} />}
                 {entry}
               </button>
             ))}
@@ -111,7 +117,7 @@ export default function PendingRequestCancelSheet({
                 className="min-h-[90px] w-full resize-y rounded-2xl border border-[#cdd4ed] bg-[#f2f4fa] px-3 py-2.5 text-sm"
               />
               <p id={limitId} className="text-right text-xs text-ink-muted">
-                ไม่เกิน 100 ตัวอักษร
+                {other.length}/100 ตัวอักษร
               </p>
             </div>
           )}
@@ -121,22 +127,22 @@ export default function PendingRequestCancelSheet({
             {error}
           </p>
         )}
-        <div className="grid gap-1">
-          <button
-            type="submit"
-            className="tap min-h-14 rounded-full bg-[#bc3427] px-4 font-semibold text-white shadow-[0_8px_18px_#bc34273d]"
-          >
-            ยกเลิกคำขอ
-          </button>
+        <div className="grid grid-cols-[2fr_3fr] gap-2">
           <button
             type="button"
             onClick={onClose}
-            className="tap min-h-12 rounded-full px-4 text-sm font-semibold"
+            className="tap min-h-[50px] rounded-full bg-sunken px-2 text-sm font-semibold"
           >
             ไม่ยกเลิก
           </button>
+          <button
+            type="submit"
+            className="tap min-h-[50px] rounded-full bg-tone-danger px-3 text-[15px] font-semibold text-white"
+          >
+            ยืนยันยกเลิกคำขอ
+          </button>
         </div>
       </form>
-    </dialog>
+    </BottomSheet>
   )
 }

@@ -1,3 +1,4 @@
+import { awaitingInspection } from '../../features/borrowing/status-labels'
 import { demoScenarios } from '../../features/returns/multi-club-demo'
 import MemberOriginLink from '../../components/member/MemberOriginLink'
 import { ArrowLeft, ArrowRight, Check, Clock, MapPin, TriangleAlert } from 'lucide-react'
@@ -27,7 +28,7 @@ function BorrowedCard({ loan, request }: { loan: DueLoan; request: TrackedReques
           </span>
           <StatusBadge
             {...(loan.pendingInspection
-              ? { label: 'รอ Staff ตรวจรับ', tone: 'warning', icon: 'hourglass' }
+              ? { label: awaitingInspection }
               : loan.countdown)}
             size="md"
           />
@@ -151,7 +152,7 @@ export default function MyBorrowingsPage() {
         />
       </header>
       <details className="rounded-[24px] bg-white px-[18px] py-4">
-        <summary className="cursor-pointer font-semibold">ตัวอย่างใบคืนหลายชมรม</summary>
+        <summary className="cursor-pointer font-semibold">ตัวอย่างหน้าคืนอุปกรณ์</summary>
         <ul className="mt-3 grid gap-2">
           <li><Link className="block rounded-xl bg-accent-soft px-3 py-2 text-sm text-accent-strong" to="/member/borrowings/TX-HK-002/return">รายละเอียดการยืมหลายชมรม</Link></li>
           {demoScenarios.map(({ id, label }) => (

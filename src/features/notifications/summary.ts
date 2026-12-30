@@ -180,7 +180,7 @@ export function getMemberNotices(scenario: string | null = null): Notice[] {
                 ? 'ส่งคำขอแล้ว รอ Staff ตรวจ'
                 : request.status,
           body: `${request.id} · ${title}${request.cancellation ? ' · ' + request.cancellation.reason : request.detail ? ' · ' + request.detail : ''}`,
-          to: pickup ? `${to}/pickup` : to,
+          to: pickup ? `${to}/pickup?step=arrival` : to,
           action: verified ? 'ดูผลล่าสุด' : pickup ? 'ดูจุดรับ' : 'ดูคำขอ',
           verified,
           ...noticeDate(lastReturn?.at ?? request.rejectedAt ?? request.pickup?.confirmedAt ?? NaN),

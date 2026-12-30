@@ -1,3 +1,4 @@
+import StatusBadge from '../../../components/member/StatusBadge'
 import Timeline from '../../../components/common/Timeline'
 import Avatar from '../../../components/ui/Avatar'
 import Badge from '../../../components/ui/Badge'
@@ -63,7 +64,7 @@ function DoneContent({ handover }: { handover: Handover }) {
           <Badge tone="neutral">Approved</Badge>
           <Icon name="arrowRight" className="size-3.5 text-text-muted" />
           <span className="sr-only">เปลี่ยนเป็น</span>
-          <Badge tone="brand">Active · กำลังยืม</Badge>
+          <StatusBadge label="กำลังยืม" />
         </p>
         <h2 className="text-headline text-text-primary">{total} ชิ้น อยู่กับผู้ยืมแล้ว</h2>
         <p className="text-meta font-medium text-text-muted">

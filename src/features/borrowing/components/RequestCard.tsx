@@ -1,3 +1,5 @@
+import StatusBadge from '../../../components/member/StatusBadge'
+import { statusPresentation } from '../status-labels'
 import { Link } from 'react-router-dom'
 import schedule from '../../../assets/member/home/Schedule.svg'
 import chevron from '../../../assets/member/home/SvgChevronAffordance.svg'
@@ -49,16 +51,18 @@ export default function RequestCard({
 }) {
   const first = request.items[0]
   const image = thumbnail ?? getEquipment(first?.equipmentId)?.image
+  const status = statusLabel ?? request.status
   const content = (
     <>
       <div className="member-detail-name">
         <strong>{request.id}</strong>
-        <span
-          className={overview ? 'member-request-status' : undefined}
-          data-status={statusLabel ?? request.status}
-        >
-          {statusLabel ?? request.status}
-        </span>
+        {statusPresentation(status) ? (
+          <StatusBadge label={status} />
+        ) : (
+          <span className={overview ? 'member-request-status' : undefined} data-status={status}>
+            {status}
+          </span>
+        )}
       </div>
       <p>{request.club}</p>
       <strong>

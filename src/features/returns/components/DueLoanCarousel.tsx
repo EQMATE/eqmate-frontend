@@ -1,3 +1,4 @@
+import { awaitingInspection } from '../../borrowing/status-labels'
 import MemberOriginLink from '../../../components/member/MemberOriginLink'
 import { ArrowRight, ChevronLeft, ChevronRight, Clock, MapPin } from 'lucide-react'
 import { useLayoutEffect, useRef, useState } from 'react'
@@ -29,7 +30,7 @@ function LoanSlide({ loan, index, total }: { loan: DueLoan; index: number; total
           loan.countdown.tone === 'warning' ? (
             <StatusBadge
               {...(loan.pendingInspection
-                ? { label: 'รอ Staff ตรวจรับ', tone: 'warning', icon: 'hourglass' }
+                ? { label: awaitingInspection }
                 : loan.countdown)}
               size="md"
             />
@@ -82,6 +83,7 @@ function LoanSlide({ loan, index, total }: { loan: DueLoan; index: number; total
         <div className="flex items-center gap-2">
           <MemberOriginLink
             to={`/member/borrowings/${loan.id}`}
+            state={{ fromHome: true }}
             className="tap grid min-h-[52px] flex-1 place-items-center rounded-full bg-sunken text-center text-sm font-semibold"
           >
             ดูรายละเอียด

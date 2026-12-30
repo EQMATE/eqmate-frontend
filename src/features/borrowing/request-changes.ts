@@ -227,6 +227,14 @@ export function readRequestChanges(): Record<string, RequestChange[]> {
 
 export class RequestStateChangedError extends Error {}
 
+export const pendingUndoWindow = 10_000
+
+export function cancelPendingRequest(id: string, revision: number, reason: string) {
+  const pendingCancelledAt = Date.now()
+  saveRequestChange(id, { kind: 'cancel', reason, pendingCancelledAt }, revision)
+  return pendingCancelledAt
+}
+
 export function undoPendingCancellation(id: string, revision: number, cancelledAt: number) {
   const changesByRequest = readRequestChanges()
   const changes = changesByRequest[id] ?? []

@@ -1,3 +1,5 @@
+import StatusBadge from '../../../components/member/StatusBadge'
+import { statusPresentation } from '../status-labels'
 import { Link, useSearchParams } from 'react-router-dom'
 import { EmptyState, ErrorState, LoadingState } from '../../../components/common/States'
 import PageTitle from '../../../components/common/PageTitle'
@@ -189,7 +191,7 @@ function ReturnedCard({ item }: { item: RequestListItem }) {
             {item.borrower.studentId} · {item.borrower.clubName}
           </span>
         </span>
-        <Badge tone={badge.tone}>{badge.label}</Badge>
+        {statusPresentation(badge.label) ? <StatusBadge label={badge.label} /> : <Badge tone={badge.tone}>{badge.label}</Badge>}
       </span>
       {first && (
         <span className="mt-[11px] flex items-center justify-between gap-2 text-card-title">

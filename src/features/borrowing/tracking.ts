@@ -165,12 +165,33 @@ export function getReturnExample(requestId: string | undefined): TrackedActivity
       returnDay: 24,
       approved: quantities,
       pickupAssetCodes: assets,
-      pickup: { kind: 'pickup', quantities, photos: [] },
+      pickup: { kind: 'pickup', quantities, photos: [], confirmedAt: Date.parse('2026-11-23T09:00:00+07:00') },
     }],
   }
 }
 
 const sampleRequests: TrackedRequest[] = [
+  {
+    id: 'TX-PH-012',
+    activityId: 'ACT-DEMO-PH-012',
+    club: photographyClub,
+    status: 'รออนุมัติ',
+    items: [{ ...sampleTime, day: 28, equipmentId: 'EQ-CAM-110', quantity: 1 }],
+  },
+  {
+    id: 'TX-MU-006',
+    activityId: 'ACT-DEMO-MU-006',
+    club: 'ชมรมดนตรี',
+    status: 'รออนุมัติ',
+    items: [{ ...sampleTime, day: 29, equipmentId: 'EQ-SPK-012', quantity: 1 }],
+  },
+  {
+    id: 'TX-PH-013',
+    activityId: 'ACT-DEMO-PH-013',
+    club: photographyClub,
+    status: 'รออนุมัติ',
+    items: [{ ...sampleTime, day: 30, equipmentId: 'EQ-TRI-003', quantity: 1 }],
+  },
   {
     id: 'TX-PH-001',
     activityId: 'ACT-261126-00',
@@ -220,7 +241,7 @@ const sampleRequests: TrackedRequest[] = [
     items: [{ equipmentId: 'EQ-CAM-110', day: 24, start: '09:00', end: '15:00', quantity: 2 }],
     approved: { 'EQ-CAM-110': 2 },
     pickupAssetCodes: { 'EQ-CAM-110': 'EQ-CAM-004, EQ-CAM-005' },
-    pickup: { kind: 'pickup', quantities: { 'EQ-CAM-110': 2 }, photos: [] },
+    pickup: { kind: 'pickup', quantities: { 'EQ-CAM-110': 2 }, photos: [], confirmedAt: Date.parse('2026-11-24T09:00:00+07:00') },
     location: 'ห้องชมรมถ่ายภาพ อาคารกิจกรรม',
   },
   {
@@ -231,7 +252,7 @@ const sampleRequests: TrackedRequest[] = [
     items: [{ equipmentId: 'EQ-SPK-012', day: 25, start: '09:00', end: '12:00', quantity: 1 }],
     approved: { 'EQ-SPK-012': 1 },
     pickupAssetCodes: { 'EQ-SPK-012': 'EQ-SPK-012' },
-    pickup: { kind: 'pickup', quantities: { 'EQ-SPK-012': 1 }, photos: [] },
+    pickup: { kind: 'pickup', quantities: { 'EQ-SPK-012': 1 }, photos: [], confirmedAt: Date.parse('2026-11-25T09:00:00+07:00') },
     location: 'ห้องชมรมดนตรี อาคาร 30',
   },
   {
@@ -247,6 +268,21 @@ const sampleRequests: TrackedRequest[] = [
 ]
 
 const sampleActivities = [
+  {
+    id: 'ACT-DEMO-PH-012',
+    title: 'ถ่ายภาพงานเปิดบ้าน',
+    reason: 'ใช้ถ่ายภาพบรรยากาศและกิจกรรมในงานเปิดบ้าน',
+  },
+  {
+    id: 'ACT-DEMO-MU-006',
+    title: 'ซ้อมการแสดงบนเวที',
+    reason: 'ใช้ลำโพงสำหรับซ้อมการแสดงบนเวที',
+  },
+  {
+    id: 'ACT-DEMO-PH-013',
+    title: 'ถ่ายวิดีโอแนะนำชมรม',
+    reason: 'ใช้ขาตั้งกล้องสำหรับถ่ายวิดีโอแนะนำชมรม',
+  },
   { id: 'ACT-261126-00', title: 'ถ่ายภาพกิจกรรมชมรม', reason: 'ใช้ถ่ายภาพกิจกรรมของชมรมภายในมหาวิทยาลัย' },
   {
     id: 'ACT-261126-01',

@@ -1,3 +1,4 @@
+import StatusBadge from '../../components/member/StatusBadge'
 import { useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import MemberFlowHeading from '../../components/common/MemberFlowHeading'
@@ -310,7 +311,7 @@ function RequestEditor({
                               : `อนุมัติ ${approved}/${item.quantity}`}
                           </span>
                         ) : (
-                          reviewing && <span data-status={request.status}>{request.status}</span>
+                          reviewing && <StatusBadge label={request.status} />
                         )}
                       </div>
                       <p>#{item.equipmentId}</p>

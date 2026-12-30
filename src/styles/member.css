@@ -250,7 +250,7 @@
   gap: 8px;
   align-items: center;
 }
-.member-detail-name span,
+.member-detail-name span:not([data-loan-status]),
 .member-detail-stock span {
   border-radius: 7px;
   padding: 4px 8px;
@@ -341,7 +341,7 @@
   font-size: 18px;
   font-weight: 500;
 }
-.member-equipment-detail .member-detail-name > span,
+.member-equipment-detail .member-detail-name > span:not([data-loan-status]),
 .member-equipment-detail .member-detail-club > span {
   font:
     600 10px/13.333px Sarabun,
@@ -1026,7 +1026,7 @@
   color: #45409f;
   font-weight: 600;
 }
-.member-success-request > span {
+.member-success-request > span:not([data-loan-status]) {
   justify-self: end;
   border-radius: 7px;
   padding: 4px 8px;
@@ -1145,7 +1145,7 @@
   font-size: 12px;
   line-height: 1.45;
 }
-.member-activity-summary .member-detail-name span {
+.member-activity-summary .member-detail-name span:not([data-loan-status]) {
   flex: none;
 }
 .member-activity-detail .member-detail-name [data-status='ถูกปฏิเสธ'] {
@@ -1322,7 +1322,7 @@
   font-weight: 500;
   line-height: 22px;
 }
-.member-activity-detail .member-detail-name span {
+.member-activity-detail .member-detail-name span:not([data-loan-status]) {
   padding-inline: 10px;
   font-size: 12px;
   font-weight: 500;
@@ -1732,7 +1732,7 @@
   object-fit: contain;
 }
 .member-cancel-receipt-summary .member-request-status,
-.member-cancel-receipt-item .member-detail-name span {
+.member-cancel-receipt-item .member-detail-name span:not([data-loan-status]) {
   border-radius: 9px;
   background: #fcf2dd;
   color: #865600;
@@ -1925,7 +1925,7 @@
 .member-pickup-content .member-request-card-link .member-request-activity {
   color: #64748b;
 }
-.member-pickup-content .member-request-card .member-detail-name span {
+.member-pickup-content .member-request-card .member-detail-name span:not([data-loan-status]) {
   border-radius: 999px;
   background: #fef6e7;
   color: #925500;
@@ -2404,7 +2404,7 @@
   font-weight: 600;
   line-height: 22px;
 }
-.member-partial-approval-detail .member-pickup-item .member-detail-name span {
+.member-partial-approval-detail .member-pickup-item .member-detail-name span:not([data-loan-status]) {
   flex: none;
 }
 .member-partial-approval-detail .member-pickup-item strong {

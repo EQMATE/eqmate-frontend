@@ -1,3 +1,5 @@
+import StatusBadge from '../../../components/member/StatusBadge'
+import { statusPresentation } from '../status-labels'
 import { ChevronRight } from 'lucide-react'
 import { useState } from 'react'
 import MemberOriginLink from '../../../components/member/MemberOriginLink'
@@ -106,14 +108,11 @@ function AgendaRow({ entry }: { entry: AgendaEntry }) {
         <span className="block text-[15px] leading-[21px] font-semibold">{entry.title}</span>
         <span className="block text-xs text-ink-muted">{entry.subtitle}</span>
       </span>
-      <span
-        className={cn(
-          'inline-flex min-h-[26px] items-center rounded-full px-2.5 text-xs font-semibold whitespace-nowrap',
-          style.chip,
-        )}
-      >
-        {style.label}
-      </span>
+      {statusPresentation(style.label) ? <StatusBadge label={style.label} /> : (
+        <span className={cn('inline-flex min-h-[26px] items-center rounded-full px-2.5 text-xs font-semibold whitespace-nowrap', style.chip)}>
+          {style.label}
+        </span>
+      )}
     </MemberOriginLink>
   )
 }

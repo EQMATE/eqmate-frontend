@@ -1,3 +1,5 @@
+import StatusBadge from '../../../components/member/StatusBadge'
+import { awaitingInspection } from '../../borrowing/status-labels'
 import { useEffect, useRef, useState } from 'react'
 import { Check, ChevronDown, ChevronRight, MapPin, X } from 'lucide-react'
 import { Link } from 'react-router-dom'
@@ -102,7 +104,7 @@ export default function DropoffReceipt({ id }: { id: string }) {
     if (evidence.current) evidence.current.scrollTop = 0
   }, [reviewStep])
 
-  const backTo = '/member/borrowings'
+  const backTo = record ? `/member/borrowings/${record.requestId}` : '/member/borrowings'
   if (!record)
     return (
       <>
@@ -240,11 +242,7 @@ export default function DropoffReceipt({ id }: { id: string }) {
         </section>
         <section className={`${card} flex items-center justify-between gap-2 px-4 py-3`}>
           <div>
-            <h2
-              className={`text-sm font-bold ${closed ? 'text-tone-success' : 'text-tone-warning'}`}
-            >
-              {closed ? 'ตรวจรับแล้ว' : 'รอสรุปคะแนน'}
-            </h2>
+            <h2><StatusBadge label={closed ? 'ตรวจรับแล้ว' : awaitingInspection} size="md" /></h2>
             <p className="text-xs text-ink-muted">
               {closed ? inspected?.inspection : 'เมื่อ Staff ปิดรายการ'}
             </p>

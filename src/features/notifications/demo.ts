@@ -1,4 +1,9 @@
+import { timeSpan } from '../returns/dropoff-display'
 import type { Notice } from './summary'
+
+const pickupReminderAt = Date.parse('2026-11-26T12:30:00+07:00')
+const pickupDeadline = Date.parse('2026-11-27T12:00:00+07:00')
+const pickupTimeLeft = timeSpan((pickupDeadline - pickupReminderAt) / 60_000)
 
 export const memberDemoNotices: Notice[] = [
   {
@@ -40,15 +45,15 @@ export const memberDemoNotices: Notice[] = [
     kind: 'waiting',
     meta: 'ชมรมดนตรี',
     date: '12:30',
-    title: 'เหลือเวลารับไมโครโฟนไม่ถึง 24 ชม.',
+    title: `เหลือ ${pickupTimeLeft} สำหรับรับไมโครโฟน`,
     body: 'ไปรับที่ห้องชมรมดนตรีก่อนวันศุกร์ที่ 27 พ.ย. เวลา 12:00 ถ้าไม่มารับ คำขอจะถูกยกเลิกอัตโนมัติ',
-    to: '/member/borrowings/TX-MU-002/pickup',
+    to: '/member/borrowings/TX-MU-002/pickup?step=arrival',
     action: 'ดูจุดรับ',
     todo: {
       title: 'ดนตรีในสวน',
       time: '12:00',
       badge: 'ศ. 27 พ.ย.',
-      note: 'เหลือ < 24 ชม.',
+      note: `เหลือ ${pickupTimeLeft}`,
       quantity: 1,
     },
   },
@@ -61,7 +66,7 @@ export const memberDemoNotices: Notice[] = [
     date: '11:05',
     title: 'อนุมัติแล้ว ไปรับได้เลย',
     body: 'ไปรับไมโครโฟนไร้สาย 1 ตัวได้ที่ห้องชมรมดนตรี ก่อนวันศุกร์ที่ 27 พ.ย. เวลา 12:00',
-    to: '/member/borrowings/TX-MU-002/pickup',
+    to: '/member/borrowings/TX-MU-002/pickup?step=arrival',
     action: 'ดูจุดรับ',
   },
   {

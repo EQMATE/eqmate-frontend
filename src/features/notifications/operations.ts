@@ -8,7 +8,7 @@ import { readSubmissions } from '../borrowing/submission'
 import { activationRequests } from '../clubs/club-directory'
 import { getEquipment, photographyClub } from '../equipment/catalog'
 import { getJoinRequests } from '../group-admin/joinRequests'
-import { findDropoff, pendingDropoffReceipt } from '../returns/dropoff'
+import { findDropoff, multiClubDropoffKey, pendingDropoffReceipt } from '../returns/dropoff'
 
 export const staffNoticesKey = (club = currentClub()) => ['staff', 'notifications', club] as const
 
@@ -74,6 +74,7 @@ function multiClubIssueNotices(club: string): OperationNotice[] {
       sessionStorage.getItem('eqmate-multi-club-loan-reports') ?? '[]',
     ) as {
       id: number
+      requestId?: string
       entries: {
         club: string
         code: string
@@ -83,14 +84,14 @@ function multiClubIssueNotices(club: string): OperationNotice[] {
         photos: string[]
       }[]
     }[]
-    return reports.flatMap(({ id, entries }) =>
+    return reports.flatMap(({ id, entries, requestId }) =>
       entries
         .filter((entry) => entry.club === club)
         .map((entry) => ({
           id: `multi-club-report:${id}:${entry.code}`,
           tag: 'ตรวจสอบ',
           title: 'สมาชิกแจ้งปัญหาก่อนคืน',
-          description: `TX-HK-002 · ${entry.name} · ${entry.kind}`,
+          description: `${requestId ?? 'TX-HK-002'} · ${entry.name} · ${entry.kind}`,
           detail: entry.note,
           photos: entry.photos,
         })),
@@ -100,8 +101,45 @@ function multiClubIssueNotices(club: string): OperationNotice[] {
   }
 }
 
+async function dropoffNotice(
+  requestId: string,
+  club: string,
+  receiptKey = requestId,
+): Promise<OperationNotice | null> {
+  const id = pendingDropoffReceipt(receiptKey)
+  if (!id) return null
+  const dropoff = await findDropoff(id).catch(() => undefined)
+  if (!dropoff || dropoff.club !== club || dropoff.requestId !== requestId) return null
+  return {
+    id: `dropoff:${dropoff.id}`,
+    tag: 'ตรวจสอบ',
+    title: 'สมาชิกวางคืนอุปกรณ์แล้ว รอตรวจรับ',
+    description: `${dropoff.requestId} · ${dropoff.title} · ${dropoff.units.length} ชิ้น`,
+    detail: [
+      dropoff.location,
+      ...dropoff.units.map((unit) =>
+        unit.issue
+          ? `${unit.name} (${unit.code}) · ${unit.issue.note}`
+          : `${unit.name} (${unit.code})`,
+      ),
+    ].join('\n'),
+    files: [
+      dropoff.placement,
+      ...(dropoff.additionalPlacementPhotos ?? []),
+      ...dropoff.units.flatMap((unit) => [
+        ...unit.photos,
+        ...(unit.issue?.photo ? [unit.issue.photo] : []),
+        ...(unit.issue?.additionalPhotos ?? []),
+      ]),
+    ],
+    date: new Date(dropoff.submittedAt).toISOString(),
+  }
+}
+
 export async function getStaffNotices(club = currentClub()): Promise<OperationNotice[]> {
   const repeats = [...repeatRequests(club), ...multiClubIssueNotices(club)]
+  const multiClubDropoff = await dropoffNotice('TX-HK-002', club, multiClubDropoffKey(club))
+  if (multiClubDropoff) repeats.unshift(multiClubDropoff)
   if (club !== photographyClub) return repeats
 
   const handovers = readHandovers()
@@ -225,36 +263,7 @@ export async function getStaffNotices(club = currentClub()): Promise<OperationNo
   )
 
   const dropoffs = await Promise.all(
-    memberRequests.map(async (request): Promise<OperationNotice | null> => {
-      const id = pendingDropoffReceipt(request.id)
-      if (!id) return null
-      const dropoff = await findDropoff(id).catch(() => undefined)
-      if (!dropoff || dropoff.club !== club || dropoff.requestId !== request.id) return null
-      return {
-        id: `dropoff:${dropoff.id}`,
-        tag: 'ตรวจสอบ',
-        title: 'สมาชิกวางคืนอุปกรณ์แล้ว รอตรวจรับ',
-        description: `${dropoff.requestId} · ${dropoff.title} · ${dropoff.units.length} ชิ้น`,
-        detail: [
-          dropoff.location,
-          ...dropoff.units.map((unit) =>
-            unit.issue
-              ? `${unit.name} (${unit.code}) · ${unit.issue.note}`
-              : `${unit.name} (${unit.code})`,
-          ),
-        ].join('\n'),
-        files: [
-          dropoff.placement,
-          ...(dropoff.additionalPlacementPhotos ?? []),
-          ...dropoff.units.flatMap((unit) => [
-            ...unit.photos,
-            ...(unit.issue?.photo ? [unit.issue.photo] : []),
-            ...(unit.issue?.additionalPhotos ?? []),
-          ]),
-        ],
-        date: new Date(dropoff.submittedAt).toISOString(),
-      }
-    }),
+    memberRequests.map((request) => dropoffNotice(request.id, club)),
   )
 
   return [...dropoffs.filter((notice) => notice !== null), ...notices].sort((a, b) =>

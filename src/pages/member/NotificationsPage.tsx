@@ -187,7 +187,7 @@ export default function NotificationsPage() {
                           overdue
                             ? 'bg-[#ffe3e1] text-[#a8231e]'
                             : pickup
-                              ? 'bg-[#fff0d4] text-[#8a5300]'
+                              ? 'bg-accent-soft text-accent-strong'
                               : 'bg-accent text-white',
                         )}
                       >
@@ -230,7 +230,7 @@ export default function NotificationsPage() {
                         {task.note}
                       </span>
                       {pickup && (
-                        <span className={cn(taskTag, 'bg-[#f0f2f9] text-[#4b5468]')}>
+                        <span className={cn(taskTag, 'bg-tone-danger-bg text-tone-danger')}>
                           <CircleX aria-hidden size={13} />
                           ไม่มารับ = ยกเลิก
                         </span>

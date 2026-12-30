@@ -20,14 +20,6 @@ const countClass =
 
 const sampleTodos = [
   {
-    id: 'sample-extra-photo',
-    title: 'Staff ขอรูปเลนส์เพิ่ม 1 รูป',
-    note: 'TX-PH-004 · ส่งรูปเพื่อปิดรายการคืน',
-    badge: 'ขอข้อมูลเพิ่ม',
-    dot: 'bg-[#e08a00]',
-    chip: 'bg-tone-warning-bg text-tone-warning',
-  },
-  {
     id: 'sample-lens-review',
     title: 'ผลตรวจ: เลนส์มีรอยขีด',
     note: 'TX-PH-003 · ไม่เห็นด้วย ขอทบทวนได้ถึง 30 ธ.ค. · ยังไม่หักคะแนน',
@@ -37,30 +29,10 @@ const sampleTodos = [
   },
 ]
 
-const defaultSampleTodos = [
-  ...sampleTodos,
-  {
-    id: 'sample-pickup',
-    title: 'ไปรับไมโครโฟนไร้สาย ×2',
-    note: 'TX-MU-005 · ห้องชมรมดนตรี ชั้น 2 · ก่อน 17:00 น.',
-    badge: 'รับวันนี้',
-    dot: 'bg-[#16864a]',
-    chip: 'bg-[#e2f3e6] text-[#1c6b36]',
-  },
-  {
-    id: 'sample-return',
-    title: 'คืนกล้อง Canon EOS 5D Mark IV ×2',
-    note: 'TX-PH-005 · ห้องชมรมถ่ายภาพ · ก่อน 15:00 น.',
-    badge: 'คืนวันนี้',
-    dot: 'bg-accent',
-    chip: 'bg-accent-soft text-accent-strong',
-  },
-]
-
 export default function HomePage() {
   const [params] = useSearchParams()
   const sampleDialog = useRef<HTMLDialogElement>(null)
-  const [sample, setSample] = useState<(typeof defaultSampleTodos)[number]>()
+  const [sample, setSample] = useState<(typeof sampleTodos)[number]>()
   if (params.get('view') === 'requests' || params.has('tab')) return <HomeRequestList />
 
   const scenario = params.get('case')
@@ -72,11 +44,7 @@ export default function HomePage() {
   const score = getScoreCase(scenario)
   const verified = getMemberNotices(scenario).filter((notice) => notice.verified)
   const todo = [
-    ...(scenario === 'new'
-      ? []
-      : scoreQuery && scenario !== 'normal'
-        ? sampleTodos
-        : defaultSampleTodos),
+    ...(scenario === 'new' ? [] : sampleTodos),
     ...score.actions.map((action) => ({
       id: action.title,
       title: action.title,

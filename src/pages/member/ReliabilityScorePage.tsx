@@ -238,7 +238,7 @@ export default function ReliabilityScorePage({ rules = false }: { rules?: boolea
               {lateReturn && (
                 <div className="member-flow-actions">
                   <MemberOriginLink
-                    to={`/member/borrowings/${lateReturn.requestId}/return${query}`}
+                    to={`/member/borrowings/${lateReturn.requestId}${query}`}
                   >
                     ดูรายละเอียดการยืม
                   </MemberOriginLink>

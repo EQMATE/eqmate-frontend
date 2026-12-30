@@ -1,3 +1,5 @@
+import StatusBadge from '../../../components/member/StatusBadge'
+import { statusPresentation } from '../status-labels'
 import Badge, { type BadgeTone } from '../../../components/ui/Badge'
 import Button from '../../../components/ui/Button'
 import { cardClass } from '../../../components/ui/card'
@@ -90,7 +92,7 @@ function DoneContent({ handover }: { handover: Handover }) {
       >
         <div className="flex items-center justify-between gap-2">
           <p className="text-body font-semibold text-text-card-title">บันทึกการคืน #{handover.code}</p>
-          <Badge tone={badge.tone}>{badge.label}</Badge>
+          {statusPresentation(badge.label) ? <StatusBadge label={badge.label} /> : <Badge tone={badge.tone}>{badge.label}</Badge>}
         </div>
         {last && (
           <p className="text-meta font-normal text-text-muted">

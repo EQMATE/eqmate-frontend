@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { saveRequestChange, undoPendingCancellation } from '../request-changes'
+import { cancelPendingRequest, pendingUndoWindow, undoPendingCancellation } from '../request-changes'
 import { approvedQuantity, type TrackedRequest } from '../tracking'
 import PendingRequestCancelSheet from './PendingRequestCancelSheet'
 import PendingRequestTicket from './PendingRequestTicket'
@@ -29,7 +29,6 @@ export default function PendingRequestFlow({
   query.delete('sheet')
   const suffix = query.size ? `?${query}` : ''
   query.set('sheet', '1')
-  const undoWindow = 10_000
   const recent =
     cancelledAt !== undefined &&
     state?.pendingCancelledAt === cancelledAt &&
@@ -43,7 +42,7 @@ export default function PendingRequestFlow({
     if (cancelledAt === undefined) return
     const timer = window.setTimeout(
       () => setExpiredCancellation(cancelledAt),
-      Math.max(0, cancelledAt + undoWindow - Date.now()),
+      Math.max(0, cancelledAt + pendingUndoWindow - Date.now()),
     )
     return () => window.clearTimeout(timer)
   }, [cancelledAt])
@@ -51,13 +50,8 @@ export default function PendingRequestFlow({
   function confirmCancellation(reason: string) {
     if (!canChange || !showSheet || request.status !== 'รออนุมัติ' || approvedQuantity(request) !== 0)
       return
-    const pendingCancelledAt = Date.now()
     try {
-      saveRequestChange(
-        request.id,
-        { kind: 'cancel', reason, pendingCancelledAt },
-        request.revision ?? 0,
-      )
+      const pendingCancelledAt = cancelPendingRequest(request.id, request.revision ?? 0, reason)
       navigate(base + suffix, { replace: true, state: { ...state, pendingCancelledAt } })
     } catch {
       setError('บันทึกการยกเลิกไม่ได้ กรุณาเปิดข้อมูลล่าสุดแล้วลองอีกครั้ง')
@@ -65,7 +59,7 @@ export default function PendingRequestFlow({
   }
 
   function undo() {
-    if (!recent || cancelledAt === undefined || Date.now() >= cancelledAt + undoWindow) return
+    if (!recent || cancelledAt === undefined || Date.now() >= cancelledAt + pendingUndoWindow) return
     try {
       undoPendingCancellation(request.id, request.revision ?? 0, cancelledAt)
       setError('')

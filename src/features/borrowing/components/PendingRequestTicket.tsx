@@ -1,5 +1,6 @@
+import StatusBadge from '../../../components/member/StatusBadge'
 import type { ReactNode } from 'react'
-import { ArrowRight, Check, ChevronLeft, Hourglass, Package, X } from 'lucide-react'
+import { ArrowRight, Check, ChevronLeft, Package, X } from 'lucide-react'
 import { Link, useLocation } from 'react-router-dom'
 import StaffContactCard from '../../../components/member/StaffContactCard'
 import { cn } from '../../../utils/cn'
@@ -60,6 +61,21 @@ function PrimaryLink({
         <ArrowRight size={18} aria-hidden />
       </span>
     </Link>
+  )
+}
+
+export function CancellationUndo({ onUndo }: { onUndo: () => void }) {
+  return (
+                <div className="mx-auto flex min-h-12 items-center gap-3.5 rounded-full bg-ink py-1.5 pr-2 pl-[18px] text-sm font-semibold text-white shadow-[0_10px_24px_#14183c4d]">
+                  <p role="status">ยกเลิกคำขอแล้ว</p>
+                  <button
+                    type="button"
+                    onClick={onUndo}
+                    className="tap inline-flex h-[34px] items-center rounded-full bg-white/15 px-3.5 text-[#c7d2fe]"
+                  >
+                    เลิกทำ
+                  </button>
+                </div>
   )
 }
 
@@ -168,12 +184,7 @@ export default function PendingRequestTicket({
             <p className="min-w-0 text-sm">
               {equipmentSummary} · {quantity} ชิ้น
             </p>
-            {!cancelled && (
-              <span className="inline-flex min-h-[30px] shrink-0 items-center gap-1.5 rounded-full bg-[#f0f2f8] px-3 text-[13px] font-semibold text-ink-muted">
-                <Hourglass size={14} aria-hidden />
-                {request.status}
-              </span>
-            )}
+            {!cancelled && <StatusBadge label={request.status} size="md" />}
           </div>
         </section>
         {!cancelled && (
@@ -316,16 +327,7 @@ export default function PendingRequestTicket({
           {cancelled ? (
             <>
               {onUndo && (
-                <div className="mx-auto flex min-h-12 items-center gap-3.5 rounded-full bg-ink py-1.5 pr-2 pl-[18px] text-sm font-semibold text-white shadow-[0_10px_24px_#14183c4d]">
-                  <p role="status">ยกเลิกคำขอแล้ว</p>
-                  <button
-                    type="button"
-                    onClick={onUndo}
-                    className="tap inline-flex h-[34px] items-center rounded-full bg-white/15 px-3.5 text-[#c7d2fe]"
-                  >
-                    เลิกทำ
-                  </button>
-                </div>
+                <CancellationUndo onUndo={onUndo} />
               )}
               {undoError && (
                 <p role="alert" className="text-center text-sm text-[#a8231e]">

@@ -4,6 +4,10 @@ import tent from '../../assets/member/account/club-tent.svg'
 export type DemoUnit = { name: string; code: string; image?: string }
 export type DemoClub = { name: string; place: string; spot: string; units: DemoUnit[] }
 export const demoScenarios = [
+  { id: 'single-item', label: '1 ชมรม · 1 รายการ' },
+  { id: 'single-club', label: '1 ชมรม · หลายรายการ' },
+  { id: 'one-item-per-club', label: 'หลายชมรม · ชมรมละ 1 รายการ' },
+  { id: 'multiple-items', label: 'หลายชมรม · หลายรายการต่อชมรม' },
   { id: 'empty', label: '2 ชมรม · ยังไม่ถ่ายรูป' },
   { id: 'in-progress', label: '2 ชมรม · ถ่ายรูปบางส่วน' },
   { id: 'seven', label: '7 ชมรม · กำลังวางของ' },
@@ -11,7 +15,6 @@ export const demoScenarios = [
   { id: 'gallery', label: 'ดูรูปในป๊อปอัป' },
   { id: 'due-soon', label: '2 ชมรม · เหลือ 45 นาที' },
   { id: 'overdue', label: '2 ชมรม · เลยกำหนด คืนแล้ว 1 ชมรม' },
-  { id: 'multiple-items', label: '2 ชมรม · หลายชิ้นต่อชมรม' },
 ] as const
 
 export type DemoScenario = (typeof demoScenarios)[number]['id']
@@ -63,7 +66,8 @@ const clubs: DemoClub[] = [
 
 export function getMultiClubDemo(scenario: DemoScenario) {
   const placementStep = ['seven', 'comparison', 'gallery'].includes(scenario)
-  const selected = placementStep ? clubs : clubs.slice(0, 2)
+  const singleClub = scenario === 'single-item' || scenario === 'single-club'
+  const selected = placementStep ? clubs : clubs.slice(0, singleClub ? 1 : 2)
   return {
     placementStep,
     clubs: selected.map((club, index) => {
@@ -81,7 +85,7 @@ export function getMultiClubDemo(scenario: DemoScenario) {
                 ? [0, 1]
                 : []
             : [],
-        units: (scenario === 'multiple-items'
+        units: (scenario === 'multiple-items' || scenario === 'single-club'
           ? [
               ...club.units,
               index === 0

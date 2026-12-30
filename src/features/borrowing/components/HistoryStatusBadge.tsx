@@ -1,3 +1,5 @@
+import StatusBadge from '../../../components/member/StatusBadge'
+import { statusPresentation } from '../status-labels'
 import { cn } from '../../../utils/cn'
 import type { HandoverHistoryStatus } from '../handoverHistory'
 import type { HistoryStatus } from '../requestList'
@@ -22,5 +24,6 @@ const historyBadge: Record<HistoryStatus | HandoverHistoryStatus, { label: strin
 /** The request list's ประวัติ badge, shared with the handover history. */
 export default function HistoryStatusBadge({ status }: { status: HistoryStatus | HandoverHistoryStatus }) {
   const badge = historyBadge[status]
+  if (statusPresentation(badge.label)) return <StatusBadge label={badge.label} />
   return <span className={cn(cardPill, 'shrink-0 justify-center border px-3', badge.className)}>{badge.label}</span>
 }

@@ -11,6 +11,7 @@ import {
   TriangleAlert,
   X,
 } from 'lucide-react'
+import StatusBadge from '../StatusBadge'
 import MemberOriginLink from '../MemberOriginLink'
 import { cn } from '../../../utils/cn'
 import { dateLabel, dateLocale } from './timeline-rows'
@@ -30,6 +31,7 @@ export default function TimelineCard({
   showDate,
   last,
   historySearch,
+  onCancel,
   calendar = false,
 }: {
   row: TimelineRow
@@ -37,6 +39,7 @@ export default function TimelineCard({
   showDate: boolean
   last: boolean
   historySearch: string
+  onCancel: (row: TimelineRow) => void
   calendar?: boolean
 }) {
   const { Icon, className } = badges[row.tone]
@@ -44,6 +47,7 @@ export default function TimelineCard({
     dateLabel(row.date, { dateStyle: 'short' }) ===
     new Intl.DateTimeFormat(dateLocale, { dateStyle: 'short', timeZone: 'Asia/Bangkok' }).format()
   const state = { historySearch: historySearch ? `?${historySearch}` : '' }
+  const pending = tab === 'requests' && row.tone === 'pending'
   const rejected = tab === 'requests' && row.tone === 'rejected'
   const pickup = tab === 'requests' && (row.tone === 'ready' || row.tone === 'warning')
   const PanelIcon = rejected ? CircleX : pickup ? MapPin : tab === 'requests' ? CalendarDays : Clock
@@ -108,7 +112,9 @@ export default function TimelineCard({
                   .replace('วัน', '')
                   .replace('พฤหัสบดี', 'พฤหัส')}
               </span>
-              <strong className="text-[27px] leading-8">{Number(row.date.slice(-2))}</strong>
+              <strong className={cn('text-[27px] leading-8', pending && 'text-accent')}>
+                {Number(row.date.slice(-2))}
+              </strong>
               <span>{dateLabel(row.date, { month: 'short' })}</span>
             </div>
           )}
@@ -127,15 +133,19 @@ export default function TimelineCard({
         )}
       >
         <div className="flex items-center justify-between gap-2">
-          <span
-            className={cn(
-              'inline-flex min-h-6 items-center gap-1 rounded-full px-2 text-xs font-semibold',
-              className,
-            )}
-          >
-            <Icon size={12} aria-hidden />
-            {row.status}
-          </span>
+          {pending ? (
+            <StatusBadge label={row.status} />
+          ) : (
+            <span
+              className={cn(
+                'inline-flex min-h-6 items-center gap-1 rounded-full px-2 text-xs font-semibold',
+                className,
+              )}
+            >
+              <Icon size={12} aria-hidden />
+              {row.status}
+            </span>
+          )}
           <MemberOriginLink
             to={row.detail}
             state={state}
@@ -157,13 +167,14 @@ export default function TimelineCard({
         <div
           className={cn(
             'flex items-center gap-2.5 rounded-2xl px-3 py-2.5',
-            rejected ? 'bg-[#fff1f0]' : 'bg-[#f2f4fa]',
+            rejected ? 'bg-[#fff1f0]' : pending ? 'bg-accent-soft' : 'bg-[#f2f4fa]',
           )}
         >
           <span
             className={cn(
-              'grid size-9 shrink-0 place-items-center self-start rounded-xl bg-white',
-              rejected ? 'text-[#a8231e]' : 'text-accent',
+              'grid size-9 shrink-0 place-items-center self-start rounded-xl',
+              pending ? 'bg-accent text-white' : 'bg-white',
+              !pending && (rejected ? 'text-[#a8231e]' : 'text-accent'),
             )}
           >
             <PanelIcon size={16} aria-hidden />
@@ -175,21 +186,24 @@ export default function TimelineCard({
               <p className="mt-0.5 text-xs leading-[18px] text-ink-muted">{secondary}</p>
             )}
           </div>
-          {tab === 'requests' && row.tone === 'pending' && (
-            <span className="shrink-0 text-[15px] font-bold text-accent">{days} วัน</span>
+          {pending && (
+            <span className="shrink-0 rounded-full bg-white px-2 py-1 text-[13px] font-semibold text-accent-strong">
+              {days} วัน
+            </span>
           )}
         </div>
         {row.note && <p className="-mt-1 px-1 text-xs text-ink-muted">{row.note}</p>}
-        {row.cancelTo && row.editTo ? (
+        {row.cancellableRequest && row.editTo ? (
           <div className="grid grid-cols-2 gap-2">
-            <MemberOriginLink
-              to={row.cancelTo}
-              state={state}
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              onClick={() => onCancel(row)}
               className="tap flex min-h-[50px] items-center justify-center gap-1.5 rounded-full px-1 text-center text-sm font-semibold ring-[1.5px] ring-inset ring-[#d4d9ee]"
             >
               <X size={15} aria-hidden />
               ยกเลิกคำขอ
-            </MemberOriginLink>
+            </button>
             <MemberOriginLink
               to={row.editTo}
               state={state}

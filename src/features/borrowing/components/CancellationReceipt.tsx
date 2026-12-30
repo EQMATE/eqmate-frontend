@@ -1,3 +1,4 @@
+import StatusBadge from '../../../components/member/StatusBadge'
 import { Link } from 'react-router-dom'
 import MemberFlowHeading from '../../../components/common/MemberFlowHeading'
 import { getEquipment } from '../../equipment/catalog'
@@ -36,9 +37,7 @@ export default function CancellationReceipt({
             </strong>
             <p>{activity.title}</p>
           </div>
-          <strong className="member-request-status" data-status={request.status}>
-            {request.status}
-          </strong>
+          <StatusBadge label={request.status} />
         </section>
         <h2>รายการอุปกรณ์เดิม</h2>
         {request.items.map((line) => {

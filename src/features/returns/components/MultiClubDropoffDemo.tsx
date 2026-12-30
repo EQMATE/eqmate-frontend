@@ -1,6 +1,13 @@
+import StatusBadge from '../../../components/member/StatusBadge'
+import { awaitingInspection } from '../../borrowing/status-labels'
 import ReturnUnitEvidence from './ReturnUnitEvidence'
 import { Capture, Photo } from './ReturnEvidencePhotos'
-import type { UnitEvidence } from '../dropoff'
+import {
+  multiClubDropoffKey,
+  pendingDropoffReceipt,
+  submitDropoff,
+  type UnitEvidence,
+} from '../dropoff'
 import StaffCallDialog from '../../../components/member/StaffCallDialog'
 import { useEffect, useRef, useState } from 'react'
 import {
@@ -84,9 +91,19 @@ function PlacementPhoto({ photo }: { photo: number | File }) {
 }
 
 export default function MultiClubDropoffDemo({ scenario }: { scenario: DemoScenario }) {
-  const [clubs, setClubs] = useState<ClubProgress[]>(() => getMultiClubDemo(scenario).clubs)
+  const [clubs, setClubs] = useState<ClubProgress[]>(() =>
+    getMultiClubDemo(scenario).clubs.map((club) => ({
+      ...club,
+      returned:
+        club.returned ||
+        (scenario === 'empty' &&
+          Boolean(pendingDropoffReceipt(multiClubDropoffKey(`ชมรม${club.name}`)))),
+    })),
+  )
   const [step, setStep] = useState(() => (getMultiClubDemo(scenario).placementStep ? 1 : 0))
-  const [open, setOpen] = useState<number | null>(0)
+  const [open, setOpen] = useState<number | null>(() => clubs.findIndex((club) => !club.returned))
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
   const [view, setView] = useState<GalleryView | null>(() =>
     scenario === 'gallery' ? { club: 0, tab: 'mine', photo: 0 } : null,
   )
@@ -100,7 +117,7 @@ export default function MultiClubDropoffDemo({ scenario }: { scenario: DemoScena
   const count = clubs.reduce((sum, club) => sum + club.units.length, 0)
   const dueAt = Date.parse('2026-11-25T15:00:00+07:00')
   const minutesLeft = scenario === 'due-soon' ? 45 : scenario === 'overdue' ? -135 : 120
-  const { now } = useReturnClock(dueAt - minutesLeft * 60_000)
+  const { now, timeOfSubmission } = useReturnClock(dueAt - minutesLeft * 60_000)
   const deadline = returnDeadline(dueAt, now)
 
   useEffect(() => {
@@ -139,11 +156,52 @@ export default function MultiClubDropoffDemo({ scenario }: { scenario: DemoScena
     window.scrollTo(0, 0)
   }
 
-  function confirm(index: number) {
-    updateClub(index, (club) =>
-      ready(club) && club.placement.length > 0 ? { ...club, returned: true } : club,
-    )
-    setOpen(clubs.findIndex((club, i) => i !== index && !club.returned))
+  async function confirm(index: number) {
+    const club = clubs[index]
+    if (saving || !ready(club) || club.returned || !club.placement.length) return
+    if (scenario === 'empty') {
+      const [placement, ...additionalPlacementPhotos] = club.placement.filter(
+        (photo): photo is File => typeof photo !== 'number',
+      )
+      if (!placement) return
+      const name = `ชมรม${club.name}`
+      const key = multiClubDropoffKey(name)
+      setSaving(true)
+      setError('')
+      try {
+        await submitDropoff(
+          {
+            id: `drop-hk-002-${index}`,
+            requestId: 'TX-HK-002',
+            title: 'ค่ายอาสาดอยสุเทพ',
+            location: `ห้องชมรม${club.name} · ${club.place}`,
+            club: name,
+            submittedAt: timeOfSubmission(),
+            dueAt,
+            placement,
+            additionalPlacementPhotos,
+            units: club.units.map((unit) => ({
+              name: unit.name,
+              code: unit.code,
+              photos: [],
+              ...unit.evidence,
+            })),
+          },
+          key,
+        )
+      } catch {
+        setError('บันทึกหลักฐานการคืนไม่ได้ กรุณาลองอีกครั้ง')
+        return
+      } finally {
+        setSaving(false)
+      }
+    }
+    updateClub(index, (current) => ({ ...current, returned: true }))
+    setOpen(clubs.findIndex((current, i) => i !== index && !current.returned))
+  }
+
+  function openEvidence(index: number) {
+    setView({ club: index, tab: 'mine', photo: 0 })
   }
 
   function openContact(name: string) {
@@ -262,7 +320,7 @@ export default function MultiClubDropoffDemo({ scenario }: { scenario: DemoScena
                     </small>
                     <h3>ชมรม{club.name}</h3>
                   </div>
-                  <b data-returned={club.returned}>{club.returned ? 'คืนแล้ว' : 'ยังไม่คืน'}</b>
+                  <StatusBadge size="md" label={club.returned ? awaitingInspection : 'ยังไม่คืน'} />
                 </div>
                 {club.units.map((unit, unitIndex) => (
                   <div className="mc-unit" key={unit.code}>
@@ -409,10 +467,10 @@ export default function MultiClubDropoffDemo({ scenario }: { scenario: DemoScena
                       {club.placement.length ? (
                         <button
                           className="mc-action"
-                          disabled={!ready(club)}
+                          disabled={!ready(club) || saving}
                           onClick={() => confirm(index)}
                         >
-                          ยืนยันการคืน
+                          {saving ? 'กำลังบันทึก…' : 'ยืนยันการคืน'}
                         </button>
                       ) : (
                         <Capture
@@ -441,9 +499,11 @@ export default function MultiClubDropoffDemo({ scenario }: { scenario: DemoScena
                         club.returned && (
                           <li key={club.name}>
                             <span>ชมรม{club.name}</span>
-                            <button onClick={() => setView({ club: index, tab: 'mine', photo: 0 })}>
-                              ดูหลักฐาน
-                            </button>
+                            {scenario === 'empty' ? (
+                              <Link to={`/member/returns/drop-hk-002-${index}`}>ดูหลักฐาน</Link>
+                            ) : (
+                              <button onClick={() => openEvidence(index)}>ดูหลักฐาน</button>
+                            )}
                           </li>
                         ),
                     )}
@@ -453,6 +513,12 @@ export default function MultiClubDropoffDemo({ scenario }: { scenario: DemoScena
             )}
             {remaining === 0 && finish}
           </>
+        )}
+
+        {error && (
+          <p role="alert" className="text-center text-tone-danger">
+            {error}
+          </p>
         )}
 
         {step === 2 && (
@@ -466,14 +532,19 @@ export default function MultiClubDropoffDemo({ scenario }: { scenario: DemoScena
               {clubs.map((club, index) => (
                 <li key={club.name}>
                   <span>ชมรม{club.name}</span>
-                  <button onClick={() => setView({ club: index, tab: 'mine', photo: 0 })}>
-                    ดูหลักฐาน
-                  </button>
+                  {scenario === 'empty' ? (
+                    <Link to={`/member/returns/drop-hk-002-${index}`}>ดูหลักฐาน</Link>
+                  ) : (
+                    <button onClick={() => openEvidence(index)}>ดูหลักฐาน</button>
+                  )}
                 </li>
               ))}
             </ul>
-            <Link className="mc-action" to="/member/borrowings">
-              กลับรายการยืม
+            <Link
+              className="mc-action"
+              to={scenario === 'empty' ? '/member/borrowings/TX-HK-002' : '/member/borrowings'}
+            >
+              {scenario === 'empty' ? 'ดูรายละเอียดการยืม' : 'กลับรายการยืม'}
             </Link>
           </section>
         )}

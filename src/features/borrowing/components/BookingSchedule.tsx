@@ -105,7 +105,7 @@ export default function BookingSchedule({
             )}
             <dl className="member-review-times">
               <div>
-                <dt>{actualPickup ? 'เวลารับจริง' : pickupUntil ? 'ช่วงเวลารับ' : 'วันที่รับอุปกรณ์'}</dt>
+                <dt>{actualPickup ? (confirmed ? 'เวลารับจริง' : 'สถานะการรับ') : pickupUntil ? 'ช่วงเวลารับ' : 'วันที่รับอุปกรณ์'}</dt>
                 {confirmed ? (
                   <>
                     <dd>
@@ -118,7 +118,7 @@ export default function BookingSchedule({
                     </dd>
                   </>
                 ) : actualPickup ? (
-                  <dd>เวลาไม่ได้บันทึก</dd>
+                  <dd>รับอุปกรณ์แล้ว</dd>
                 ) : (
                   <>
                     <dd>

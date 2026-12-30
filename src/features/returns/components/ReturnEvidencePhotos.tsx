@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
-import { Camera, ChevronLeft, ChevronRight } from 'lucide-react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Camera, ChevronLeft, ChevronRight, X } from 'lucide-react'
 
 export function Photo({
   file,
@@ -24,6 +24,8 @@ export function Capture({
   multiple = false,
   placement = false,
   needsPhoto = true,
+  disabled = false,
+  accept = 'image/*',
 }: {
   label: string
   inputId?: string
@@ -31,6 +33,8 @@ export function Capture({
   multiple?: boolean
   placement?: boolean
   needsPhoto?: boolean
+  disabled?: boolean
+  accept?: string
 }) {
   return (
     <label
@@ -51,7 +55,8 @@ export function Capture({
         aria-label={label}
         className="absolute inset-0 size-full cursor-pointer opacity-0"
         type="file"
-        accept="image/*"
+        accept={accept}
+        disabled={disabled}
         multiple={multiple}
         onChange={(event) => {
           const files = Array.from(event.target.files ?? []).filter((file) =>
@@ -62,6 +67,89 @@ export function Capture({
         }}
       />
     </label>
+  )
+}
+
+export function EvidencePhotoGrid({
+  title,
+  photos,
+  minimum,
+  label,
+  onFiles,
+  onRemove,
+  seededCount = 0,
+  seededPreviews,
+  inputId,
+  disabled,
+  accept,
+  removeLabel,
+}: {
+  title: string
+  photos: (File | string)[]
+  minimum: number
+  label: string
+  onFiles: (files: File[]) => void
+  onRemove: (index: number) => void
+  seededCount?: number
+  seededPreviews?: ReactNode
+  inputId?: string
+  disabled?: boolean
+  accept?: string
+  removeLabel: (index: number) => string
+}) {
+  const count = seededCount + photos.length
+  const complete = count >= minimum
+  return (
+    <>
+      <div className="flex items-baseline justify-between gap-2">
+        <h3 className="text-sm font-semibold">{title}</h3>
+        <span
+          aria-live="polite"
+          className={`text-xs font-semibold ${complete ? 'text-tone-success' : 'text-tone-danger'}`}
+        >
+          {complete ? `${count} รูป · ครบแล้ว` : `${count}/${minimum} รูป`}
+        </span>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {seededPreviews}
+        {photos.map((photo, index) => (
+          <div
+            key={index}
+            className="relative grid size-[72px] place-items-center overflow-hidden rounded-2xl bg-[#e4e2f2]"
+          >
+            {typeof photo === 'string' ? (
+              <img
+                src={photo}
+                alt={`${title} รูปที่ ${index + 1}`}
+                className="size-full object-cover"
+              />
+            ) : (
+              <Photo file={photo} />
+            )}
+            <button
+              type="button"
+              className="absolute top-1 right-1 grid size-5 place-items-center rounded-full bg-[#4b4b56] text-white"
+              aria-label={removeLabel(index)}
+              disabled={disabled}
+              onClick={() => onRemove(index)}
+            >
+              <X aria-hidden size={13} />
+            </button>
+          </div>
+        ))}
+        {count < 8 && (
+          <Capture
+            multiple
+            needsPhoto={!complete}
+            inputId={inputId}
+            label={label}
+            disabled={disabled}
+            accept={accept}
+            onFiles={onFiles}
+          />
+        )}
+      </div>
+    </>
   )
 }
 

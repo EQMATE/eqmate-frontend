@@ -1,4 +1,4 @@
-import MultiClubLoanDetail from '../../features/returns/components/MultiClubLoanDetail'
+import LoanDetail from '../../features/returns/components/LoanDetail'
 import { pendingDropoffReceipt } from '../../features/returns/dropoff'
 import { Navigate, Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import MemberFlowHeading from '../../components/common/MemberFlowHeading'
@@ -32,7 +32,9 @@ export default function ReturnDetailPage() {
     ? demoScenarios.find(({ id }) => id === params.get('demo'))
     : undefined
   if (demo) return <MultiClubDropoffDemo key={demo.id} scenario={demo.id} />
-  if (requestId === 'TX-HK-002' && !params.has('state')) return <MultiClubLoanDetail />
+  if (requestId === 'TX-HK-002' && !params.has('state')) return <LoanDetail />
+  if (requestId && params.get('view') === 'details')
+    return <Navigate replace to={`/member/borrowings/${requestId}${scoreCaseQuery(params.get('case'))}`} />
   return <ReturnDetail />
 }
 
@@ -202,7 +204,7 @@ function ReturnDetail() {
   return (
     <>
       <MemberFlowHeading
-        title={early ? 'คืนอุปกรณ์ก่อนกำหนด' : 'รายละเอียดการยืม'}
+        title={early ? 'คืนอุปกรณ์ก่อนกำหนด' : showRecordedReturn ? 'ประวัติการคืน' : 'รายละเอียดการคืน'}
         backTo={state?.fromHome ? '/member' : backTo}
         backLabel={state?.fromHome ? 'กลับหน้าแรก' : 'กลับไปรายการยืม'}
       />

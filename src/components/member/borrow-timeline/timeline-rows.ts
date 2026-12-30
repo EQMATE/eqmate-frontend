@@ -1,5 +1,6 @@
 import { getDueLoans } from '../../../features/borrowing/home-summary'
 import {
+  type TrackedRequest,
   approvedQuantity,
   canChangeRequest,
   getActivities,
@@ -37,7 +38,7 @@ export type TimelineRow = {
   action?: { label: string; to: string }
   note?: string
   reason?: string
-  cancelTo?: string
+  cancellableRequest?: TrackedRequest
   editTo?: string
 }
 export const dateLocale = 'th-TH'
@@ -118,10 +119,7 @@ export function timelineRows(scenario: string | null): Record<Tab, TimelineRow[]
             ? { label: 'ดูอุปกรณ์ที่ได้รับ', to: detail }
             : undefined,
         reason: rejected ? request.rejectionReason : partial ? request.approvalNote : undefined,
-        cancelTo:
-          pending && canChange
-            ? `/member/borrowings/${request.id}/cancel?sheet=1${query.replace('?', '&')}`
-            : undefined,
+        cancellableRequest: pending && canChange && approvedQuantity(request) === 0 ? request : undefined,
         editTo: pending && canChange ? `/member/borrowings/${request.id}/edit${query}` : undefined,
         note: request.pickupUntil ? `รับของภายใน ${request.pickupUntil} น.` : undefined,
       })

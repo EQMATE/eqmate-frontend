@@ -1,3 +1,4 @@
+import StatusBadge from '../../../components/member/StatusBadge'
 import Icon from '../../../components/ui/Icon'
 import PhotoTile from '../../../components/ui/PhotoTile'
 import { MOCK_NOW } from '../../../services/mockToday'
@@ -106,9 +107,7 @@ export default function HandoverReceipt({ handover }: { handover: Handover }) {
           <p className="text-micro font-bold tracking-[2px] text-text-on-brand-soft">
             HANDOVER RECEIPT
           </p>
-          <p className="rounded-pill bg-white px-[9px] py-[3px] text-micro whitespace-nowrap text-brand-primary">
-            {receiptStatus(handover)}
-          </p>
+          <StatusBadge label={receiptStatus(handover)} />
         </div>
         <h2 className="text-ticket-qty">{handover.receiptCode}</h2>
         <p className="text-caption font-medium text-white/90">

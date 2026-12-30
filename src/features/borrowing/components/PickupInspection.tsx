@@ -1,9 +1,10 @@
 import { useRef, useState } from 'react'
-import { ArrowRight, Camera, Check, Package } from 'lucide-react'
+import { ArrowRight, Check, ChevronDown, Package, TriangleAlert } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import { cn } from '../../../utils/cn'
+import { EvidencePhotoGrid } from '../../returns/components/ReturnEvidencePhotos'
 import { getEquipment } from '../../equipment/catalog'
-import { readPickupPhoto } from '../pickup'
+import { pickupIssues, readPickupPhoto } from '../pickup'
 import { RequestStateChangedError, saveRequestChange } from '../request-changes'
 import type { TrackedRequest } from '../tracking'
 import { PickupTicket } from './PickupArrival'
@@ -18,64 +19,23 @@ type Props = {
 type UnitInspection = {
   checked?: boolean
   defect?: boolean
-  photo?: string
+  defectPhotos?: string[]
 }
 
 const checks = ['ครบตามรายการ', 'เปิดเครื่องได้', 'ไม่มีรอยแตกหรือบุบ']
+const issueReasons = ['ได้รับอุปกรณ์ไม่ครบ', ...pickupIssues]
+const minPickupPhotos = 3
+const maxPickupPhotos = 8
 const photoFormats = 'image/png,image/jpeg,image/webp'
-
-function PhotoPicker({
-  label,
-  photo,
-  disabled,
-  onSelect,
-  onRemove,
-}: {
-  label: string
-  photo?: string
-  disabled: boolean
-  onSelect: (file: File) => void
-  onRemove: () => void
-}) {
-  return (
-    <div className="flex items-center gap-2">
-      <label className="relative flex size-16 shrink-0 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-[14px] border-2 border-dashed border-current/35 bg-white text-[11px] font-semibold focus-within:ring-2">
-        <Camera size={18} aria-hidden />
-        {photo ? 'เปลี่ยนรูป' : 'ถ่ายรูป'}
-        <input
-          type="file"
-          aria-label={label}
-          accept={photoFormats}
-          disabled={disabled}
-          className="absolute inset-0 cursor-pointer opacity-0"
-          onChange={(event) => {
-            const file = event.currentTarget.files?.[0]
-            if (file) onSelect(file)
-            event.currentTarget.value = ''
-          }}
-        />
-      </label>
-      {photo && (
-        <>
-          <img src={photo} alt={label} className="size-16 rounded-[14px] object-cover" />
-          <button
-            type="button"
-            disabled={disabled}
-            onClick={onRemove}
-            className="tap min-h-11 px-2 text-xs font-semibold"
-          >
-            ลบรูป
-          </button>
-        </>
-      )}
-    </div>
-  )
-}
 
 export default function PickupInspection({ request, activityTitle, backTo, doneTo }: Props) {
   const navigate = useNavigate()
   const [inspections, setInspections] = useState<Record<string, UnitInspection>>({})
-  const [commonPhoto, setCommonPhoto] = useState<string>()
+  const [overviewPhotos, setOverviewPhotos] = useState<string[]>([])
+  const [reporting, setReporting] = useState(false)
+  const [reason, setReason] = useState('')
+  const [note, setNote] = useState('')
+  const [issuePhotos, setIssuePhotos] = useState<string[]>([])
   const [reading, setReading] = useState(false)
   const [saving, setSaving] = useState(false)
   const [stale, setStale] = useState(false)
@@ -101,31 +61,56 @@ export default function PickupInspection({ request, activityTitle, backTo, doneT
     })),
   )
   const remaining = units.filter((unit) => !inspections[unit.key]?.checked).length
-  const defects = units.filter((unit) => inspections[unit.key]?.defect)
-  const defectPhotos = defects
-    .map((unit) => inspections[unit.key]?.photo)
-    .filter((photo) => photo !== undefined)
-  const photos = commonPhoto ? [...defectPhotos, commonPhoto] : defectPhotos
+  const defectPhotoGroups = units.flatMap(({ key }) =>
+    inspections[key]?.defect ? [inspections[key].defectPhotos ?? []] : [],
+  )
   const working = reading || saving
-  const valid =
+  const inspected =
     units.length > 0 &&
     !remaining &&
-    defects.length === defectPhotos.length &&
-    photos.length > 0 &&
+    defectPhotoGroups.every((photos) => photos.length >= minPickupPhotos)
+  const activePhotos = reporting ? issuePhotos : overviewPhotos
+  const setActivePhotos = reporting ? setIssuePhotos : setOverviewPhotos
+  const valid =
     !working &&
-    !stale
+    !stale &&
+    activePhotos.length >= minPickupPhotos &&
+    (reporting ? Boolean(reason) : inspected)
+
+  function photoGridProps(photos: string[], onChange: (photos: string[]) => void) {
+    return {
+      photos,
+      minimum: minPickupPhotos,
+      accept: photoFormats,
+      disabled: working || stale,
+      onRemove: (index: number) => {
+        setError('')
+        onChange(photos.filter((_, i) => i !== index))
+      },
+      onFiles: (files: File[]) => {
+        if (photos.length + files.length > maxPickupPhotos) {
+          setError(`แนบได้สูงสุด ${maxPickupPhotos} รูป กรุณาเลือกรูปให้น้อยลง`)
+          return
+        }
+        void attachPhotos(files, (added) => onChange([...photos, ...added]))
+      },
+    }
+  }
+
+  function toggleReport() {
+    setError('')
+    setReporting(!reporting)
+  }
 
   function update(key: string, change: Partial<UnitInspection>) {
     setInspections((current) => ({ ...current, [key]: { ...current[key], ...change } }))
   }
 
-  async function attachPhoto(file: File, key?: string) {
+  async function attachPhotos(files: File[], onRead: (photos: string[]) => void) {
     setReading(true)
     setError('')
     try {
-      const photo = await readPickupPhoto(file)
-      if (key === undefined) setCommonPhoto(photo)
-      else update(key, { photo })
+      onRead(await Promise.all(files.map(readPickupPhoto)))
     } catch {
       setError('อ่านรูปไม่ได้ กรุณาเลือกรูป PNG, JPEG หรือ WebP')
     } finally {
@@ -138,12 +123,22 @@ export default function PickupInspection({ request, activityTitle, backTo, doneT
     savingLock.current = true
     setSaving(true)
     setError('')
-    const quantities = Object.fromEntries(
-      unitGroups.map(({ item, quantity }) => [item.equipmentId, quantity]),
-    )
     try {
-      saveRequestChange(request.id, { kind: 'evidence', quantities, photos }, revision.current)
-      navigate(doneTo, { replace: true })
+      if (reporting) {
+        saveRequestChange(
+          request.id,
+          { kind: 'pickup-issue', reason, note: note.trim(), photos: issuePhotos },
+          revision.current,
+        )
+        navigate(`/member/borrowings/${request.id}/pickup?mode=reported`, { replace: true })
+      } else if (overviewPhotos.length) {
+        const quantities = Object.fromEntries(
+          unitGroups.map(({ item, quantity }) => [item.equipmentId, quantity]),
+        )
+        const photos = [...overviewPhotos, ...defectPhotoGroups.flat()]
+        saveRequestChange(request.id, { kind: 'evidence', quantities, photos }, revision.current)
+        navigate(doneTo, { replace: true })
+      }
     } catch (failure) {
       savingLock.current = false
       setSaving(false)
@@ -151,7 +146,7 @@ export default function PickupInspection({ request, activityTitle, backTo, doneT
         setStale(true)
         setError('สถานะคำขอเปลี่ยนแล้ว กรุณากลับไปเปิดข้อมูลล่าสุด')
       } else {
-        setError('บันทึกหลักฐานไม่สำเร็จ รูปที่เลือกยังอยู่ กรุณาลองอีกครั้ง')
+        setError('บันทึกไม่สำเร็จ ข้อมูลยังอยู่ กรุณาลองอีกครั้ง')
       }
     }
   }
@@ -177,7 +172,9 @@ export default function PickupInspection({ request, activityTitle, backTo, doneT
         onClick={save}
         className="tap flex h-[60px] items-center rounded-full bg-accent px-1.5 font-semibold text-white shadow-[0_10px_22px_#4f46e54d] disabled:bg-[#e3e7f1] disabled:text-ink-muted disabled:shadow-none"
       >
-        <span className="flex-1 pl-12 text-center">{saving ? 'กำลังบันทึก…' : 'ตรวจครบ รับของ'}</span>
+        <span className="flex-1 pl-12 text-center">
+          {saving ? 'กำลังบันทึก…' : reporting ? 'ส่งปัญหาให้ Staff' : 'ยืนยันรับอุปกรณ์'}
+        </span>
         <span
           className={cn(
             'grid size-12 shrink-0 place-items-center rounded-full',
@@ -204,7 +201,8 @@ export default function PickupInspection({ request, activityTitle, backTo, doneT
             ตรวจของ<span className="font-normal text-[#7b8499]"> ทีละชิ้น</span>
           </h2>
           <p className="mt-1 text-sm leading-[21px] text-ink-muted">
-            เจอตำหนิ ถ่ายรูปไว้ก่อนรับ เพื่อใช้เป็นหลักฐานตอนคืน
+            ถ่ายภาพรวม {minPickupPhotos}–{maxPickupPhotos} รูปก่อนรับ ถ้าพบตำหนิให้แนบรูปตำหนิอย่างน้อย{' '}
+            {minPickupPhotos} รูปต่อชิ้น
           </p>
         </div>
         {units.map((unit, index) => {
@@ -263,7 +261,7 @@ export default function PickupInspection({ request, activityTitle, backTo, doneT
                 )}
               >
                 <Check size={16} aria-hidden />
-                {inspection?.checked ? 'ตรวจแล้ว' : 'ตรวจแล้ว กดยืนยัน'}
+                {inspection?.checked ? 'ตรวจแล้ว' : 'ตรวจชิ้นนี้แล้ว'}
               </button>
               <button
                 type="button"
@@ -286,37 +284,107 @@ export default function PickupInspection({ request, activityTitle, backTo, doneT
               </button>
               {inspection?.defect && (
                 <div className="grid gap-2 rounded-2xl bg-[#fff0d4] px-3 py-2.5 text-[#8a5300]">
-                  <p className="text-[13px] font-semibold">ถ่ายรูปตำหนิไว้ก่อนรับไป</p>
-                  <PhotoPicker
+                  <EvidencePhotoGrid
+                    {...photoGridProps(inspection.defectPhotos ?? [], (defectPhotos) =>
+                      update(unit.key, { defectPhotos }),
+                    )}
+                    title="รูปตำหนิก่อนรับ *"
                     label={`เพิ่มรูปตำหนิ ${unit.code}`}
-                    photo={inspection.photo}
-                    disabled={working || stale}
-                    onSelect={(file) => void attachPhoto(file, unit.key)}
-                    onRemove={() => update(unit.key, { photo: undefined })}
+                    removeLabel={(index) => `ลบรูปตำหนิ ${unit.code} รูปที่ ${index + 1}`}
                   />
                 </div>
               )}
             </article>
           )
         })}
-        <Link
-          to={`/member/borrowings/${request.id}/pickup?mode=issue`}
-          className="tap justify-self-start px-1 py-1 text-sm font-semibold text-accent-strong underline"
-        >
-          แจ้งปัญหาหากได้รับอุปกรณ์ไม่ครบ
-        </Link>
-        {(!defects.length || commonPhoto) && (
-          <section
-            aria-label="ภาพหลักฐานการรับ"
-            className="grid gap-2 rounded-[26px] bg-white p-3.5 text-accent-strong"
+        <section className="rounded-[26px] bg-white p-3.5">
+          <button
+            type="button"
+            disabled={working || stale}
+            aria-expanded={reporting}
+            onClick={toggleReport}
+            className="tap flex min-h-11 w-full items-center gap-3 text-left"
           >
-            <h3 className="text-[15px] font-semibold text-ink">ภาพหลักฐานการรับ</h3>
-            <PhotoPicker
+            <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-[#fff0d4] text-[#8a5300]">
+              <TriangleAlert size={19} aria-hidden />
+            </span>
+            <span className="flex-1">
+              <span className="block text-[15px] font-semibold">ของไม่ครบหรือรับไม่ได้?</span>
+              <span className="block text-[13px] text-ink-muted">แจ้ง Staff ก่อนยืนยันรับของ</span>
+            </span>
+            <ChevronDown
+              size={18}
+              aria-hidden
+              className={cn('text-ink-muted', reporting && 'rotate-180')}
+            />
+          </button>
+          {reporting && (
+            <div className="mt-3 grid gap-3 rounded-2xl bg-[#fff0d4] p-3 text-sm text-[#8a5300]">
+              <fieldset className="grid gap-1.5" disabled={working || stale}>
+                <legend className="mb-2 font-semibold">เลือกปัญหาที่พบ *</legend>
+                {issueReasons.map((option) => (
+                  <label
+                    key={option}
+                    className="flex min-h-11 cursor-pointer items-center gap-2 rounded-xl bg-white px-3 text-ink"
+                  >
+                    <input
+                      type="radio"
+                      name="pickup-issue"
+                      value={option}
+                      checked={reason === option}
+                      onChange={() => setReason(option)}
+                      className="size-4 accent-accent"
+                    />
+                    {option}
+                  </label>
+                ))}
+              </fieldset>
+              <label className="grid gap-1.5 font-semibold">
+                รายละเอียดเพิ่มเติม (ถ้ามี)
+                <textarea
+                  rows={2}
+                  className="rounded-xl bg-white px-3 py-2 font-normal text-ink"
+                  placeholder="เช่น ขาดสายชาร์จ 1 เส้น"
+                  disabled={working || stale}
+                  value={note}
+                  onChange={(event) => setNote(event.target.value)}
+                />
+              </label>
+              <div className="grid gap-2">
+                <EvidencePhotoGrid
+                  {...photoGridProps(activePhotos, setActivePhotos)}
+                  title="รูปประกอบปัญหา (บังคับ)"
+                  label="เพิ่มรูปประกอบปัญหา"
+                  removeLabel={(index) => `ลบรูปประกอบปัญหาที่ ${index + 1}`}
+                />
+              </div>
+              <p>เมื่อส่งปัญหาแล้ว ระบบจะยังไม่ยืนยันการรับของ</p>
+              {units.length > 1 && (
+                <Link
+                  to={`/member/borrowings/${request.id}/pickup?mode=issue`}
+                  className="tap flex min-h-11 items-center justify-center rounded-full bg-white font-semibold text-accent-strong"
+                >
+                  รับเฉพาะชิ้นที่ได้
+                </Link>
+              )}
+              <button
+                type="button"
+                disabled={working || stale}
+                onClick={toggleReport}
+                className="tap min-h-11 rounded-full bg-white font-semibold"
+              >
+                กลับไปตรวจของ
+              </button>
+            </div>
+          )}
+        </section>
+        {!reporting && (
+          <section aria-label="ภาพหลักฐานการรับ" className="grid gap-3 rounded-[26px] bg-white p-3.5">
+            <EvidencePhotoGrid
+              {...photoGridProps(activePhotos, setActivePhotos)}
+              title="ภาพรวมอุปกรณ์ที่รับ"
               label="เพิ่มภาพหลักฐานการรับ"
-              photo={commonPhoto}
-              disabled={working || stale}
-              onSelect={(file) => void attachPhoto(file)}
-              onRemove={() => setCommonPhoto(undefined)}
+              removeLabel={(index) => `ลบภาพรวมรูปที่ ${index + 1}`}
             />
           </section>
         )}

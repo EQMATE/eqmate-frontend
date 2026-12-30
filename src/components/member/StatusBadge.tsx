@@ -8,6 +8,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import type { StatusIcon, StatusLabel, StatusTone } from '../../features/borrowing/home-summary'
+import { statusPresentation } from '../../features/borrowing/status-labels'
 import { cn } from '../../utils/cn'
 
 const toneClass: Record<StatusTone, string> = {
@@ -28,7 +29,7 @@ const icons: Record<StatusIcon, LucideIcon> = {
   x: CircleX,
 }
 
-type StatusBadgeProps = StatusLabel & {
+type StatusBadgeProps = Pick<StatusLabel, 'label'> & Partial<Pick<StatusLabel, 'tone' | 'icon'>> & {
   /** `md` is the 28 px countdown pill of the due card, `sm` the 24 px pill of list rows. */
   size?: 'sm' | 'md'
   className?: string
@@ -37,18 +38,20 @@ type StatusBadgeProps = StatusLabel & {
 /** Rounded status pill with a leading icon (R3Main, R3Borrowed, R3Equipment). */
 export default function StatusBadge({
   label,
-  tone,
-  icon,
+  tone = 'neutral',
+  icon = 'hourglass',
   size = 'sm',
   className,
 }: StatusBadgeProps) {
-  const Icon = icons[icon]
+  const presentation = statusPresentation(label)
+  const Icon = icons[presentation?.icon ?? icon]
   return (
     <span
+      data-loan-status
       className={cn(
         'inline-flex shrink-0 items-center gap-1 rounded-full font-semibold whitespace-nowrap',
         size === 'md' ? 'h-7 gap-[5px] px-[11px] text-[13px]' : 'h-6 pr-[9px] pl-[7px] text-xs',
-        toneClass[tone],
+        toneClass[presentation?.tone ?? tone],
         className,
       )}
     >

@@ -43,7 +43,9 @@ export async function findDropoff(id: string): Promise<Dropoff | undefined> {
   }
 }
 
-export async function submitDropoff(dropoff: Dropoff) {
+export const multiClubDropoffKey = (club: string) => `TX-HK-002:${club}`
+
+export async function submitDropoff(dropoff: Dropoff, receiptKey = dropoff.requestId) {
   const db = await database()
   try {
     await new Promise<void>((resolve, reject) => {
@@ -57,7 +59,7 @@ export async function submitDropoff(dropoff: Dropoff) {
       tx.onabort = () => reject(tx.error)
     })
     try {
-      localStorage.setItem(dropoffKeyPrefix + dropoff.requestId, dropoff.id)
+      localStorage.setItem(dropoffKeyPrefix + receiptKey, dropoff.id)
     } catch {
       // The proof and receipt remain available in IndexedDB.
     }

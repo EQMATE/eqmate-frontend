@@ -1,3 +1,4 @@
+import StatusBadge from '../../components/member/StatusBadge'
 import MemberFlowHeading from '../../components/common/MemberFlowHeading'
 import BookingSchedule from '../../features/borrowing/components/BookingSchedule'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -38,7 +39,7 @@ export default function BorrowSuccessPage() {
           <div className="member-booking-content member-score member-damage-appeal-receipt">
             <div className="member-detail-name member-score-event-heading">
               <h2>รายละเอียดเหตุการณ์</h2>
-              <span data-status="รออนุมัติ">รอตรวจ</span>
+              <StatusBadge label="รอ Staff ตรวจ" />
             </div>
             <section className="member-booking-panel">
               <h2>รอ Group Admin พิจารณา</h2>
@@ -59,7 +60,7 @@ export default function BorrowSuccessPage() {
             <section className="member-booking-panel">
               <h2>ผลต่อสิทธิ์การยืม</h2>
               <div className="member-detail-name">
-                <span data-status="รออนุมัติ">รอตรวจสอบ</span>
+                <StatusBadge label="รอตรวจสอบ" />
               </div>
               <p>ข้อจำกัดเดิมมีผลจนกว่าจะมีผลยืนยัน</p>
             </section>
@@ -133,7 +134,7 @@ export default function BorrowSuccessPage() {
                         {request.items.length} รายการ · {units} ชิ้น
                       </small>
                     </div>
-                    <span data-pending={status === 'รออนุมัติ'}>{status}</span>
+                    <StatusBadge label={status} />
                     <img className="member-success-request-arrow" src={arrowIcon} alt="" />
                   </Link>
                 )

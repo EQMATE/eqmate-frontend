@@ -1,4 +1,11 @@
-import { useState } from 'react'
+import PendingRequestCancelSheet from '../../../features/borrowing/components/PendingRequestCancelSheet'
+import { CancellationUndo } from '../../../features/borrowing/components/PendingRequestTicket'
+import {
+  cancelPendingRequest,
+  pendingUndoWindow,
+  undoPendingCancellation,
+} from '../../../features/borrowing/request-changes'
+import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { CalendarDays, CircleX, List, Search } from 'lucide-react'
 import MemberOriginLink from '../MemberOriginLink'
@@ -16,6 +23,41 @@ const lightButton = 'bg-white text-accent ring-1 ring-inset ring-[#d4d9ee]'
 export default function BorrowTimeline() {
   const [params, setParams] = useSearchParams()
   const [showSearch, setShowSearch] = useState(params.has('q'))
+  const [selected, setSelected] = useState<TimelineRow>()
+  const [cancelError, setCancelError] = useState('')
+  const [recent, setRecent] = useState<{ id: string; revision: number; at: number }>()
+
+  useEffect(() => {
+    if (!recent) return
+    const timer = window.setTimeout(() => setRecent(undefined), recent.at + pendingUndoWindow - Date.now())
+    return () => window.clearTimeout(timer)
+  }, [recent])
+
+  function confirmCancellation(reason: string) {
+    const request = selected?.cancellableRequest
+    if (!request) return
+    const revision = request.revision ?? 0
+    try {
+      const at = cancelPendingRequest(request.id, revision, reason)
+      setRecent({ id: request.id, revision: revision + 1, at })
+      setSelected(undefined)
+      setCancelError('')
+    } catch {
+      setCancelError('บันทึกการยกเลิกไม่ได้ กรุณาเปิดข้อมูลล่าสุดแล้วลองอีกครั้ง')
+    }
+  }
+
+  function undo() {
+    if (!recent || Date.now() >= recent.at + pendingUndoWindow) return
+    try {
+      undoPendingCancellation(recent.id, recent.revision, recent.at)
+      setCancelError('')
+    } catch {
+      setCancelError('เลิกทำไม่ได้ กรุณาเปิดข้อมูลล่าสุด')
+    }
+    setRecent(undefined)
+  }
+
   const showCalendar = params.get('calendar') === '1'
   const currentTab = params.get('tab')
   const tab: Tab = currentTab === 'current' || currentTab === 'history' ? currentTab : 'requests'
@@ -130,6 +172,7 @@ export default function BorrowTimeline() {
               <TimelineCard
                 key={`${kind}:${row.id}`}
                 row={row}
+                onCancel={setSelected}
                 tab={kind}
                 calendar
                 showDate={false}
@@ -218,6 +261,7 @@ export default function BorrowTimeline() {
               <TimelineCard
                 key={row.id}
                 row={row}
+                onCancel={setSelected}
                 tab={tab}
                 showDate={visible[index - 1]?.date !== row.date}
                 last={index === visible.length - 1}
@@ -249,6 +293,24 @@ export default function BorrowTimeline() {
           )}
         </>
       )}
+      {selected?.cancellableRequest && (
+        <PendingRequestCancelSheet
+          request={selected.cancellableRequest}
+          activityTitle={selected.title}
+          onClose={() => {
+            setSelected(undefined)
+            setCancelError('')
+          }}
+          onConfirm={confirmCancellation}
+          error={cancelError}
+        />
+      )}
+      {!selected && recent && (
+        <div className="fixed inset-x-0 bottom-[calc(104px+env(safe-area-inset-bottom))] z-40 mx-auto w-fit">
+          <CancellationUndo onUndo={undo} />
+        </div>
+      )}
+      {!selected && cancelError && <p role="alert" className="text-tone-danger">{cancelError}</p>}
     </section>
   )
 }
