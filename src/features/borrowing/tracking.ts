@@ -134,6 +134,42 @@ const reductionExample: TrackedActivity = {
   ],
 }
 
+const returnExamples: {
+  id: string
+  title: string
+  assets: Record<string, string>
+}[] = [
+  { id: 'TX-HK-001', title: 'ถ่ายภาพกิจกรรมอาสา', assets: { 'EQ-CAM-110': 'EQ-CAM-006' } },
+  {
+    id: 'TX-HK-002',
+    title: 'ค่ายอาสาดอยสุเทพ',
+    assets: { 'EQ-CAM-110': 'EQ-CAM-007', 'EQ-LEN-002': 'EQ-LEN-002', 'EQ-TRI-003': 'EQ-TRI-003' },
+  },
+]
+
+export function getReturnExample(requestId: string | undefined): TrackedActivity | undefined {
+  const example = returnExamples.find(({ id }) => id === requestId)
+  if (!example) return
+  const { id, title, assets } = example
+  const equipmentIds = Object.keys(assets)
+  const quantities = Object.fromEntries(equipmentIds.map((equipmentId) => [equipmentId, 1]))
+  return {
+    id,
+    title,
+    requests: [{
+      id,
+      activityId: id,
+      club: photographyClub,
+      status: 'กำลังยืม',
+      items: equipmentIds.map((equipmentId) => ({ ...sampleTime, day: 23, equipmentId, quantity: 1 })),
+      returnDay: 24,
+      approved: quantities,
+      pickupAssetCodes: assets,
+      pickup: { kind: 'pickup', quantities, photos: [] },
+    }],
+  }
+}
+
 const sampleRequests: TrackedRequest[] = [
   {
     id: 'TX-PH-001',

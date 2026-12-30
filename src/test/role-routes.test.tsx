@@ -8,7 +8,7 @@ afterEach(signOut)
 
 test('anonymous staff links lead to the mock login', async () => {
   renderWithProviders(<AppRoutes />, '/staff/requests')
-  expect(await screen.findByLabelText('บัญชีทดสอบ')).toBeVisible()
+  expect(await screen.findByRole('button', { name: 'เข้าสู่ระบบด้วย CMU Account' })).toBeVisible()
 })
 
 test('staff from a different club cannot open the photography dashboard', async () => {

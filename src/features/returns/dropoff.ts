@@ -1,10 +1,11 @@
 const dropoffKeyPrefix = 'eqmate-dropoff:'
 
 export type UnitEvidence = {
+  equipmentId?: string
   name: string
   code: string
   photos: File[]
-  issue?: { note: string; photo?: File }
+  issue?: { note: string; photo?: File; additionalPhotos?: File[] }
 }
 
 export type Dropoff = {

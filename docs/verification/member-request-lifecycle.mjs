@@ -13,7 +13,7 @@ page.on('console', message => {
 })
 
 async function login(role) {
-  await page.goto('/member/login')
+  await page.goto('/member/login?demo=1')
   await page.locator('.member-demo-login select').first().selectOption(role)
   if (role === 'STAFF') await page.locator('[name=club]').selectOption('ชมรมถ่ายภาพ')
   await page.getByRole('button', { name: /CMU Account/ }).click()

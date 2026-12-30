@@ -1,5 +1,14 @@
 import type { ReactNode } from 'react'
-import { ArrowRight, Check, ChevronLeft, Clock } from 'lucide-react'
+import {
+  ArrowLeftRight,
+  Check,
+  Camera,
+  ChevronLeft,
+  Clock,
+  Info,
+  LockKeyhole,
+  MapPin,
+} from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useMemberBack } from '../../../utils/useMemberBack'
 import { demoNow } from '../../borrowing/tracking'
@@ -8,7 +17,7 @@ import { time, timeSpan } from '../dropoff-display'
 export const card = 'rounded-[28px] bg-white'
 export const frame = 'mx-auto grid max-w-[560px] gap-3 px-4 pt-2.5 pb-32 text-ink'
 export const action =
-  'tap relative flex h-16 w-full items-center justify-center rounded-full bg-accent px-16 text-sm font-semibold text-white shadow-dock disabled:bg-[#e8ebf2] disabled:text-[#4b5468]'
+  'tap relative flex h-14 w-full items-center justify-center rounded-full bg-accent px-16 text-sm font-semibold text-white disabled:bg-[#e8ebf2] disabled:text-[#4b5468]'
 const dayFormat = new Intl.DateTimeFormat('th-TH', {
   day: 'numeric',
   month: 'short',
@@ -16,7 +25,17 @@ const dayFormat = new Intl.DateTimeFormat('th-TH', {
 })
 const dayKey = new Intl.DateTimeFormat('en-CA', { dateStyle: 'short', timeZone: 'Asia/Bangkok' })
 
-export function ReturnHeader({ backTo, onBack }: { backTo: string; onBack?: () => void }) {
+export function ReturnHeader({
+  backTo,
+  onBack,
+  onInfo,
+  detailsTo,
+}: {
+  backTo: string
+  onBack?: () => void
+  onInfo?: () => void
+  detailsTo?: string
+}) {
   const back = useMemberBack(backTo, 'กลับไปรายการยืม')
   const button = 'tap grid size-12 shrink-0 place-items-center rounded-full bg-frost'
   return (
@@ -31,7 +50,23 @@ export function ReturnHeader({ backTo, onBack }: { backTo: string; onBack?: () =
         </Link>
       )}
       <h1 className="flex-1 text-center text-[28px] leading-9 font-bold">ใบคืนของ</h1>
-      <span aria-hidden="true" className="w-12 shrink-0" />
+      {onInfo ? (
+        <button
+          className={button}
+          type="button"
+          aria-label="หลักฐานการคืน"
+          aria-haspopup="dialog"
+          onClick={onInfo}
+        >
+          <Info aria-hidden size={19} />
+        </button>
+      ) : detailsTo ? (
+        <Link className={button} to={detailsTo} aria-label="รายละเอียดการยืม">
+          <Info aria-hidden size={19} />
+        </Link>
+      ) : (
+        <span aria-hidden className="w-12 shrink-0" />
+      )}
     </header>
   )
 }
@@ -42,6 +77,7 @@ export function ReturnTicket({
   startDay,
   count,
   member,
+  progress,
   submittedAt,
   detailsTo,
 }: {
@@ -50,6 +86,7 @@ export function ReturnTicket({
   startDay?: number
   count: number
   member: boolean
+  progress?: string
   submittedAt?: number
   detailsTo?: string
 }) {
@@ -115,7 +152,7 @@ export function ReturnTicket({
         />
       </div>
       <div className="mt-3 flex items-center justify-between gap-2 text-sm">
-        <span>อุปกรณ์ {count} ชิ้น</span>
+        <span>{count} ชิ้น · 1 ชมรม</span>
         <span
           className={`inline-flex min-h-[30px] items-center gap-1 rounded-full px-3 text-[13px] font-semibold ${submittedAt !== undefined ? 'bg-tone-success-bg text-tone-success' : minutesLeft < 0 ? 'bg-tone-danger-bg text-tone-danger' : 'bg-accent text-white'}`}
         >
@@ -127,6 +164,7 @@ export function ReturnTicket({
               : minutesLeft
                 ? `เหลือ ${timeSpan(minutesLeft)}`
                 : 'ครบกำหนดแล้ว'}
+          {progress && ` · ${progress}`}
         </span>
       </div>
     </section>
@@ -138,25 +176,35 @@ export function Steps({
   photosReady,
   placementReady,
   onChange,
+  onFinish,
+  onReview,
 }: {
   current: number
   photosReady?: boolean
   placementReady?: boolean
   onChange?: (step: number) => void
+  onFinish?: () => void
+  onReview?: (step: number) => void
 }) {
   return (
-    <ol aria-label="ขั้นตอนคืนอุปกรณ์" className="mt-0.5 flex gap-1.5 text-sm font-semibold">
+    <ol aria-label="ขั้นตอนคืนอุปกรณ์" className={`${card} flex px-3 py-3.5 text-xs font-semibold`}>
       {['ถ่ายรูป', 'วางของ', 'เสร็จ'].map((label, index) => {
         const complete =
           current === 2 ? index < 2 : index === 0 ? photosReady : index === 1 && placementReady
-        const style = `flex min-h-10 w-full items-center justify-center gap-1.5 rounded-full ${index === current ? 'bg-accent text-white' : 'bg-frost-soft text-ink'}`
+        const active = index === current
+        const canFinish = photosReady && placementReady
+        const Icon =
+          complete || (index === 2 && (active || canFinish))
+            ? Check
+            : [Camera, MapPin, LockKeyhole][index]
+        const style = `relative z-10 grid w-full justify-items-center gap-2 ${complete ? 'text-tone-success' : index === 2 && !active && !canFinish ? 'text-ink-muted' : 'text-accent-strong'}`
         const content = (
           <>
             <span
               aria-hidden
-              className={`grid size-5 place-items-center rounded-full text-[11px] ${complete ? 'bg-tone-success-bg text-tone-success' : 'bg-white text-accent-strong'}`}
+              className={`grid size-[50px] place-items-center rounded-full ${active ? 'bg-accent text-white ring-4 ring-accent-soft' : complete ? 'bg-tone-success-bg' : index === 2 && !canFinish ? 'border-2 border-dashed border-[#c2cadc] bg-sunken' : 'border-2 border-accent bg-accent-soft'}`}
             >
-              {complete ? <Check size={12} strokeWidth={2.6} /> : index + 1}
+              <Icon size={18} strokeWidth={2.4} />
             </span>
             {label}
           </>
@@ -164,11 +212,43 @@ export function Steps({
         return (
           <li
             key={label}
-            className="min-w-0 flex-1"
+            className="relative min-w-0 flex-1"
             aria-current={index === current ? 'step' : undefined}
           >
-            {onChange && index < 2 ? (
-              <button type="button" className={`tap ${style}`} onClick={() => onChange(index)}>
+            {index < 2 && (
+              <span
+                aria-hidden
+                className={`absolute top-6 left-[calc(50%+29px)] w-[calc(100%-58px)] border-t-2 border-dashed ${current === 2 ? 'border-tone-success' : index === 0 ? 'border-accent' : 'border-[#d4daea]'}`}
+              />
+            )}
+            {onChange && index === 0 && (
+              <button
+                type="button"
+                aria-label={current === 0 ? 'สลับไปวางของ' : 'สลับไปถ่ายรูป'}
+                className="tap absolute top-6 left-full z-20 grid size-11 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full text-accent"
+                onClick={() => onChange(current === 0 ? 1 : 0)}
+              >
+                <span className="grid size-8 place-items-center rounded-full bg-accent-soft">
+                  <ArrowLeftRight aria-hidden size={15} strokeWidth={2.4} />
+                </span>
+              </button>
+            )}
+            {current === 2 && index < 2 && onReview ? (
+              <button
+                type="button"
+                aria-haspopup="dialog"
+                className={`tap ${style}`}
+                onClick={() => onReview(index)}
+              >
+                {content}
+              </button>
+            ) : onChange ? (
+              <button
+                type="button"
+                className={`tap ${style}`}
+                disabled={index === 2 && (!canFinish || !onFinish)}
+                onClick={index === 2 ? onFinish : () => onChange(index)}
+              >
                 {content}
               </button>
             ) : (
@@ -178,14 +258,6 @@ export function Steps({
         )
       })}
     </ol>
-  )
-}
-
-export function ActionArrow() {
-  return (
-    <span className="absolute right-1.5 grid size-[52px] place-items-center rounded-full bg-white text-accent group-disabled:bg-[#d5d9e5] group-disabled:text-[#4b5468]">
-      <ArrowRight aria-hidden size={18} />
-    </span>
   )
 }
 

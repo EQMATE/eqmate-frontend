@@ -20,7 +20,7 @@ import {
   returnSummary,
 } from '../../features/returns/return-history'
 import { getEquipment } from '../../features/equipment/catalog'
-import { getRequestLocation, getActivities, pickupSummary } from '../../features/borrowing/tracking'
+import { getRequestLocation, getActivities, getReturnExample, pickupSummary } from '../../features/borrowing/tracking'
 import { getScoreCase, scoreCaseQuery } from '../../features/reliability-score/score-data'
 
 export default function ReturnDetailPage() {
@@ -28,7 +28,7 @@ export default function ReturnDetailPage() {
   const { state } = useLocation()
   const [params] = useSearchParams()
   const record = getReturnHistory().find((entry) => entry.requestId === requestId)
-  const activity = getActivities(true).find((entry) =>
+  const activity = getReturnExample(requestId) ?? getActivities(true).find((entry) =>
     entry.requests.some((request) => request.id === requestId),
   )
   const tracked = activity?.requests.find((request) => request.id === requestId)

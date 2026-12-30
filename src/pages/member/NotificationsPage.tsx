@@ -1,3 +1,7 @@
+import ClubApplicationSheet from '../../components/member/ClubApplicationSheet'
+import { clubs } from '../../features/clubs/club-directory'
+import { useClubApplicationRoute } from '../../features/clubs/useClubApplicationRoute'
+import { photographyClub, searchableEquipment } from '../../features/equipment/catalog'
 import { useMemberBack } from '../../utils/useMemberBack'
 import MemberOriginLink from '../../components/member/MemberOriginLink'
 import {
@@ -51,6 +55,12 @@ export default function NotificationsPage() {
   const back = useMemberBack('/member', 'กลับหน้าแรก')
   const [params] = useSearchParams()
   const notices = getMemberNotices(params.get('case'))
+  const applicationRoute = useClubApplicationRoute()
+  const applicationClub = clubs.find((club) => club.id === applicationRoute.clubId)
+  const inventory = applicationClub
+    ? searchableEquipment.filter((item) => (item.club ?? photographyClub) === applicationClub.name)
+    : []
+  const [, refresh] = useState(0)
   const [read, setRead] = useState(readNoticeIds)
   const [category, setCategory] = useState<(typeof noticeCategories)[number]>('ทั้งหมด')
   const [slide, setSlide] = useState(0)
@@ -364,14 +374,20 @@ export default function NotificationsPage() {
                         )}
                       </>
                     )
-                    return notice.verified ? (
+                    return notice.verified || notice.applicationClubId ? (
                       <button
                         type="button"
                         key={notice.id}
                         className={style}
+                        aria-haspopup="dialog"
                         onClick={(event) => {
-                          trigger.current = event.currentTarget
                           mark([notice.id])
+                          if (notice.applicationClubId) {
+                            applicationRoute.open(notice.applicationClubId)
+                            return
+                          }
+
+                          trigger.current = event.currentTarget
                           setSelected(notice)
                           dialog.current?.showModal()
                         }}
@@ -403,6 +419,16 @@ export default function NotificationsPage() {
           </div>
         )}
       </div>
+      {applicationClub && (
+        <ClubApplicationSheet
+          key={applicationClub.id}
+          club={applicationClub}
+          equipmentCount={inventory.reduce((total, item) => total + item.total, 0)}
+          openLending={inventory.some((item) => item.permission !== 'members-only')}
+          onClose={applicationRoute.close}
+          onChange={() => refresh((revision) => revision + 1)}
+        />
+      )}
       <dialog
         ref={dialog}
         className="member-request-dialog"

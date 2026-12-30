@@ -65,7 +65,7 @@ export function dueSummary(
   }
 }
 
-function dropoffStatus(requestId: string, fallback: string) {
+export function dropoffStatus(requestId: string, fallback: string) {
   const receipt = pendingDropoffReceipt(requestId)
   return {
     pendingInspection: Boolean(receipt),

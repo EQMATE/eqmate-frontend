@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { photographyClub } from '../../features/equipment/catalog'
-import brand from '../../assets/member/login/Group38.svg'
+import brand from '../../assets/member/login/eqmate-mark.png'
+import wordmark from '../../assets/member/login/eqmate-wordmark.png'
 import {
   accounts,
   clubOptions,
@@ -13,7 +14,8 @@ import type { Account } from '../../features/auth/session'
 
 export default function MemberLoginPage() {
   const navigate = useNavigate()
-  const { state } = useLocation()
+  const { search, state } = useLocation()
+  const showAccounts = new URLSearchParams(search).get('demo') === '1'
   const [role, setRole] = useState<Account>(currentRole() ?? 'MEMBER')
   const [error, setError] = useState('')
   const options = clubOptions(role)
@@ -40,42 +42,56 @@ export default function MemberLoginPage() {
           }
         }}
       >
-        <img src={brand} alt="" />
-        <h1>EQMATE</h1>
-        <p>
-          Engineering Student Union
-          <br />
-          Equipment Lending
-        </p>
-        <label>
-          บัญชีทดสอบ
-          <select value={role} onChange={(event) => setRole(event.target.value as Account)}>
-            {Object.entries(accounts).map(([id, name]) => (
-              <option key={id} value={id}>
-                {name}
-              </option>
-            ))}
-          </select>
-        </label>
-        {!!options.length && (
+        <div className="member-login-brand">
+          <div className="member-login-orb">
+            <img src={brand} alt="" width={224} height={125} />
+          </div>
+          <h1>
+            <img src={wordmark} alt="EQMATE" width={216} height={39} />
+          </h1>
+          <p>
+            EQmate: Student Union and Club <br />
+            Equipment Lending System
+          </p>
+        </div>
+        <div
+          className="member-login-accounts"
+          hidden={!showAccounts}
+          aria-label="ตัวเลือกการเข้าสู่ระบบ"
+        >
           <label>
-            ชมรม
-            <select
-              key={role}
-              name="club"
-              defaultValue={options.includes(currentClub()) ? currentClub() : options[0]}
-            >
-              {options.map((name) => (
-                <option key={name}>{name}</option>
+            บัญชีทดสอบ
+            <select value={role} onChange={(event) => setRole(event.target.value as Account)}>
+              {Object.entries(accounts).map(([id, name]) => (
+                <option key={id} value={id}>
+                  {name}
+                </option>
               ))}
             </select>
           </label>
-        )}
-        {error && <p role="alert">{error}</p>}
-        <div className="member-flow-actions">
-          <button className="member-flow-primary">เข้าสู่ระบบด้วย CMU Account</button>
+          {!!options.length && (
+            <label>
+              ชมรม
+              <select
+                key={role}
+                name="club"
+                defaultValue={options.includes(currentClub()) ? currentClub() : options[0]}
+              >
+                {options.map((name) => (
+                  <option key={name}>{name}</option>
+                ))}
+              </select>
+            </label>
+          )}
         </div>
-        <small>EQMATE · บัญชีจำลองเพื่อการศึกษา</small>
+        {error && (
+          <p className="member-login-error" role="alert">
+            {error}
+          </p>
+        )}
+        <button className="member-login-submit" type="submit">
+          เข้าสู่ระบบด้วย CMU Account
+        </button>
       </form>
     </div>
   )

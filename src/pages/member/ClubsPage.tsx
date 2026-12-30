@@ -14,6 +14,7 @@ import { useEffect, useRef, useState } from 'react'
 import ClubFilterSheet from '../../components/member/ClubFilterSheet'
 import { Link, useMatch, useSearchParams } from 'react-router-dom'
 import ClubApplicationSheet from '../../components/member/ClubApplicationSheet'
+import { useClubApplicationRoute } from '../../features/clubs/useClubApplicationRoute'
 import { clubArtwork } from '../../features/clubs/club-artwork'
 import {
   clubs,
@@ -104,7 +105,8 @@ export default function ClubsPage() {
     const open = inventory.some((item) => item.permission !== 'members-only')
     return { club, status, inventory, equipmentCount, open }
   })
-  const selected = clubRows.find(({ club }) => club.id === params.get('application'))
+  const applicationRoute = useClubApplicationRoute()
+  const selected = clubRows.find(({ club }) => club.id === applicationRoute.clubId)
   const joined = clubRows.filter(({ status }) => status === 'สมาชิก')
   const matches = clubRows.filter(
     ({ club, status }) =>
@@ -351,9 +353,7 @@ export default function ClubsPage() {
                               type="button"
                               aria-haspopup="dialog"
                               aria-label={`${action} ${club.name}`}
-                              onClick={() =>
-                                setParams(searchWith('application', club.id), { replace: true })
-                              }
+                              onClick={() => applicationRoute.open(club.id)}
                               className={cn(
                                 'tap flex min-h-10 items-center justify-center gap-1 rounded-full px-3.5 text-[13px] font-semibold whitespace-nowrap',
                                 status === 'รออนุมัติ'
@@ -412,7 +412,7 @@ export default function ClubsPage() {
           club={selected.club}
           equipmentCount={selected.equipmentCount}
           openLending={selected.open}
-          onClose={() => setParams(searchWith('application', ''), { replace: true })}
+          onClose={applicationRoute.close}
           onChange={() => refresh((revision) => revision + 1)}
           onCancel={(application) => setCancelled({ ...application, clubId: selected.club.id })}
         />

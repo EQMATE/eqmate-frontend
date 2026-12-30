@@ -11,12 +11,16 @@ node_modules
 dist
 dist-ssr
 *.local
-docs/
+/docs/*
+!/docs/verification/
+/docs/verification/*
+!/docs/verification/*.mjs
 
 .env
 
 *.test.ts
 *.test.tsx
+!/src/test/role-routes.test.tsx
 .playwright-cli
 
 # Editor directories and files

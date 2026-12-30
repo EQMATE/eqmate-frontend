@@ -19,12 +19,14 @@ export function Photo({
 
 export function Capture({
   label,
+  inputId,
   onFiles,
   multiple = false,
   placement = false,
   needsPhoto = true,
 }: {
   label: string
+  inputId?: string
   onFiles: (files: File[]) => void
   multiple?: boolean
   placement?: boolean
@@ -45,6 +47,7 @@ export function Capture({
         {needsPhoto && <span className="text-tone-danger">*</span>}
       </span>
       <input
+        id={inputId}
         aria-label={label}
         className="absolute inset-0 size-full cursor-pointer opacity-0"
         type="file"
@@ -65,30 +68,41 @@ export function Capture({
 
 export function PlacementGallery({
   photos,
+  label = 'รูปที่จุดคืน',
   onAdd,
 }: {
   photos: File[]
+  label?: string
   onAdd?: (photos: File[]) => void
 }) {
   const [viewed, setViewed] = useState<number>()
   if (!photos.length)
     return onAdd ? <Capture placement label="ถ่ายรูปตอนวางที่จุดคืน" onFiles={onAdd} /> : null
 
-  const index = viewed ?? photos.length - 1
+  const index = viewed ?? (onAdd ? photos.length - 1 : 0)
+  const arrow = `tap grid size-11 place-items-center rounded-full disabled:opacity-40 ${onAdd ? 'bg-white text-accent' : 'bg-gray-100 text-ink'}`
   return (
     <section
-      aria-label="รูปที่จุดคืน"
-      className="grid gap-3 rounded-[24px] border-2 border-dashed border-[#e3e7f1] bg-frost-soft p-3"
+      aria-label={label}
+      className={
+        onAdd
+          ? 'grid gap-3 rounded-[24px] border-2 border-dashed border-[#e3e7f1] bg-frost-soft p-3'
+          : 'grid min-w-0 gap-2'
+      }
     >
       <Photo
         file={photos[index]}
-        className="h-44 w-full rounded-2xl bg-sunken object-contain sm:h-56"
+        className={
+          onAdd
+            ? 'h-44 w-full rounded-2xl bg-sunken object-contain sm:h-56'
+            : 'aspect-4/3 max-h-[38dvh] w-full rounded-2xl bg-gray-50 object-contain'
+        }
       />
       {photos.length > 1 && (
         <div className="flex items-center justify-between gap-2">
           <button
             type="button"
-            className="grid size-11 place-items-center rounded-full bg-white text-accent disabled:opacity-40"
+            className={arrow}
             aria-label="รูปก่อนหน้า"
             disabled={index === 0}
             onClick={() => setViewed(index - 1)}
@@ -100,7 +114,7 @@ export function PlacementGallery({
           </span>
           <button
             type="button"
-            className="grid size-11 place-items-center rounded-full bg-white text-accent disabled:opacity-40"
+            className={arrow}
             aria-label="รูปถัดไป"
             disabled={index === photos.length - 1}
             onClick={() => setViewed(index + 1)}

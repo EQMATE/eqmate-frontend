@@ -146,7 +146,7 @@ try {
 
   const seed = { id: 'TX-MU-001', club: 'ชมรมดนตรี' }
   for (const request of [...requests, seed]) {
-    await goto('login')
+    await goto('login?demo=1')
     await page.getByLabel('บัญชีทดสอบ').selectOption('STAFF')
     await page.locator('select[name=club]').selectOption(request.club)
     await button(/CMU Account/).click()
@@ -161,7 +161,7 @@ try {
       .first()
       .waitFor()
   }
-  await goto('login')
+  await goto('login?demo=1')
   await page.getByLabel('บัญชีทดสอบ').selectOption('MEMBER')
   await button(/CMU Account/).click()
   await goto('equipment/EQ-CAM-442/availability')

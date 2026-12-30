@@ -8,7 +8,7 @@ try {
   page.on('pageerror', error => errors.push(error.message))
   page.setDefaultTimeout(10000)
   async function login(club) {
-    await page.goto('/member/login')
+    await page.goto('/member/login?demo=1')
     await page.getByLabel('บัญชีทดสอบ').selectOption('STAFF')
     await page.locator('select[name=club]').selectOption(club)
     await page.getByRole('button', { name: /CMU Account/ }).click()

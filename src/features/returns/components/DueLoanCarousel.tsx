@@ -1,6 +1,6 @@
 import MemberOriginLink from '../../../components/member/MemberOriginLink'
 import { ArrowRight, ChevronLeft, ChevronRight, Clock, MapPin } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import EquipmentThumb from '../../../components/member/EquipmentThumb'
 import StatusBadge from '../../../components/member/StatusBadge'
 import type { DueLoan } from '../../borrowing/home-summary'
@@ -106,6 +106,20 @@ export default function DueLoanCarousel({ loans }: { loans: DueLoan[] }) {
   const [current, setCurrent] = useState(0)
   const last = loans.length - 1
 
+  useLayoutEffect(() => {
+    const element = track.current
+    const activeSlide = element?.children[Math.min(current, last)]
+    if (!element || !activeSlide || typeof ResizeObserver === 'undefined') return
+
+    const fitSlide = () => {
+      element.style.height = `${activeSlide.getBoundingClientRect().height}px`
+    }
+    fitSlide()
+    const observer = new ResizeObserver(fitSlide)
+    observer.observe(activeSlide)
+    return () => observer.disconnect()
+  }, [current, last])
+
   function go(index: number) {
     const element = track.current
     if (!element) return
@@ -127,7 +141,7 @@ export default function DueLoanCarousel({ loans }: { loans: DueLoan[] }) {
             const { scrollLeft, clientWidth } = event.currentTarget
             if (clientWidth) setCurrent(Math.round(scrollLeft / clientWidth))
           }}
-          className="scrollbar-none flex snap-x snap-mandatory items-stretch overflow-x-auto overscroll-x-contain text-ink"
+          className="scrollbar-none flex snap-x snap-mandatory items-start overflow-x-auto overflow-y-hidden overscroll-x-contain text-ink"
         >
           {loans.map((loan, index) => (
             <LoanSlide key={loan.id} loan={loan} index={index} total={loans.length} />

@@ -17,7 +17,7 @@ async function responsive() {
   }
 }
 async function login(role, club) {
-  await goto('/member/login')
+  await goto('/member/login?demo=1')
   await page.getByLabel('บัญชีทดสอบ').selectOption(role)
   if (club) await page.locator('select[name=club]').selectOption(club)
   await responsive()
@@ -44,7 +44,7 @@ try {
   }
   await blocked.evaluate(() => { window.name = 'storage-allowed' })
   await blocked.getByRole('button', { name: 'ลองอีกครั้ง' }).click()
-  await blocked.getByLabel('บัญชีทดสอบ').waitFor()
+  await blocked.getByRole('button', { name: /CMU Account/ }).waitFor()
   await blocked.close()
   console.log('PASS blocked storage, retry and protected route')
 

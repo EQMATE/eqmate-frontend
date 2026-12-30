@@ -18,6 +18,7 @@ export type Notice = {
   action: string
   kind: NoticeKind
   todo?: { title: string; time?: string; badge: string; note: string; quantity?: number }
+  applicationClubId?: string
   verified?: boolean
   date?: string
 }
@@ -114,7 +115,8 @@ export function getMemberNotices(scenario: string | null = null): Notice[] {
         decision === 'approved'
           ? 'คุณสามารถยืมอุปกรณ์ที่เปิดให้สมาชิกชมรมได้แล้ว'
           : 'ดูรายละเอียดชมรม หรือลองหาอุปกรณ์จากชมรมอื่น',
-      to: `/member/guest?application=${encodeURIComponent(club.id)}`,
+      to: `/member/notifications?application=${encodeURIComponent(club.id)}`,
+      applicationClubId: club.id,
       action: 'ดูชมรม',
     })),
   )

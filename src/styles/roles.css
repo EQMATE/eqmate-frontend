@@ -9,9 +9,6 @@
   width: min(100%, 381px);
   margin-top: 16px;
 }
-.member-shell .member-demo-login .member-flow-actions {
-  margin-block: 24px;
-}
 .member-demo-login select,
 .role-board :is(input:not([type='checkbox']), select) {
   background: white;
