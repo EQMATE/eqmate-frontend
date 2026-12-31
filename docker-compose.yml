@@ -1,0 +1,13 @@
+services:
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: eqmate-frontend:latest
+    container_name: eqmate-frontend
+    ports:
+      - "${WEB_PORT:-3000}:80"
+    environment:
+      # Where nginx forwards /api. Point it at the backend service or host.
+      API_UPSTREAM: ${API_UPSTREAM:-http://backend:8080}
+      NGINX_ENVSUBST_FILTER: API_UPSTREAM

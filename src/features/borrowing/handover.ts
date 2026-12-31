@@ -151,6 +151,22 @@ export function allUnitIds(items: HandoverItem[]): string[] {
   )
 }
 
+/** Whether staff changed the ticked IDs or lot quantities, or added a photo (leave warning, BP-5). */
+export function handoverChanged(
+  initial: Pick<ConfirmHandoverPayload, 'verifiedUnitIds' | 'lotQuantities'>,
+  current: ConfirmHandoverPayload,
+): boolean {
+  return (
+    current.photos.length > 0 ||
+    // A set: unticking and ticking again only changes the order.
+    current.verifiedUnitIds.length !== initial.verifiedUnitIds.length ||
+    initial.verifiedUnitIds.some((id) => !current.verifiedUnitIds.includes(id)) ||
+    Object.entries(current.lotQuantities).some(([code, lots]) =>
+      Object.entries(lots).some(([lotId, quantity]) => quantity !== (initial.lotQuantities[code]?.[lotId] ?? 0)),
+    )
+  )
+}
+
 /** The first thing that blocks the handover, or `null` when it can be confirmed. */
 export function validateHandover(
   items: HandoverItem[],

@@ -137,6 +137,10 @@
   --color-queue-divider: #e1e3f3;
   --color-queue-action-border: #c5caf3;
   --color-queue-action: #4f5fd6;
+  /* Borrower score (`1:7500`, `1:4010`) */
+  --color-score-value: #ffd92f;
+  --color-score-meter: #f5b43c;
+  --color-score-track: #eceaf7;
 
   /* ---------- Typography scale (size / line-height / tracking / weight) ---------- */
   --text-display-stat: 80px;

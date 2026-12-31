@@ -26,6 +26,7 @@ export default function BackHeader({ title, fallback, subtitle, action, onBack }
     <header className="page-box pt-[calc(env(safe-area-inset-top)+26px)]">
       <button
         type="button"
+        data-leave="back"
         onClick={
           onBack ?? (() => (hasAppBackEntry() ? navigate(-1) : navigate(fallback, { replace: true })))
         }

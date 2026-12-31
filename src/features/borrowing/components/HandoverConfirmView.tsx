@@ -1,18 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import LeaveGuard from '../../../components/common/LeaveGuard'
 import Button from '../../../components/ui/Button'
 import { cardClass } from '../../../components/ui/card'
 import PhotoUpload from '../../../components/ui/PhotoUpload'
 import { useOnlineStatus } from '../../../hooks/useOnlineStatus'
 import { MOCK_TODAY } from '../../../services/mockToday'
 import { AUTO_RELEASE_TEXT } from '../../../services/pickupRule'
-import {
-  allUnitIds,
-  HANDOVER_LIST,
-  initialLotQuantities,
-  periodRange,
-  validateHandover,
-} from '../handover'
+import { allUnitIds, HANDOVER_LIST, handoverChanged, initialLotQuantities, periodRange, validateHandover } from '../handover'
 import { useConfirmHandover } from '../handoverApi'
 import type { ConfirmHandoverPayload, Handover } from '../handoverTypes'
 import BorrowerSummaryCard from './BorrowerSummaryCard'
@@ -44,8 +39,12 @@ function ConfirmContent({ handover }: { handover: Handover }) {
   const online = useOnlineStatus()
   const confirm = useConfirmHandover(handover.id)
   // As designed, every ID starts verified and the lots start at the approved quantity.
-  const [verifiedUnitIds, setVerifiedUnitIds] = useState(() => allUnitIds(handover.items))
-  const [lotQuantities, setLotQuantities] = useState(() => initialLotQuantities(handover.items))
+  const [initial] = useState(() => ({
+    verifiedUnitIds: allUnitIds(handover.items),
+    lotQuantities: initialLotQuantities(handover.items),
+  }))
+  const [verifiedUnitIds, setVerifiedUnitIds] = useState(initial.verifiedUnitIds)
+  const [lotQuantities, setLotQuantities] = useState(initial.lotQuantities)
   const [photos, setPhotos] = useState<string[]>([])
   const [submitted, setSubmitted] = useState(false)
 
@@ -83,6 +82,7 @@ function ConfirmContent({ handover }: { handover: Handover }) {
 
   return (
     <>
+      <LeaveGuard when={handoverChanged(initial, payload) && !confirm.isPending} />
       <BorrowerSummaryCard
         borrower={handover.borrower}
         badge={{ label: 'Approved', tone: 'success' }}

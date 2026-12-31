@@ -8,6 +8,9 @@ importers:
 
   .:
     dependencies:
+      '@fontsource/ibm-plex-sans-thai':
+        specifier: ^5.3.1
+        version: 5.3.1
       '@fontsource/montserrat':
         specifier: ^5.3.1
         version: 5.3.1
@@ -38,6 +41,9 @@ importers:
       tailwindcss:
         specifier: ^4.3.5
         version: 4.3.5
+      tanstack:
+        specifier: ^2.0.3
+        version: 2.0.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(video.js@10.10.0)
     devDependencies:
       '@eslint/js':
         specifier: ^10.0.1
@@ -666,6 +672,9 @@ packages:
       '@noble/hashes':
         optional: true
 
+  '@fontsource/ibm-plex-sans-thai@5.3.1':
+    resolution: {integrity: sha512-mQhlrTl6FC1YYZQ/IpT2Kxk5s0qSW34wms3v+0bAz8WH5t2V/7QZadU1pgAKglJaAuejHMvpqvfOBBOkRsxZoA==}
+
   '@fontsource/montserrat@5.3.1':
     resolution: {integrity: sha512-VdIu3cnNYsyqT7MNt6IV9vLdSjFnoI+ZoZwSoY6Rs28fWKsd9kZ76JcwE2i9ONC98Tkadvrhjy838WMnGa+NwQ==}
 
@@ -1095,6 +1104,24 @@ packages:
     resolution: {integrity: sha512-BCNiY0a1ZjdOHVqw7kyb7U72BwfMF3dfUuN+tQsLWky/J5JOI/r7abibglXfygrZhVO/3u3V+E25kkKTeMkXaQ==}
     peerDependencies:
       vite: ^5.2.0 || ^6 || ^7 || ^8
+
+  '@tanstack-player/adapter-videojs@2.0.3':
+    resolution: {integrity: sha512-6f46mTll3shG/lGaIjtKjgsswN/qYd561lzQHyI2RnGaVQV7JJK4gcMpt498tQ74mhoEJ1nwvJr7RCB6fB9FnA==}
+    peerDependencies:
+      video.js: '>=7.0.0'
+
+  '@tanstack-player/core@2.0.3':
+    resolution: {integrity: sha512-ASj2ZYheirK11jC7GdyZZhc6gHdKnYTqaFfAZ8KPxg0zDnCTpywJsM/QeEpe65D5j331lIeY4Vk6tCJjo94bPg==}
+
+  '@tanstack-player/plugin-bookmark@2.0.3':
+    resolution: {integrity: sha512-echHL6MCM8MTJMQRhbDRoIdiHnUhRfGKE730qRfv0cFnzc1y5orH2lOAKmTeeCEw64uQfBXV+9rmOKapHKGpJQ==}
+
+  '@tanstack-player/react@2.0.3':
+    resolution: {integrity: sha512-v69syx3vFTGIiuiEGWeHwJS/3N+r36K979C2VcGDNkp/udqEpXHm6xAh6QKWcUvfmvGQW/DqY6X7iMkaDCqcvg==}
+    peerDependencies:
+      react: '>=18.0.0'
+      react-dom: '>=18.0.0'
+      video.js: '>=7.0.0'
 
   '@tanstack/query-core@5.108.7':
     resolution: {integrity: sha512-xtKF9iDnfshAv9PCytGLAjt7CmZASPhDLa+7CacrrvvAo4ZEMyIlYxM0hcXHsWjoMzbLuPlqcgungQibpaDsyA==}
@@ -2465,6 +2492,18 @@ packages:
   tailwindcss@4.3.5:
     resolution: {integrity: sha512-FcQk9BuffmEHJP2G0XmB2SplU1aLTI7j07Kunk+U74Ny+XiWOtzXz9aujFZ/avntw1e2cOv/3PkgzflQ7gX2vQ==}
 
+  tanstack@2.0.3:
+    resolution: {integrity: sha512-/ep1NyQJwJ59Jf5NOLHqVXv2PFwRei0pWxMhbahkg8+VlylSiUkPAfjqWSFysBgZ26+5cDcPkiZ2zfl+716vuQ==}
+    peerDependencies:
+      react: '>=18.0.0'
+      react-dom: '>=18.0.0'
+      video.js: '>=7.0.0'
+    peerDependenciesMeta:
+      react:
+        optional: true
+      react-dom:
+        optional: true
+
   tapable@2.3.4:
     resolution: {integrity: sha512-NHFiWnAbMJxNNpBwiO7jJVGDuqMxT9/oV8v57RR+fgBQShkJil5inGD8/xWy0hjLyHQyX1tu27QANhlz3KBqCg==}
     engines: {node: '>=6'}
@@ -2598,6 +2637,9 @@ packages:
 
   uri-js@4.4.1:
     resolution: {integrity: sha512-7rKUyy33Q1yc98pQ1DAmLtwX109F7TIfWlW1Ydo8Wl1ii1SeHieeh0HHfPeL2fMXK6z0s8ecKs9frCuLJvndBg==}
+
+  video.js@10.10.0:
+    resolution: {integrity: sha512-cjOEzhiyYkK5lngmEbjm1LZYFm0F4nC3DN0tmIh9RCyQgF/1yGnZ0XrQjZswfmacr66TpSGTuS/Df4JPzhoeng==}
 
   vite-plugin-pwa@2.0.0:
     resolution: {integrity: sha512-6G9dsPKT9QKYpeTuTLJM28zZL3HsXUTUM/QUZBEgQk2jbfrPJDq2i8gTewAKqi1c9Mt6MiidrL4SFI+HthiQMg==}
@@ -3538,6 +3580,8 @@ snapshots:
 
   '@exodus/bytes@1.16.0': {}
 
+  '@fontsource/ibm-plex-sans-thai@5.3.1': {}
+
   '@fontsource/montserrat@5.3.1': {}
 
   '@fontsource/noto-sans-thai@5.3.1': {}
@@ -3836,6 +3880,25 @@ snapshots:
       '@tailwindcss/oxide': 4.3.5
       tailwindcss: 4.3.5
       vite: 8.4.1(@types/node@26.6.11)(jiti@2.7.0)(terser@5.51.4)
+
+  '@tanstack-player/adapter-videojs@2.0.3(video.js@10.10.0)':
+    dependencies:
+      '@tanstack-player/core': 2.0.3
+      video.js: 10.10.0
+
+  '@tanstack-player/core@2.0.3': {}
+
+  '@tanstack-player/plugin-bookmark@2.0.3':
+    dependencies:
+      '@tanstack-player/core': 2.0.3
+
+  '@tanstack-player/react@2.0.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(video.js@10.10.0)':
+    dependencies:
+      '@tanstack-player/adapter-videojs': 2.0.3(video.js@10.10.0)
+      '@tanstack-player/core': 2.0.3
+      react: 19.3.1
+      react-dom: 19.3.1(react@19.3.1)
+      video.js: 10.10.0
 
   '@tanstack/query-core@5.108.7': {}
 
@@ -5343,6 +5406,17 @@ snapshots:
 
   tailwindcss@4.3.5: {}
 
+  tanstack@2.0.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(video.js@10.10.0):
+    dependencies:
+      '@tanstack-player/adapter-videojs': 2.0.3(video.js@10.10.0)
+      '@tanstack-player/core': 2.0.3
+      '@tanstack-player/plugin-bookmark': 2.0.3
+      '@tanstack-player/react': 2.0.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(video.js@10.10.0)
+      video.js: 10.10.0
+    optionalDependencies:
+      react: 19.3.1
+      react-dom: 19.3.1(react@19.3.1)
+
   tapable@2.3.4: {}
 
   temp-dir@2.0.0: {}
@@ -5479,6 +5553,8 @@ snapshots:
   uri-js@4.4.1:
     dependencies:
       punycode: 2.3.1
+
+  video.js@10.10.0: {}
 
   vite-plugin-pwa@2.0.0(vite@8.4.1(@types/node@26.6.11)(jiti@2.7.0)(terser@5.51.4))(workbox-build@7.4.1)(workbox-window@7.4.1):
     dependencies:

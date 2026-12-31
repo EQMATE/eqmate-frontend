@@ -2,6 +2,7 @@ import StatusBadge from '../../../components/member/StatusBadge'
 import { useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import BackHeader from '../../../components/common/BackHeader'
+import LeaveGuard from '../../../components/common/LeaveGuard'
 import { EmptyState, ErrorState, LoadingState } from '../../../components/common/States'
 import Badge, { type BadgeTone } from '../../../components/ui/Badge'
 import Button from '../../../components/ui/Button'
@@ -81,9 +82,9 @@ function ReviewContent({ request }: { request: BorrowRequest }) {
   // The request list passes its URL (tab + filters), so leaving after a reject restores it.
   const listPath = (location.state as { from?: string } | null)?.from ?? REQUEST_LIST
   const online = useOnlineStatus()
-  const [quantities, setQuantities] = useState(
-    () => request.approvedQuantities ?? initialApprovals(request.items),
-  )
+  // Kept as first shown: live stock may change the defaults while the page is open.
+  const [initialQuantities] = useState(() => request.approvedQuantities ?? initialApprovals(request.items))
+  const [quantities, setQuantities] = useState(initialQuantities)
   const [rejectOpen, setRejectOpen] = useState(false)
   const approve = useApproveRequest(request.id)
   const reject = useRejectRequest(request.id)
@@ -99,9 +100,11 @@ function ReviewContent({ request }: { request: BorrowRequest }) {
       : statusBadge[request.status]
   const busy = approve.isPending || reject.isPending
   const [firstItem] = request.items
+  const changed = request.items.some((item) => quantities[item.id] !== initialQuantities[item.id])
 
   return (
     <>
+      <LeaveGuard when={pending && changed && !busy} />
       <ul aria-label="ประเภทคำขอ" className="flex flex-wrap gap-1.5">
         <li>
           <Badge tone={request.scope === 'cross-club' ? 'warning' : 'success'}>
