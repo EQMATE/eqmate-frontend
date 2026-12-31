@@ -306,6 +306,8 @@ export function decideMembership(clubId: string, decision: 'approved' | 'rejecte
   setClubApplication(clubId, false)
 }
 
+type ActivationAccess = 'members' | 'faculty'
+
 export function activationRequests() {
   return Object.keys(sessionStorage)
     .filter((key) => key.startsWith('eqmate-club-activation:'))
@@ -317,9 +319,17 @@ export function activationRequests() {
         return [
           {
             key,
+            /** Who sent it (DB `club_requests.applicant_id`). `null`: sent before this was saved. */
+            userId: typeof entry.userId === 'string' ? entry.userId : null,
             name: String(entry.name),
             description: String(entry.description),
             approved: entry.status === 'approved',
+            rejected: entry.status === 'rejected',
+            reason: typeof entry.reason === 'string' ? entry.reason : '',
+            access: (['members', 'faculty'].includes(entry.access)
+              ? entry.access
+              : null) as ActivationAccess | null,
+            days: typeof entry.days === 'number' ? (entry.days as number) : null,
           },
         ]
       } catch {
@@ -332,4 +342,14 @@ export function approveActivation(key: string) {
   const entry = JSON.parse(sessionStorage.getItem(key) ?? 'null')
   if (entry?.status === 'pending')
     sessionStorage.setItem(key, JSON.stringify({ ...entry, status: 'approved' }))
+}
+
+export function rejectActivation(key: string, reason: string) {
+  if (!reason.trim()) throw new Error('กรุณาระบุเหตุผลที่ไม่อนุมัติ')
+  const entry = JSON.parse(sessionStorage.getItem(key) ?? 'null')
+  if (entry?.status === 'pending')
+    sessionStorage.setItem(
+      key,
+      JSON.stringify({ ...entry, status: 'rejected', reason: reason.trim() }),
+    )
 }

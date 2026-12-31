@@ -1,4 +1,5 @@
 import { clubs } from '../../features/clubs/club-directory'
+import { currentUserId } from '../../features/auth/session'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import MemberFlowHeading from '../../components/common/MemberFlowHeading'
@@ -14,6 +15,11 @@ export default function ClubActivationPage() {
 
   function sendRequest() {
     try {
+      const userId = currentUserId()
+      if (!userId) {
+        setError('ไม่พบบัญชีผู้ส่งคำขอ กรุณาเข้าสู่ระบบอีกครั้ง')
+        return
+      }
       if (
         clubs.some((club) => club.name === name.trim()) ||
         sessionStorage.getItem(`eqmate-club-activation:${name.trim()}`)
@@ -24,6 +30,7 @@ export default function ClubActivationPage() {
       sessionStorage.setItem(
         `eqmate-club-activation:${name.trim()}`,
         JSON.stringify({
+          userId,
           name: name.trim(),
           description: description.trim(),
           logoName: logo?.name,

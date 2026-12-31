@@ -15,7 +15,8 @@ import type { Account } from '../../features/auth/session'
 export default function MemberLoginPage() {
   const navigate = useNavigate()
   const { search, state } = useLocation()
-  const showAccounts = new URLSearchParams(search).get('demo') === '1'
+  // Always shown by `npm run dev`; a built site still needs `?demo=1`.
+  const showAccounts = import.meta.env.DEV || new URLSearchParams(search).get('demo') === '1'
   const [role, setRole] = useState<Account>(currentRole() ?? 'MEMBER')
   const [error, setError] = useState('')
   const options = clubOptions(role)

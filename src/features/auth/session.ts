@@ -9,6 +9,18 @@ export const accounts = {
 }
 export type Account = keyof typeof accounts
 
+/**
+ * MOCK: `users.id` of the accounts that stand for one known person. The Staff and Group Admin
+ * accounts stand for a role in any club, so they have none.
+ * TODO(backend): use the id of the signed-in user.
+ */
+const accountUserIds: Partial<Record<Account, string>> = { MEMBER: 'u15', SUPER_ADMIN: 'me' }
+
+export function currentUserId() {
+  const role = currentRole()
+  return (role && accountUserIds[role]) ?? null
+}
+
 export function clubOptions(role: Account) {
   if (role === 'SUPER_ADMIN' || role === 'MEMBER') return []
   const available = clubs.filter((club) => club.status !== 'รอเปิดใช้')

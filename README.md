@@ -84,10 +84,29 @@ npm run dev
 | Group Admin | `src/pages/group-admin/` | `LoginPage.tsx`, `ClubSettingsPage.tsx`, `BorrowPolicyPage.tsx` | เข้าสู่ระบบ ตั้งค่าชมรม และกำหนดนโยบายการยืม |
 | Group Admin | `src/pages/group-admin/` | `StaffManagementPage.tsx`, `MemberManagementPage.tsx` | จัดการเจ้าหน้าที่และสมาชิกของชมรม |
 | Group Admin | `src/pages/group-admin/` | `LeadershipHandoverPage.tsx`, `ClubAnalyticsPage.tsx` | โอนสิทธิ์ผู้ดูแลและดูสถิติของชมรม |
-| Super Admin | `src/pages/super-admin/` | `LoginPage.tsx`, `ClubRequestsPage.tsx`, `ClubRequestDetailPage.tsx` | เข้าสู่ระบบ ตรวจรายการคำขอสร้างชมรม และพิจารณาคำขอรายรายการ |
-| Super Admin | `src/pages/super-admin/` | `ClubManagementPage.tsx`, `OwnershipTicketsPage.tsx` | บริหารชมรมระดับระบบและตรวจคำขอเกี่ยวกับการถือครองอุปกรณ์ |
 
 ถ้า Guest กับ Member ใช้รายการอุปกรณ์ชุดเดียวกัน ให้เอาส่วนที่ใช้ร่วมกันไปไว้ใน `src/features/equipment/` แล้วเรียกใช้จากไฟล์หน้าของแต่ละบทบาท
+
+## หน้าของ Super Admin
+
+ไฟล์อยู่ใน `src/pages/super-admin/` ใช้ `src/layouts/SuperAdminLayout.tsx` เป็นหน้าเดสก์ท็อป (ตั้งแต่ 1280px และไม่ล้นที่ 1024px) เข้าได้เฉพาะบัญชี Super Admin จาก `/member/login`
+
+| URL | ไฟล์ | งานของหน้า |
+| --- | --- | --- |
+| `/super-admin` | `OverviewPage.tsx` | เรื่องที่รอพิจารณา ยอดอุปกรณ์ทั้งระบบ และรายการเกินกำหนด |
+| `/super-admin/club-requests` | `ClubRequestsPage.tsx` | อนุมัติหรือไม่อนุมัติคำขอเปิดชมรม รวมคำขอที่ส่งจากหน้า Member |
+| `/super-admin/transfers` | `OwnershipTransfersPage.tsx` | พิจารณาคำขอโอนประธานชมรม |
+| `/super-admin/cases` | `CasesPage.tsx` | ตัดสินเคสร้ายแรง ระงับและปลดระงับสิทธิ์ |
+| `/super-admin/clubs` | `ClubsPage.tsx` | ดู ระงับ และเปิดใช้ชมรม |
+| `/super-admin/equipment` | `EquipmentPage.tsx` | ดูอุปกรณ์ของทุกชมรม |
+| `/super-admin/loans` | `LoansPage.tsx` | ดูรายการยืม–คืน และแก้สถานะที่บันทึกผิด |
+| `/super-admin/users` | `UsersPage.tsx` | ดูผู้ใช้ ให้หรือถอนสิทธิ์ Super Admin |
+| `/super-admin/archive` | `ArchivePage.tsx` | ดูและกู้คืนอุปกรณ์ที่จัดเก็บ |
+| `/super-admin/rules` | `RulesPage.tsx` | แก้กติกากลางและเลือกวันเริ่มใช้ |
+| `/super-admin/audit` | `AuditPage.tsx` | ค้นหาว่าใครทำอะไร กับอะไร เมื่อไร |
+| `/super-admin/manual` | `ManualPage.tsx` | คู่มือสั้น ๆ ของแต่ละบทบาท |
+
+หน้าเรียกข้อมูลผ่าน hook ใน `src/features/super-admin/api.ts` เท่านั้น ตอนนี้ยังเป็นข้อมูลจำลองที่เก็บใน `sessionStorage` แยกจากข้อมูลของ Staff และ Member ค่าที่ทีมยังไม่ยืนยันอยู่ใน `src/features/super-admin/rules.ts`
 
 โฟลเดอร์ที่ยังไม่มีโค้ดมีไฟล์ `.gitkeep` ไว้ให้ติดไปกับ Git พอ clone แล้วก็เปิดโฟลเดอร์ของตัวเองและเพิ่มไฟล์งานได้เลย
 
@@ -110,9 +129,9 @@ npm run dev
 | `/member` | สมาชิกและ Guest ใช้บัญชี CMU เดียวกัน สิทธิ์ขึ้นกับชมรมเจ้าของอุปกรณ์ | `src/pages/member` |
 | `/staff` | เลือกชมรม ดูคิว อนุมัติ ส่งมอบ รับคืน | `src/pages/staff` |
 | `/group-admin` | อนุมัติหรือปฏิเสธสมาชิกชมรมที่เลือก | `src/pages/group-admin` |
-| `/super-admin` | อนุมัติการเปิดชมรมและให้สิทธิ์ Group Admin | `src/pages/super-admin` |
+| `/super-admin` | พิจารณาคำขอและดูแลทุกชมรม (ดูตารางหน้าของ Super Admin) | `src/pages/super-admin` |
 
-เพิ่ม route ใต้ `RequireRole` ใน `src/routes/AppRoutes.tsx` ใช้ `MemberLayout` หรือ `RoleLayout` ตามบทบาท ลิงก์ที่ต้องลงชื่อเข้าใช้จะกลับไปหน้าที่ขอถ้าบทบาทตรงกัน บัญชีผิดบทบาทจะกลับไปหน้าหลักของตัวเอง
+เพิ่ม route ใต้ `RequireRole` ใน `src/routes/AppRoutes.tsx` ใช้ layout ตามบทบาท เช่น `MemberLayout` หรือ `SuperAdminLayout` ลิงก์ที่ต้องลงชื่อเข้าใช้จะกลับไปหน้าที่ขอถ้าบทบาทตรงกัน บัญชีผิดบทบาทจะกลับไปหน้าหลักของตัวเอง
 
 ### กรณีทดสอบร่วมกัน
 

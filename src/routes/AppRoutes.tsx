@@ -51,7 +51,19 @@ const StockStatisticsPage = lazy(() => import('../pages/staff/StockStatisticsPag
 const StockMovementHistoryPage = lazy(() => import('../pages/staff/StockMovementHistoryPage'))
 
 const MembershipPage = lazy(() => import('../pages/group-admin/MembershipPage'))
-const ActivationsPage = lazy(() => import('../pages/super-admin/ActivationsPage'))
+const SuperAdminLayout = lazy(() => import('../layouts/SuperAdminLayout'))
+const OverviewPage = lazy(() => import('../pages/super-admin/OverviewPage'))
+const ClubRequestsPage = lazy(() => import('../pages/super-admin/ClubRequestsPage'))
+const OwnershipTransfersPage = lazy(() => import('../pages/super-admin/OwnershipTransfersPage'))
+const CasesPage = lazy(() => import('../pages/super-admin/CasesPage'))
+const AdminArchivePage = lazy(() => import('../pages/super-admin/ArchivePage'))
+const AdminUsersPage = lazy(() => import('../pages/super-admin/UsersPage'))
+const AdminLoansPage = lazy(() => import('../pages/super-admin/LoansPage'))
+const AdminEquipmentPage = lazy(() => import('../pages/super-admin/EquipmentPage'))
+const AdminClubsPage = lazy(() => import('../pages/super-admin/ClubsPage'))
+const RulesPage = lazy(() => import('../pages/super-admin/RulesPage'))
+const AuditPage = lazy(() => import('../pages/super-admin/AuditPage'))
+const ManualPage = lazy(() => import('../pages/super-admin/ManualPage'))
 const BorrowReviewPage = lazy(() => import('../pages/member/BorrowReviewPage'))
 const CartPage = lazy(() => import('../pages/member/CartPage'))
 const BorrowHistoryPage = lazy(() => import('../pages/member/BorrowHistoryPage'))
@@ -178,8 +190,28 @@ export default function AppRoutes() {
         <Route element={<RequireRole role="GROUP_ADMIN" />}>
           <Route path="/group-admin" element={<MembershipPage />} />
         </Route>
-        <Route element={<RequireRole role="SUPER_ADMIN" />}>
-          <Route path="/super-admin" element={<ActivationsPage />} />
+      </Route>
+      <Route element={<RequireRole role="SUPER_ADMIN" />}>
+        <Route
+          path="/super-admin"
+          element={
+            <Suspense fallback={<p role="status">กำลังโหลด…</p>}>
+              <SuperAdminLayout />
+            </Suspense>
+          }
+        >
+          <Route index element={<OverviewPage />} />
+          <Route path="club-requests" element={<ClubRequestsPage />} />
+          <Route path="transfers" element={<OwnershipTransfersPage />} />
+          <Route path="cases" element={<CasesPage />} />
+          <Route path="clubs" element={<AdminClubsPage />} />
+          <Route path="equipment" element={<AdminEquipmentPage />} />
+          <Route path="loans" element={<AdminLoansPage />} />
+          <Route path="users" element={<AdminUsersPage />} />
+          <Route path="archive" element={<AdminArchivePage />} />
+          <Route path="rules" element={<RulesPage />} />
+          <Route path="audit" element={<AuditPage />} />
+          <Route path="manual" element={<ManualPage />} />
         </Route>
       </Route>
       <Route element={<RequireRole role="MEMBER" />}>

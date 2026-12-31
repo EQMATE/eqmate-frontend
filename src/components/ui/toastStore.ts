@@ -18,6 +18,11 @@ export function showToast(text: string, ms = 3000, action?: ToastAction) {
   timer = setTimeout(() => emit(null), ms)
 }
 
+export function hideToast() {
+  clearTimeout(timer)
+  emit(null)
+}
+
 export const toastStore = {
   subscribe(listener: Listener) {
     listeners.add(listener)

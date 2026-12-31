@@ -292,6 +292,49 @@
   --shadow-dock: 0 12px 30px #14183c40;
 
   --animate-rise: rise 0.32s ease-out;
+
+  /*
+   * ---------- Super Admin desktop (docs/super-admin/SPEC.md §5) ----------
+   * A `var()` means an existing token already has that exact value.
+   */
+  --color-sa-primary: var(--color-brand-primary);
+  --color-sa-link: #5147c9;
+  --color-sa-page: var(--color-surface-stat);
+  --color-sa-sidebar: #f1f0fd;
+  --color-sa-nav-active: #3f36b0;
+  --color-sa-line: var(--color-step-track);
+  --color-sa-control: #d3cfef;
+  --color-sa-row: #eeedf8;
+  --color-sa-table-head: var(--color-surface-field);
+  --color-sa-hover: var(--color-surface-stub);
+  --color-sa-ink: #2b2a4a;
+  --color-sa-muted: #65638f;
+  --color-sa-menu: var(--color-text-card-title);
+  --color-sa-chevron: #8783ae;
+  --color-sa-count: #f2b33d;
+  --color-sa-ready: var(--color-brand-primary);
+  --color-sa-borrowed: #e39a1c;
+  --color-sa-broken: #c8372d;
+  --color-sa-archived: #9ba2b3;
+  --color-sa-danger: #b42318;
+  --color-sa-toast-check: #7fe0a0;
+  --color-sa-green: #17602f;
+  --color-sa-green-bg: #e3f4e8;
+  --color-sa-amber: #7a4a00;
+  --color-sa-amber-bg: #fff1d6;
+  --color-sa-red: #a1221b;
+  --color-sa-red-bg: #fde7e4;
+  --color-sa-violet: #5147c9;
+  --color-sa-violet-bg: var(--color-surface-photo-soft);
+  --color-sa-gray: var(--color-text-card-title);
+  --color-sa-gray-bg: #eceaf7;
+  --color-sa-field: #a5a0cf;
+  --color-sa-selected: #f6f4ff;
+  --color-sa-danger-line: #e3a29c;
+  --color-sa-disabled: #e8e6f3;
+  --color-sa-photo: #e9e5dc;
+  --shadow-sa-popover: 0 16px 40px #2b2a4a2e;
+  --shadow-sa-dialog: 0 24px 60px #2b2a4a4d;
 }
 
 @keyframes rise {
@@ -375,6 +418,69 @@
     &:active {
       transform: none;
     }
+  }
+}
+
+/* ---------- Super Admin desktop: text, focus ring, page glow and glass ---------- */
+@utility sa-root {
+  font-family: var(--font-thai);
+  color: var(--color-sa-ink);
+  & :is(a, button, input, select, textarea):focus-visible {
+    outline: 3px solid var(--color-brand-primary-light);
+    outline-offset: 2px;
+  }
+}
+
+@utility sa-page-glow {
+  background:
+    radial-gradient(460px 420px at 4% 10%, #8b85f03d, transparent 72%),
+    radial-gradient(520px 480px at 100% 40%, #8cbefa45, transparent 72%),
+    radial-gradient(500px 440px at 22% 98%, #b096f53b, transparent 72%), var(--color-sa-page);
+  @media (prefers-reduced-transparency: reduce) {
+    background: var(--color-sa-page);
+  }
+}
+
+@utility sa-glass {
+  background: #ffffffc7;
+  @media (prefers-reduced-transparency: reduce) {
+    background: #ffffff;
+  }
+}
+
+@utility sa-sidebar {
+  background: var(--color-sa-sidebar);
+  box-shadow:
+    inset 1px 1px 0 #ffffffe6,
+    inset -1px 0 0 #ffffffbf;
+}
+
+@utility sa-nav-item {
+  transition:
+    background 0.18s ease,
+    box-shadow 0.18s ease;
+  &:not([aria-current='page']):hover {
+    background: #ffffff80;
+    color: var(--color-sa-ink);
+  }
+  &[aria-current='page'] {
+    color: var(--color-sa-nav-active);
+    background: linear-gradient(160deg, #ffffffe0, #ffffff80);
+    backdrop-filter: blur(14px) saturate(1.6);
+    box-shadow:
+      inset 0 1px 0 #ffffff,
+      inset 0 0 0 1px #ffffffbf,
+      inset 0 -6px 12px #8b85f029,
+      0 6px 16px #5147c92e;
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    &[aria-current='page'] {
+      background: #ffffff;
+      backdrop-filter: none;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
   }
 }
 

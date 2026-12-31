@@ -21,6 +21,8 @@ dist-ssr
 *.test.ts
 *.test.tsx
 !/src/test/role-routes.test.tsx
+!/src/test/super-admin-*.test.ts
+!/src/test/super-admin-*.test.tsx
 .playwright-cli
 
 # Editor directories and files
