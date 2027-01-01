@@ -144,7 +144,7 @@ export default function MyBorrowingsPage() {
         >
           <ArrowLeft />
         </Link>
-        <h1 className="flex-1 text-2xl font-bold">อุปกรณ์ที่ยืมอยู่</h1>
+        <h1 className="flex-1 text-member-title">อุปกรณ์ที่ยืมอยู่</h1>
         <RequestFilterSheet
           rows={rows}
           value={filters}

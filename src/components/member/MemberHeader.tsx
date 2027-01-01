@@ -81,7 +81,7 @@ export default function MemberHeader({
           >
             <ChevronLeft aria-hidden size={21} />
           </Link>
-          <h1 className="min-w-0 flex-1 text-xl leading-8 font-bold text-[#111827] min-[370px]:text-2xl">
+          <h1 className="min-w-0 flex-1 text-member-title">
             {title}
           </h1>
         </>

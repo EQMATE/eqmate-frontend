@@ -68,6 +68,13 @@ export function minutesOfDay(time: string) {
   return hour * 60 + minute
 }
 
+export function formatDuration(start: string, end: string, days: number) {
+  const total = days * 1440 + minutesOfDay(end) - minutesOfDay(start)
+  const hours = Math.floor(total / 60)
+  const minutes = total % 60
+  return [hours && `${hours} ชั่วโมง`, minutes && `${minutes} นาที`].filter(Boolean).join(' ')
+}
+
 export function bookingCapacity(equipmentId: string, day: number, reapplicationOf?: string) {
   if (
     equipmentId === reapplicationCase.equipmentId &&

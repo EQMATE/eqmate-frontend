@@ -101,7 +101,7 @@ export default function BorrowSuccessPage() {
           >
             <ChevronLeft size={21} aria-hidden />
           </Link>
-          <h1 className="text-center text-2xl leading-8 font-semibold">กรอกคำขอยืม</h1>
+          <h1 className="text-center text-member-title">กรอกคำขอยืม</h1>
         </header>
 
         <section className="grid justify-items-center gap-4 rounded-[28px] bg-white px-5 py-5 text-center">

@@ -149,6 +149,10 @@
   --text-page-title: 30px;
   --text-page-title--line-height: normal;
   --text-page-title--font-weight: 600;
+  /* Every Member page heading, from the return ticket (`/member/returns/:id`). */
+  --text-member-title: 28px;
+  --text-member-title--line-height: 36px;
+  --text-member-title--font-weight: 700;
   --text-sheet-title: 24px;
   --text-sheet-title--line-height: normal;
   --text-sheet-title--font-weight: 600;

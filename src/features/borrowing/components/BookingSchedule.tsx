@@ -5,7 +5,7 @@ import scheduleIcon from '../../../assets/member/review/schedule.svg'
 import externalIcon from '../../../assets/member/detail/booking-external.svg'
 import locationIcon from '../../../assets/member/detail/booking-location.svg'
 import { getClubReturnPoint, getEquipment } from '../../equipment/catalog'
-import { minutesOfDay, type Booking } from '../booking'
+import { formatDuration, type Booking } from '../booking'
 
 type BookingScheduleProps = {
   items: Booking[]
@@ -25,13 +25,6 @@ type BorrowingWindow = {
   end: string
   locations: Set<string>
   equipment: string[]
-}
-
-function formatDuration(start: string, end: string, days: number) {
-  const total = days * 1440 + minutesOfDay(end) - minutesOfDay(start)
-  const hours = Math.floor(total / 60)
-  const minutes = total % 60
-  return [hours && `${hours} ชั่วโมง`, minutes && `${minutes} นาที`].filter(Boolean).join(' ')
 }
 
 export default function BookingSchedule({

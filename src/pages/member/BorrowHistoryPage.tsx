@@ -134,7 +134,7 @@ function FilteredBorrowHistory() {
 
   return (
     <section className="mx-auto grid max-w-[560px] gap-4 px-4 py-5 font-thai text-ink">
-      <h1 className="text-2xl font-bold">รายการยืม</h1>
+      <h1 className="text-member-title">รายการยืม</h1>
       <div className="member-search">
         <button
           type="button"

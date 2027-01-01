@@ -6,19 +6,20 @@ import {
   borrowingAccess,
   validGuarantor,
 } from '../../features/borrowing/guest-policy'
-import BookingCalendarGrid from '../../features/borrowing/components/BookingCalendarGrid'
+import BookingWindowPanel from '../../components/member/cart-form/BookingWindowPanel'
+import { hasInvalidTime } from '../../components/member/cart-form/shared'
+import type { BookingWindow } from '../../components/member/cart-form/shared'
 import MemberFlowHeading from '../../components/common/MemberFlowHeading'
 import { useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import eligibleIcon from '../../assets/member/cart/eligible.svg'
-import calendarIcon from '../../assets/member/review/schedule.svg'
 import bookingBattery from '../../assets/member/detail/booking-battery.png'
 import locationIcon from '../../assets/member/detail/booking-location.svg'
 import externalIcon from '../../assets/member/detail/booking-external.svg'
-import AvailabilityPicker from '../../features/borrowing/components/AvailabilityPicker'
 import { getClubReturnPoint, getEquipment, photographyClub } from '../../features/equipment/catalog'
 import {
   endTimes,
+  formatDuration,
   isBooking,
   isBorrowingDraft,
   isReviewFields,
@@ -37,11 +38,10 @@ import {
   readBorrowingCase,
 } from '../../features/borrowing/booking-policy'
 import type { BorrowingCase } from '../../features/borrowing/booking-policy'
-import { getPendingRequests } from '../../features/borrowing/tracking'
+import { formatRequestPeriod, getPendingRequests } from '../../features/borrowing/tracking'
 import type { Booking, BorrowingDraft, ReviewFields } from '../../features/borrowing/booking'
 
 const sampleDay = 26
-const quickDays = [sampleDay, 27]
 
 export default function EquipmentAvailabilityPage() {
   const { equipmentId } = useParams()
@@ -134,6 +134,9 @@ function BookingCalendar({
   const navigate = useNavigate()
   const initialBooking = draft ?? retry?.booking
   const [day, setDay] = useState(initialBooking?.day ?? selectedDay ?? sampleDay)
+  const [returnDay, setReturnDay] = useState(initialBooking?.returnDay ?? day)
+  const [draftPickup, setDraftPickup] = useState<number>()
+  const pickingReturn = draftPickup !== undefined
   const [start, setStart] = useState(initialBooking?.start ?? startTimes[0])
   const [end, setEnd] = useState(initialBooking?.end ?? endTimes[0])
   const [quantity, setQuantity] = useState(() => {
@@ -163,30 +166,45 @@ function BookingCalendar({
   const [accepted, setAccepted] = useState(fields?.accepted ?? Boolean(draft))
   const [cartError, setCartError] = useState(false)
   const reapplicationOf = reapplication ? reapplicationCase.originalId : undefined
-  const booking: Booking = { equipmentId: item.id, day, start, end, quantity, reapplicationOf }
+  const booking: Booking = {
+    equipmentId: item.id,
+    day,
+    returnDay,
+    start,
+    end,
+    quantity,
+    reapplicationOf,
+  }
   const reservations = readReservations()
   const limit = currentBookingLimit(booking, scenario, false, reservations)
   const capacity = currentBookingCapacity(booking, scenario, false, reservations)
-  const block = getBookingBlock(booking, getPendingRequests(), scenario, false, reservations)
+  const pending = getPendingRequests()
+  const blockFor = (entry: Booking) =>
+    getBookingBlock(entry, pending, scenario, false, reservations)
+  const block = blockFor(booking)
+  const period = formatRequestPeriod({ day, start, returnDay, end })
+  const ready = !block && limit > 0 && !pickingReturn && !hasInvalidTime(booking)
   const caseQuery = borrowingCaseQuery(scenario)
   const club = item.club ?? photographyClub
   const location = getClubReturnPoint(club)
   const canSubmit =
-    !block &&
+    ready &&
     (!needsGuarantor || validGuarantor(guarantor)) &&
-    limit > 0 &&
     accepted &&
     Boolean(title.trim()) &&
     reason.trim().length >= minimumBorrowReasonLength
 
-  function selectDay(nextDay: number) {
-    if (nextDay === day) return
-    setDay(nextDay)
-    setQuantity(1)
+  function updateWindow(change: Partial<BookingWindow>) {
+    if (change.day !== undefined) setDay(change.day)
+    if (change.returnDay !== undefined) setReturnDay(change.returnDay)
+    if (change.start !== undefined) setStart(change.start)
+    if (change.end !== undefined) setEnd(change.end)
+    const next = currentBookingLimit({ ...booking, ...change }, scenario, false, reservations)
+    setQuantity((current) => Math.max(1, Math.min(current, next)))
   }
 
   function addToCart() {
-    if (!limit || block) return
+    if (!ready) return
     try {
       writeCart([...readCart().filter((entry) => entry.equipmentId !== item.id), booking])
       navigate(`/member/cart${caseQuery}`)
@@ -239,61 +257,37 @@ function BookingCalendar({
             </p>
           </div>
         </section>
-        <section className="member-booking-panel member-availability-period">
-          <h2>เลือกช่วงเวลาใช้งาน</h2>
-          <div className="member-booking-fields">
-            <AvailabilityPicker
-              label="เวลาเริ่มต้น"
-              title="เลือกเวลาเริ่มต้น"
-              value={start}
-              options={startTimes}
-              onSelect={setStart}
-            />
-            <AvailabilityPicker
-              label="เวลาสิ้นสุด"
-              title="เลือกเวลาสิ้นสุด"
-              value={end}
-              options={endTimes}
-              onSelect={setEnd}
-            />
-          </div>
-          <h3>
-            <img src={calendarIcon} alt="" />
-            พฤศจิกายน 2026
-          </h3>
-          <BookingCalendarGrid
-            day={day}
-            capacity={(date) =>
-              currentBookingCapacity({ ...booking, day: date }, scenario, false, reservations)
-            }
-            onSelect={selectDay}
-          />
-          <small>
-            ข้อมูลจำลองวันที่ {day} พ.ย. · จำนวนว่างอ้างอิง {start}–{end} น.
-          </small>
-          <div className="member-booking-location">
-            <img src={locationIcon} alt="" />
-            <div>
-              <strong>จุดรับ–คืน</strong>
-              <p>{location}</p>
+        <BookingWindowPanel
+          editing={[{ ...booking, quantity: 1 }]}
+          scope={club}
+          draftPickup={draftPickup}
+          onDraftPickup={setDraftPickup}
+          onChange={updateWindow}
+          blockFor={blockFor}
+          capacityFor={(entry) => currentBookingCapacity(entry, scenario, false, reservations)}
+          footer={
+            <div className="member-booking-location">
+              <img src={locationIcon} alt="" />
+              <div>
+                <strong>จุดรับ–คืน</strong>
+                <p>{location}</p>
+              </div>
+              {!location.startsWith('ยังไม่ระบุ') && (
+                <a
+                  href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(location)}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label="เปิดจุดรับ–คืนในแผนที่"
+                >
+                  <img src={externalIcon} alt="" />
+                </a>
+              )}
             </div>
-            {!location.startsWith('ยังไม่ระบุ') && (
-              <a
-                href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(location)}`}
-                target="_blank"
-                rel="noreferrer"
-                aria-label="เปิดจุดรับ–คืนในแผนที่"
-              >
-                <img src={externalIcon} alt="" />
-              </a>
-            )}
-          </div>
-        </section>
+          }
+        />
         <section className="member-booking-panel">
           <h2>อุปกรณ์ที่ว่าง</h2>
-          <p>
-            {day} พ.ย. 2026 · {start}–{end}
-          </p>
+          <p>{period}</p>
           <strong aria-live="polite">
             {capacity}/{item.total} ชิ้น
           </strong>
@@ -336,30 +330,11 @@ function BookingCalendar({
         >
           <h2>{cartIntent ? 'เพิ่มอุปกรณ์ลงตะกร้า' : 'ส่งคำขอยืมอุปกรณ์'}</h2>
           <div className="member-booking-facts">
-            <div className="member-booking-fields">
-              <AvailabilityPicker
-                date
-                label="วันที่รับอุปกรณ์"
-                title="เลือกวันที่รับ–คืน"
-                value={day}
-                options={quickDays}
-                onSelect={selectDay}
-              />
-              <AvailabilityPicker
-                date
-                label="วันที่คืนอุปกรณ์"
-                title="เลือกวันที่รับ–คืน"
-                value={day}
-                options={quickDays}
-                onSelect={selectDay}
-              />
-            </div>
-            <p>
-              {day} พ.ย. 2026 · {start}–{end} น.
-            </p>
+            <p>{period}</p>
           </div>
           <p>
-            ระยะเวลา {Number(end.slice(0, 2)) - Number(start.slice(0, 2))} ชั่วโมง · ภายในวันเดียวกัน
+            ระยะเวลา {formatDuration(start, end, returnDay - day)}
+            {returnDay === day && ' · ภายในวันเดียวกัน'}
           </p>
           <label>
             จำนวนที่ต้องการยืม
@@ -418,7 +393,7 @@ function BookingCalendar({
             {cartIntent ? (
               <button
                 className="member-flow-primary"
-                disabled={!limit || Boolean(block)}
+                disabled={!ready}
               >
                 เพิ่มลงตะกร้า
               </button>
@@ -430,7 +405,7 @@ function BookingCalendar({
                 {!reapplication && (
                   <button
                     type="button"
-                    disabled={!limit || Boolean(block)}
+                    disabled={!ready}
                     onClick={addToCart}
                   >
                     เพิ่มลงตะกร้า

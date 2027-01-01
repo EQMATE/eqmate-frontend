@@ -115,7 +115,7 @@ export default function ReliabilityOverview({
         >
           <ChevronLeft size={19} aria-hidden />
         </Link>
-        <h1 className="text-lg font-semibold">คะแนนความน่าเชื่อถือ</h1>
+        <h1 className="text-member-title">คะแนนความน่าเชื่อถือ</h1>
       </header>
       <section
         aria-label="คะแนนปัจจุบัน"

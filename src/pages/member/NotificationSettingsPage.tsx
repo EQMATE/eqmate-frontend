@@ -207,7 +207,7 @@ export default function NotificationSettingsPage() {
         <Link {...back} className="tap grid size-12 place-items-center rounded-full bg-frost">
           <ChevronLeft aria-hidden size={21} />
         </Link>
-        <h1 className="mx-1.5 mt-[18px] text-[30px] leading-[38px] font-semibold tracking-[-.02em]">
+        <h1 className="mx-1.5 mt-[18px] text-member-title">
           การแจ้งเตือน
         </h1>
       </header>

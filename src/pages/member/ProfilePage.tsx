@@ -85,7 +85,7 @@ export default function ProfilePage() {
   return (
     <>
       <header className="flex items-center gap-2 px-4 pt-[max(18px,env(safe-area-inset-top))]">
-        <h1 className="flex-1 pl-1 text-2xl leading-8 font-semibold">โปรไฟล์</h1>
+        <h1 className="flex-1 pl-1 text-member-title">โปรไฟล์</h1>
         <MemberOriginLink
           className="tap grid size-12 shrink-0 place-items-center rounded-full bg-frost"
           to={notificationsPath}

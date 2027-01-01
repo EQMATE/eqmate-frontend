@@ -58,6 +58,11 @@ const taskTag =
   'inline-flex min-h-7 items-center gap-[5px] rounded-full px-2.5 text-[13px] font-semibold'
 const listCard = 'tap flex w-full items-start gap-3 rounded-[22px] px-3.5 py-4 text-left'
 
+function slideStride(carousel: HTMLDivElement) {
+  const nextSlide = carousel.children[1] as HTMLElement | undefined
+  return nextSlide?.offsetLeft ?? carousel.clientWidth
+}
+
 export default function NotificationsPage() {
   const back = useMemberBack('/member', 'กลับหน้าแรก')
   const { state } = useLocation()
@@ -120,7 +125,7 @@ export default function NotificationsPage() {
   function goToSlide(index: number) {
     const carousel = track.current
     if (!carousel) return
-    carousel.scrollTo({ left: index * carousel.clientWidth })
+    carousel.scrollTo({ left: index * slideStride(carousel) })
   }
 
   return (
@@ -129,7 +134,7 @@ export default function NotificationsPage() {
         <Link className={headerButton} {...back}>
           <ChevronLeft aria-hidden size={21} />
         </Link>
-        <h1 className="flex-1 text-center text-2xl leading-8 font-semibold">แจ้งเตือน</h1>
+        <h1 className="flex-1 text-center text-member-title">แจ้งเตือน</h1>
         <MemberOriginLink
           className={headerButton}
           to={`/member/notifications/settings${params.size ? `?${params}` : ''}`}
@@ -146,13 +151,15 @@ export default function NotificationsPage() {
             </h2>
             <div
               ref={track}
-              className="flex min-w-0 snap-x snap-mandatory overflow-x-auto overscroll-x-contain scroll-smooth [scrollbar-width:none] motion-reduce:scroll-auto"
+              className="relative flex min-w-0 snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain scroll-smooth [scrollbar-width:none] motion-reduce:scroll-auto"
               onScroll={(event) => {
                 const carousel = event.currentTarget
+                const stride = slideStride(carousel)
+                if (!stride) return
                 setSlide(
                   Math.min(
                     urgent.length - 1,
-                    Math.max(0, Math.round(carousel.scrollLeft / carousel.clientWidth)),
+                    Math.max(0, Math.round(carousel.scrollLeft / stride)),
                   ),
                 )
               }}

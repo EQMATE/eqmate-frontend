@@ -50,7 +50,7 @@ export function PickupTicket({
         <Link {...back} className={iconButton}>
           <ChevronLeft size={20} aria-hidden />
         </Link>
-        <h1 className="flex-1 text-center text-2xl leading-8 font-semibold">{title}</h1>
+        <h1 className="flex-1 text-center text-member-title">{title}</h1>
         <span aria-hidden className="size-12 shrink-0" />
       </header>
       <div className="grid gap-3.5 px-4 pt-2.5 pb-8">

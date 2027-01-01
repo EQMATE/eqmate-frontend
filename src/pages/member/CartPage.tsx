@@ -302,7 +302,7 @@ export default function CartPage() {
         <Link {...back} className={headerButton}>
           <ChevronLeft aria-hidden size={21} />
         </Link>
-        <h1 className="flex-1 text-center text-2xl leading-8 font-semibold">ตะกร้ายืม</h1>
+        <h1 className="flex-1 text-center text-member-title">ตะกร้ายืม</h1>
         <Link to={equipmentPath} className={headerButton} aria-label="เลือกอุปกรณ์เพิ่ม">
           <Plus aria-hidden size={21} />
         </Link>

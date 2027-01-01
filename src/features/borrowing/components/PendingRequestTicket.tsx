@@ -120,7 +120,7 @@ export default function PendingRequestTicket({
         <Link {...back} className={iconButton}>
           <ChevronLeft size={20} aria-hidden />
         </Link>
-        <h1 className="flex-1 text-center text-2xl leading-8 font-semibold">ใบคำขอ</h1>
+        <h1 className="flex-1 text-center text-member-title">ใบคำขอ</h1>
         <span aria-hidden className="size-12 shrink-0" />
       </header>
       <div className="grid gap-3.5 px-4 pt-2.5 pb-8">
@@ -387,7 +387,9 @@ export default function PendingRequestTicket({
               >
                 ยกเลิกคำขอ
               </Link>
-              <PrimaryLink to={editTo}>แก้ไขคำขอ</PrimaryLink>
+              <PrimaryLink to={editTo}>
+                <span className="inline-block translate-y-px">แก้ไขคำขอ</span>
+              </PrimaryLink>
             </div>
           )}
         </div>

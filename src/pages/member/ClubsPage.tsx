@@ -221,7 +221,7 @@ export default function ClubsPage() {
       )}
       <div className="mt-3 grid min-w-0 gap-3">
         <div className="px-1">
-          <h1 className="text-[28px] leading-9 font-semibold tracking-[-0.02em]">{mine ? 'ชมรมของฉัน' : 'สำรวจชมรม'}</h1>
+          <h1 className="text-member-title">{mine ? 'ชมรมของฉัน' : 'สำรวจชมรม'}</h1>
         </div>
         <form
           role="search"

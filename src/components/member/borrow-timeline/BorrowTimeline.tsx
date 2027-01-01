@@ -112,7 +112,7 @@ export default function BorrowTimeline() {
   return (
     <section className="mx-auto grid w-full max-w-[560px] gap-3.5 px-4 pt-2 font-thai text-ink">
       <header className="flex items-center gap-2 px-1">
-        <h1 className="min-w-0 flex-1 text-[22px] leading-[1.33] font-semibold text-[#111827]">
+        <h1 className="min-w-0 flex-1 text-member-title">
           {showCalendar ? 'ปฏิทินการยืม' : 'การยืมของฉัน'}
         </h1>
         <button

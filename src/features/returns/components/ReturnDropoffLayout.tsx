@@ -38,7 +38,7 @@ export function ReturnHeader({ backTo, onBack }: { backTo: string; onBack?: () =
           <ChevronLeft aria-hidden size={21} />
         </Link>
       )}
-      <h1 className="flex-1 text-center text-[28px] leading-9 font-bold">ใบคืนของ</h1>
+      <h1 className="flex-1 text-center text-member-title">ใบคืนของ</h1>
       <span aria-hidden className="w-12 shrink-0" />
     </header>
   )

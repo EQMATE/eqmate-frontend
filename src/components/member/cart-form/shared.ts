@@ -1,5 +1,6 @@
 import type { Booking } from '../../../features/borrowing/booking'
 import type { getBookingBlock } from '../../../features/borrowing/booking-policy'
+import { demoNow } from '../../../features/borrowing/tracking'
 
 export type BookingWindow = Pick<Booking, 'day' | 'returnDay' | 'start' | 'end'>
 
@@ -29,3 +30,8 @@ export const pill =
   'inline-flex min-h-[22px] items-center rounded-full bg-accent-soft px-2 text-[11px] text-accent-strong'
 
 export const calendarDays = Array.from({ length: 30 }, (_, index) => index + 1)
+
+/** Today in Bangkok. Earlier days cannot be picked. */
+export const firstSelectableDay = Number(
+  new Intl.DateTimeFormat('en', { timeZone: 'Asia/Bangkok', day: 'numeric' }).format(demoNow),
+)

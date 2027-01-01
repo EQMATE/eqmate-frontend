@@ -72,23 +72,23 @@ export default function HomePage() {
   return (
     <div className="member-home grid w-full min-w-0 grid-cols-1 gap-3 px-4 pt-2 font-thai text-ink">
       <RoleSwitcher className="mt-1 mb-2" />
-      <div className="flex items-center justify-between gap-2 px-1">
-        <div>
+      <div className="px-1">
+        <div className="flex items-center justify-between gap-2">
           <p className="text-sm leading-[23px] text-ink-muted">
             สวัสดี {scenario === 'new' ? 'Nattawut' : 'สมชาย'}
           </p>
-          <h1 className="text-2xl leading-8 font-semibold tracking-[-.01em]">
-            {dueCount ? `มีของต้องคืน ${dueCount} รายการ` : 'วันนี้ไม่มีของต้องคืน'}
-          </h1>
+          <MemberOriginLink
+            to={`/member/reliability-score${scoreQuery}`}
+            aria-label={`คะแนนความน่าเชื่อถือ ${score.score.toFixed(1)} จาก 5`}
+            className="tap inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-frost px-3 text-sm font-semibold"
+          >
+            <ShieldCheck aria-hidden size={16} />
+            {score.score.toFixed(1)}
+          </MemberOriginLink>
         </div>
-        <MemberOriginLink
-          to={`/member/reliability-score${scoreQuery}`}
-          aria-label={`คะแนนความน่าเชื่อถือ ${score.score.toFixed(1)} จาก 5`}
-          className="tap inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-frost px-3 text-sm font-semibold"
-        >
-          <ShieldCheck aria-hidden size={16} />
-          {score.score.toFixed(1)}
-        </MemberOriginLink>
+        <h1 className="text-member-title">
+          {dueCount ? `มีของต้องคืน ${dueCount} รายการ` : 'วันนี้ไม่มีของต้องคืน'}
+        </h1>
       </div>
 
       <div className="mt-1 flex items-center gap-2 px-1">

@@ -46,6 +46,7 @@ export default function BorrowReviewPage() {
         {
           equipmentId: draft.equipmentId,
           day: draft.day,
+          returnDay: draft.returnDay,
           start: draft.start,
           end: draft.end,
           quantity: draft.quantity,

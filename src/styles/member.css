@@ -158,10 +158,10 @@
 
 .member-flow-heading {
   display: flex;
-  gap: 18px;
+  gap: 12px;
   align-items: center;
   min-height: 90px;
-  padding: 24px clamp(24px, 8vw, 36px) 18px;
+  padding: 24px 16px 18px;
   border-radius: 0 0 16px 16px;
   background: var(--member-surface);
 }
@@ -169,6 +169,11 @@
   font-size: 21px;
 }
 .member-flow-heading h1,
+.member-booking-content > h1 {
+  font-size: var(--text-member-title);
+  font-weight: var(--text-member-title--font-weight);
+  line-height: var(--text-member-title--line-height);
+}
 .member-detail-name h2 {
   font-size: 18px;
   font-weight: 600;
@@ -187,7 +192,6 @@
 }
 .member-shell[data-section='cancellation-history'] .member-flow-heading {
   min-height: 72px;
-  gap: 26px;
   padding-block: 14px;
   border-radius: 0 0 30px 30px;
 }
@@ -309,8 +313,7 @@
 }
 .member-shell:has(.member-equipment-detail) .member-flow-heading {
   min-height: 72px;
-  gap: 20px;
-  padding: 14px clamp(20px, 8vw, 34px);
+  padding-block: 14px;
 }
 .member-equipment-detail {
   padding-top: 23px;
@@ -542,13 +545,7 @@
   color: #007b61;
 }
 .member-shell:has(.member-request-editor[data-reduce]) .member-flow-heading {
-  padding-inline: 25px;
-  gap: 26px;
   border-radius: 0 0 30px 30px;
-}
-.member-shell:has(.member-request-editor[data-reduce]) .member-flow-heading h1 {
-  font-size: 16px;
-  font-weight: 500;
 }
 .member-request-editor[data-reduce] > .member-request-card {
   min-height: 120px;
@@ -587,26 +584,6 @@
   font-weight: 500;
   min-width: 44px;
 }
-.member-request-editor .member-availability-picker-dialog {
-  width: min(360px, 100% - 32px);
-  padding: 24px;
-  border-radius: 24px;
-}
-.member-request-editor .member-availability-picker-dialog[open] {
-  gap: 12px;
-}
-.member-request-editor .member-availability-picker-dialog button {
-  min-height: 48px;
-  text-align: center;
-  border-radius: 999px;
-  border: 1px solid #dde2f0;
-  background: white;
-  color: var(--member-accent);
-}
-.member-request-editor .member-availability-picker-dialog button[aria-pressed='true'] {
-  background: #6366f1;
-  color: white;
-}
 .member-request-editor[data-reduce] > section:has(> .member-request-editor-item) {
   padding-inline-start: 0;
 }
@@ -621,24 +598,6 @@
 .member-request-editor[data-edit-review='true'] .member-review-schedule {
   gap: 20px;
   padding-block: 16px 24px;
-}
-.member-edit-dialog[data-edit-dialog='date'] {
-  width: min(calc(100% - 32px), 360px);
-}
-.member-edit-dialog[data-edit-dialog='date'] .member-flow-actions {
-  gap: 12px;
-}
-.member-edit-dialog[data-edit-dialog='date'] .member-flow-actions button {
-  min-height: 48px;
-  border: 1px solid #dde2f0;
-  border-radius: 999px;
-}
-.member-edit-dialog[data-edit-dialog='date'] .member-flow-actions button:not(.member-flow-primary) {
-  background: white;
-}
-.member-edit-dialog[data-edit-dialog='date'] .member-flow-actions .member-flow-primary {
-  border-color: transparent;
-  background: #6366f1;
 }
 .member-request-period {
   border: 1px solid #edf1f7;
@@ -669,38 +628,6 @@
   padding: 6px 10px;
   border-radius: 12px;
 }
-.member-booking-calendar {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 3px;
-  text-align: center;
-}
-.member-booking-calendar > span {
-  color: var(--member-muted);
-  font-size: 10px;
-}
-.member-booking-calendar button {
-  display: grid;
-  min-height: 44px;
-  align-content: center;
-  border: 1px solid transparent;
-  border-radius: 8px;
-  font-size: 12px;
-}
-.member-booking-calendar .member-booking-first-day {
-  grid-column: 7;
-}
-.member-booking-calendar button[aria-pressed='true'] {
-  border-color: var(--member-accent);
-  background: #eef0ff;
-}
-.member-booking-calendar small {
-  font-size: 9px;
-  color: #007b61;
-}
-.member-booking-calendar small[data-sold-out='true'] {
-  color: #b12841;
-}
 .member-pending-edit-summary h2 {
   font-size: 16px;
 }
@@ -724,16 +651,6 @@
   background: #f0f2ff;
   color: var(--member-accent);
   text-align: center;
-}
-.member-request-editor[data-pending-edit] .member-booking-calendar button {
-  min-height: 47px;
-}
-.member-request-editor[data-pending-edit] .member-booking-calendar button[aria-pressed='true'] {
-  border-color: #c9ccfb;
-}
-.member-request-editor[data-pending-edit] details summary {
-  color: var(--member-muted);
-  cursor: pointer;
 }
 .member-request-editor[data-pending-edit] .member-review-schedule {
   gap: 18px;
@@ -791,9 +708,8 @@
 }
 .member-shell:has(:is(.member-borrow-review, .member-cart-request-form, .member-borrow-success))
   .member-flow-heading {
-  gap: clamp(12px, 6vw, 28px);
   min-height: 72px;
-  padding: 14px clamp(16px, 6vw, 28px);
+  padding-block: 14px;
 }
 .member-review-header-submit {
   margin-inline-start: auto;
@@ -1182,7 +1098,6 @@
 }
 .member-shell[data-section='activity-detail']:has(.member-activity-choices) .member-flow-heading {
   min-height: 90px;
-  padding-inline: 25px;
 }
 .member-activity-choices {
   gap: 12px;
@@ -1389,15 +1304,8 @@
 }
 .member-shell[data-section='activity-detail'] .member-flow-heading {
   min-height: 72px;
-  gap: 26px;
   padding-block: 14px;
   border-radius: 0 0 30px 30px;
-}
-.member-shell[data-section='activity-detail'] .member-flow-heading h1 {
-  color: #0f172a;
-  font-size: 16px;
-  font-weight: 500;
-  line-height: 22px;
 }
 .member-submitted-detail {
   gap: 28px;
@@ -1504,8 +1412,7 @@
   gap: 14px;
   padding-top: 21px;
 }
-.member-availability-summary,
-.member-availability-period {
+.member-availability-summary {
   padding: 16px;
   border: 1px solid #f1f5f9;
   font-size: 12px;
@@ -1544,78 +1451,6 @@
 }
 .member-availability-summary .member-permission[data-permission='normal'] {
   grid-template-columns: auto 1fr;
-}
-.member-availability-period .member-booking-fields {
-  column-gap: clamp(12px, 9vw, 39px);
-}
-.member-availability-period h3 {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-  padding-top: 8px;
-}
-.member-availability-period .member-booking-calendar {
-  gap: 6px;
-}
-.member-availability-period .member-booking-calendar button {
-  min-height: 46px;
-  font-size: 11px;
-}
-.member-availability-period .member-booking-calendar small {
-  font-size: 8px;
-}
-.member-availability-picker {
-  display: grid;
-  gap: 4px;
-  min-width: 0;
-  color: var(--member-muted);
-  font-size: 11px;
-}
-.member-availability-picker-trigger {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 36px;
-  padding: 6px 8px 6px 12px;
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
-  background: var(--member-surface);
-  color: #334155;
-  box-shadow: 0 1px 2px #0000000d;
-  font-size: 12px;
-  font-weight: 500;
-}
-.member-availability-picker-trigger img:last-child {
-  margin-inline-start: auto;
-}
-.member-availability-picker-dialog {
-  width: min(280px, calc(100% - 32px));
-  padding: 16px 16px 12px;
-  border: 1px solid #e5e7eb;
-  color: #26334d;
-  line-height: normal;
-}
-.member-availability-picker-dialog[open] {
-  display: grid;
-  gap: 8px;
-}
-.member-availability-picker-dialog h2 {
-  margin: 0;
-  font-weight: 500;
-}
-.member-availability-picker-dialog button {
-  padding: 12px;
-  border-radius: 8px;
-  background: #f3f4fa;
-  text-align: start;
-  font-size: 14px;
-  font-weight: 500;
-}
-.member-availability-picker-dialog .member-availability-picker-close {
-  padding-block: 9px;
-  background: transparent;
-  text-align: center;
-  font-size: 13px;
 }
 .member-request-dialog .member-flow-actions,
 .member-reason-options {
@@ -1705,8 +1540,7 @@
 }
 .member-shell:has(.member-cancel-receipt) .member-flow-heading {
   min-height: 72px;
-  gap: 28px;
-  padding: 14px clamp(16px, 6vw, 25px);
+  padding-block: 14px;
 }
 .member-cancel-receipt .member-booking-panel {
   border: 1px solid #edf0f7;
@@ -2098,9 +1932,6 @@
   --member-gradient-top: -235.72px;
   background-size: 2154.9px var(--member-gradient-height);
 }
-.member-shell:has(:is(.member-return-view, .member-receipt-view)) .member-flow-heading h1 {
-  font-family: Sarabun, Prompt, sans-serif;
-}
 .member-return-view,
 .member-receipt-view {
   font:
@@ -2316,10 +2147,6 @@
   color: var(--member-accent);
 }
 
-.member-shell:has(.member-score) .member-flow-heading h1 {
-  font-family: Sarabun, Prompt, sans-serif;
-  font-size: 19px;
-}
 .member-score {
   padding-top: 35px;
   font-family: Sarabun, Prompt, sans-serif;
@@ -2479,13 +2306,6 @@
 .member-single-request-detail .member-active-pickup-primary > :not(.member-flow-primary) {
   border: 1px solid #dde2f0;
 }
-.member-shell:has(.member-single-request-detail) .member-flow-heading {
-  gap: 28px;
-  padding-inline: clamp(16px, 5.6vw, 24px);
-}
-.member-shell:has(.member-single-request-detail) .member-flow-heading h1 {
-  font-weight: 500;
-}
 .member-historical-pickup .member-request-card .member-detail-name [data-status='กำลังยืม'] {
   background: #eef0ff;
   color: #5046ed;
@@ -2554,13 +2374,7 @@
   margin-top: 8px;
 }
 .member-shell:has(:is(.member-damage, .member-early-return)) .member-flow-heading {
-  padding-inline: 25px;
-  gap: 26px;
   border-radius: 0 0 30px 30px;
-}
-.member-shell:has(:is(.member-damage, .member-early-return)) .member-flow-heading h1 {
-  font-size: 16px;
-  font-weight: 500;
 }
 .member-damage {
   padding-top: 21px;

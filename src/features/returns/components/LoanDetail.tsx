@@ -220,7 +220,7 @@ export default function LoanDetail({
         <Link {...back} className={cn(icon, 'size-12 bg-frost')}>
           <ChevronLeft size={21} aria-hidden />
         </Link>
-        <h1 className="text-center text-[22px] leading-8 font-bold">รายละเอียดการยืม</h1>
+        <h1 className="text-center text-member-title">รายละเอียดการยืม</h1>
       </header>
       <section className={cn(card, 'pt-4 pb-[22px] shadow-[0_8px_24px_#1e286414]')}>
         <div className="flex items-center justify-between gap-2">

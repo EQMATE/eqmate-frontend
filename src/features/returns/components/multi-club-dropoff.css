@@ -13,11 +13,6 @@
 .multi-club-dropoff[data-step='0'] {
   min-height: max(100dvh, 1428px);
 }
-.multi-club-dropoff > header h1 {
-  font-size: 24px;
-  font-weight: 600;
-  line-height: 32px;
-}
 .multi-club-dropoff > header > :is(a, button) {
   background: rgb(255 255 255 / 72%);
 }
