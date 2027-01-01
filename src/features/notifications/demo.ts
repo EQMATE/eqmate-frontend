@@ -1,3 +1,4 @@
+import { specialApprovalEnabled } from '../borrowing/special-approval'
 import { timeSpan } from '../returns/dropoff-display'
 import type { Notice } from './summary'
 
@@ -161,19 +162,24 @@ export const memberDemoNotices: Notice[] = [
     to: '/member/borrowings/TX-MU-003/return',
     action: 'ดูรายละเอียด',
   },
-  {
-    id: 'demo:cross-club',
-    demoDetail: true,
-    group: 'เมื่อวาน',
-    category: 'คำขอ',
-    kind: 'waiting',
-    meta: 'ยืมข้ามชมรม',
-    date: '14:10',
-    title: 'ยืมข้ามชมรม ต้องรออนุมัติพิเศษ',
-    body: 'สว่านไร้สายเป็นของชมรมนักประดิษฐ์ ซึ่งคุณไม่ได้เป็นสมาชิก Staff ของชมรมนั้นต้องอนุมัติเพิ่ม อาจใช้เวลา 1–2 วัน',
-    to: '/member/borrowings',
-    action: 'ดูรายละเอียด',
-  },
+  // ปิดไว้ก่อนพร้อม flow อนุมัติพิเศษ (specialApprovalEnabled)
+  ...(specialApprovalEnabled
+    ? ([
+        {
+          id: 'demo:cross-club',
+          demoDetail: true,
+          group: 'เมื่อวาน',
+          category: 'คำขอ',
+          kind: 'waiting',
+          meta: 'ยืมข้ามชมรม',
+          date: '14:10',
+          title: 'ยืมข้ามชมรม ต้องรออนุมัติพิเศษ',
+          body: 'สว่านไร้สายเป็นของชมรมนักประดิษฐ์ ซึ่งคุณไม่ได้เป็นสมาชิก Staff ของชมรมนั้นต้องอนุมัติเพิ่ม อาจใช้เวลา 1–2 วัน',
+          to: '/member/borrowings',
+          action: 'ดูรายละเอียด',
+        },
+      ] satisfies Notice[])
+    : []),
   {
     id: 'demo:partial-return',
     demoDetail: true,
