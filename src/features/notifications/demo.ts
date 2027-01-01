@@ -1,4 +1,5 @@
 import { specialApprovalEnabled } from '../borrowing/special-approval'
+import { staffCancellationEnabled } from '../borrowing/staff-cancellation'
 import { timeSpan } from '../returns/dropoff-display'
 import type { Notice } from './summary'
 
@@ -72,20 +73,18 @@ export const memberDemoNotices: Notice[] = [
   },
   {
     id: 'demo:partial-approval',
-    demoDetail: true,
     group: 'วันนี้',
     category: 'คำขอ',
     kind: 'partial',
     meta: 'ชมรมถ่ายภาพ',
     date: '10:20',
     title: 'อนุมัติแล้ว 2 จาก 3 ชิ้น',
-    body: 'ขาตั้งกล้องไม่ว่างในวันที่ขอ จึงอนุมัติให้ไม่ได้ ส่วนอีก 2 ชิ้นยังไปรับได้ตามวันนัดเดิม',
+    body: 'การ์ดหน่วยความจำว่างไม่พอ ได้ 1 จาก 2 ชิ้น เลือกภายในพรุ่งนี้ 10:20 น. ว่าจะรับเท่านี้ ลดจำนวน หรือยกเลิก',
     to: '/member/borrowings/TX-PH-003',
     action: 'ดูรายละเอียด',
   },
   {
     id: 'demo:submitted',
-    demoDetail: true,
     group: 'วันนี้',
     category: 'คำขอ',
     kind: 'request',
@@ -93,7 +92,7 @@ export const memberDemoNotices: Notice[] = [
     date: '09:30',
     title: 'ส่งคำขอแล้ว รอ Staff ตรวจ',
     body: 'คำขอยืมลำโพงพกพา 1 ชุดส่งถึงชมรมดนตรีแล้ว ระหว่างรอผล คุณยังแก้หรือยกเลิกคำขอได้',
-    to: '/member/borrowings/TX-MU-001',
+    to: '/member/borrowings/TX-MU-006',
     action: 'ดูคำขอ',
   },
   {
@@ -202,8 +201,8 @@ export const memberDemoNotices: Notice[] = [
     date: '09:12',
     title: 'คำขอไม่ได้รับอนุมัติ',
     body: 'Staff แจ้งว่าช่วงนั้นชมรมต้องใช้ของในงานแข่งขัน ลองเลือกวันอื่น หรือหาของชิ้นอื่นที่ว่างแทนได้',
-    to: '/member/equipment',
-    action: 'หาชิ้นอื่นที่ว่าง',
+    to: '/member/borrowings/TX-IV-001',
+    action: 'ดูเหตุผล',
   },
   {
     id: 'demo:collected',
@@ -287,20 +286,24 @@ export const memberDemoNotices: Notice[] = [
     action: 'ดูรายละเอียด',
     initiallyRead: true,
   },
-  {
-    id: 'demo:club-cancelled',
-    demoDetail: true,
-    group: 'ก่อนหน้านี้',
-    category: 'คำขอ',
-    kind: 'cancelled',
-    meta: '17 พ.ย.',
-    date: '11:20',
-    title: 'ชมรมดนตรียกเลิกคำขอของคุณ',
-    body: 'Staff ยกเลิกคำขอยืมเครื่องเสียงวันที่ 30 พ.ย. เพราะต้องส่งของไปซ่อม คะแนนของคุณไม่ถูกหัก',
-    to: '/member/notifications',
-    action: 'ดูรายละเอียด',
-    initiallyRead: true,
-  },
+  // ซ่อนไว้ก่อน จนกว่า Staff จะยกเลิกคำขอได้ (staffCancellationEnabled)
+  ...(staffCancellationEnabled
+    ? ([
+        {
+          id: 'demo:club-cancelled',
+          group: 'ก่อนหน้านี้',
+          category: 'คำขอ',
+          kind: 'cancelled',
+          meta: '17 พ.ย.',
+          date: '11:20',
+          title: 'ชมรมดนตรียกเลิกคำขอของคุณ',
+          body: 'Staff ยกเลิกคำขอยืมเครื่องเสียงวันที่ 30 พ.ย. เพราะต้องส่งของไปซ่อม คะแนนของคุณไม่ถูกหัก',
+          to: '/member/borrowings/TX-MU-007',
+          action: 'ดูรายละเอียด',
+          initiallyRead: true,
+        },
+      ] satisfies Notice[])
+    : []),
   {
     id: 'demo:appeal-pending',
     demoDetail: true,

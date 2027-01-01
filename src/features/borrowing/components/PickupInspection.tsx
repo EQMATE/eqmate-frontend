@@ -7,7 +7,7 @@ import { getEquipment } from '../../equipment/catalog'
 import { pickupIssues, readPickupPhoto } from '../pickup'
 import { RequestStateChangedError, saveRequestChange } from '../request-changes'
 import type { TrackedRequest } from '../tracking'
-import { PickupTicket } from './PickupArrival'
+import { PickupTicket } from './PickupTicket'
 
 type Props = {
   request: TrackedRequest

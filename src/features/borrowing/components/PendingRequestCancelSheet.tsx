@@ -7,7 +7,7 @@ import { getEquipment } from '../../equipment/catalog'
 import { formatRequestPeriod, type TrackedRequest } from '../tracking'
 
 const otherReason = 'อื่น ๆ'
-const reasons = ['ไม่ได้ใช้แล้ว', 'อยากเปลี่ยนวัน', 'ยืมที่อื่นแล้ว', otherReason]
+const defaultReasons = ['ไม่ได้ใช้แล้ว', 'อยากเปลี่ยนวัน', 'ยืมที่อื่นแล้ว', otherReason]
 
 export default function PendingRequestCancelSheet({
   request,
@@ -15,12 +15,17 @@ export default function PendingRequestCancelSheet({
   onClose,
   onConfirm,
   error,
+  reasons = defaultReasons,
+  note,
 }: {
   request: TrackedRequest
   activityTitle: string
   onClose: () => void
   onConfirm: (reason: string) => void
   error?: string
+  reasons?: string[]
+  /** Shown in place of the request summary, for a sheet over a page that already shows it. */
+  note?: string
 }) {
   const titleId = useId()
   const limitId = useId()
@@ -54,44 +59,48 @@ export default function PendingRequestCancelSheet({
             <X aria-hidden size={20} />
           </button>
         </div>
-        <div className="grid grid-cols-1 gap-2 rounded-[20px] bg-accent-soft p-3.5 wrap-anywhere">
-          <div className="flex flex-wrap items-center justify-between gap-1.5">
-            <StatusBadge label={request.status} />
-            <span className="text-xs text-ink-muted">{request.id}</span>
+        {note ? (
+          <p className="text-sm text-ink-muted">{note}</p>
+        ) : (
+          <div className="grid grid-cols-1 gap-2 rounded-[20px] bg-accent-soft p-3.5 wrap-anywhere">
+            <div className="flex flex-wrap items-center justify-between gap-1.5">
+              <StatusBadge label={request.status} />
+              <span className="text-xs text-ink-muted">{request.id}</span>
+            </div>
+            <div>
+              <p className="text-base font-semibold">{activityTitle}</p>
+              <p className="text-[13px] text-ink-muted">{request.club}</p>
+            </div>
+            {request.items.map((item, index) => {
+              const equipment = getEquipment(item.equipmentId)
+              return (
+                <div
+                  key={`${item.equipmentId}-${index}`}
+                  className="flex items-center gap-2.5 text-sm"
+                >
+                  <EquipmentThumb
+                    image={equipment?.image}
+                    alt=""
+                    className="size-12! rounded-xl! bg-white!"
+                  />
+                  <span className="min-w-0 flex-1">
+                    {equipment?.name ?? item.equipmentId}
+                    {!sharedPeriod && (
+                      <span className="block text-xs text-accent-strong">{periods[index]}</span>
+                    )}
+                  </span>
+                  <span className="shrink-0 font-semibold">×{item.quantity}</span>
+                </div>
+              )
+            })}
+            {sharedPeriod && periods.length > 0 && (
+              <p className="flex items-center gap-2 border-t border-accent/15 pt-2.5 text-[13px] font-semibold text-accent-strong">
+                <CalendarDays size={16} aria-hidden className="shrink-0" />
+                {periods[0]}
+              </p>
+            )}
           </div>
-          <div>
-            <p className="text-base font-semibold">{activityTitle}</p>
-            <p className="text-[13px] text-ink-muted">{request.club}</p>
-          </div>
-          {request.items.map((item, index) => {
-            const equipment = getEquipment(item.equipmentId)
-            return (
-              <div
-                key={`${item.equipmentId}-${index}`}
-                className="flex items-center gap-2.5 text-sm"
-              >
-                <EquipmentThumb
-                  image={equipment?.image}
-                  alt=""
-                  className="size-12! rounded-xl! bg-white!"
-                />
-                <span className="min-w-0 flex-1">
-                  {equipment?.name ?? item.equipmentId}
-                  {!sharedPeriod && (
-                    <span className="block text-xs text-accent-strong">{periods[index]}</span>
-                  )}
-                </span>
-                <span className="shrink-0 font-semibold">×{item.quantity}</span>
-              </div>
-            )
-          })}
-          {sharedPeriod && periods.length > 0 && (
-            <p className="flex items-center gap-2 border-t border-accent/15 pt-2.5 text-[13px] font-semibold text-accent-strong">
-              <CalendarDays size={16} aria-hidden className="shrink-0" />
-              {periods[0]}
-            </p>
-          )}
-        </div>
+        )}
         <p className="flex items-center gap-2 text-sm text-tone-success">
           <ShieldCheck size={18} aria-hidden className="shrink-0" />
           การยกเลิกนี้ไม่มีผลต่อคะแนนความน่าเชื่อถือ

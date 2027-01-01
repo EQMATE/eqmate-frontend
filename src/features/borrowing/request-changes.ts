@@ -34,6 +34,7 @@ export type RequestChange =
       purpose?: string
     }
   | { kind: 'reduce'; quantities: Record<string, number> }
+  | { kind: 'accept'; at: number }
   | { kind: 'cancel'; reason: string; demoVerifiedAt?: number; pendingCancelledAt?: number }
   | {
       kind: 'pickup'
@@ -150,6 +151,8 @@ function isChange(value: unknown): value is RequestChange {
       return hasQuantities(value)
     case 'reduce':
       return hasQuantities(value)
+    case 'accept':
+      return 'at' in value && typeof value.at === 'number' && Number.isSafeInteger(value.at)
     case 'pickup-remainder-cancellation':
       return 'reason' in value && typeof value.reason === 'string' && Boolean(value.reason.trim())
     case 'cancel':

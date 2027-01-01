@@ -66,16 +66,16 @@ function PrimaryLink({
 
 export function CancellationUndo({ onUndo }: { onUndo: () => void }) {
   return (
-                <div className="mx-auto flex min-h-12 items-center gap-3.5 rounded-full bg-ink py-1.5 pr-2 pl-[18px] text-sm font-semibold text-white shadow-[0_10px_24px_#14183c4d]">
-                  <p role="status">ยกเลิกคำขอแล้ว</p>
-                  <button
-                    type="button"
-                    onClick={onUndo}
-                    className="tap inline-flex h-[34px] items-center rounded-full bg-white/15 px-3.5 text-[#c7d2fe]"
-                  >
-                    เลิกทำ
-                  </button>
-                </div>
+    <div className="mx-auto flex min-h-12 items-center gap-3.5 rounded-full bg-ink py-1.5 pr-2 pl-[18px] text-sm font-semibold text-white shadow-[0_10px_24px_#14183c4d]">
+      <p role="status">ยกเลิกคำขอแล้ว</p>
+      <button
+        type="button"
+        onClick={onUndo}
+        className="tap inline-flex h-[34px] items-center rounded-full bg-white/15 px-3.5 text-[#c7d2fe]"
+      >
+        เลิกทำ
+      </button>
+    </div>
   )
 }
 
@@ -99,6 +99,7 @@ export default function PendingRequestTicket({
   if (!first) return null
 
   const cancelled = request.status === 'ยกเลิกแล้ว'
+  const byClub = request.cancellation?.state === 'settled' && request.cancellation.by === 'club'
   const returnDay = request.returnDay ?? first.returnDay ?? first.day
   const requested = request.items.map((item) => ({
     item,
@@ -133,7 +134,9 @@ export default function PendingRequestTicket({
                 <X size={24} strokeWidth={2.5} aria-hidden />
               </span>
               <div>
-                <h2 className="text-[22px] leading-8 font-bold text-[#962623]">คำขอถูกยกเลิกแล้ว</h2>
+                <h2 className="text-[22px] leading-8 font-bold text-[#962623]">
+                  {byClub ? 'ชมรมยกเลิกคำขอ' : 'คำขอถูกยกเลิกแล้ว'}
+                </h2>
                 <p className="text-sm leading-5 text-[#783c3b]">ไม่ต้องไปรับอุปกรณ์ · ไม่มีผลต่อคะแนน</p>
               </div>
             </div>
@@ -244,7 +247,7 @@ export default function PendingRequestTicket({
               </span>
               <div>
                 <p className="text-[15px] leading-[21px] font-semibold text-[#962623]">
-                  คุณยกเลิกคำขอ
+                  {byClub ? `Staff ${request.club} ยกเลิกคำขอ` : 'คุณยกเลิกคำขอ'}
                 </p>
                 {cancellationTime && (
                   <p className="text-[13px] leading-5 text-ink-muted">{cancellationTime}</p>
@@ -255,7 +258,9 @@ export default function PendingRequestTicket({
                     {cancellationReason || 'ไม่ได้ระบุเหตุผล'}
                   </dd>
                 </dl>
-                <p className="mt-1 text-[13px] text-ink-muted">อุปกรณ์เปิดให้ผู้อื่นจองได้แล้ว</p>
+                {!byClub && (
+                  <p className="mt-1 text-[13px] text-ink-muted">อุปกรณ์เปิดให้ผู้อื่นจองได้แล้ว</p>
+                )}
               </div>
             </li>
           ) : (
@@ -331,38 +336,46 @@ export default function PendingRequestTicket({
         <div className="mt-auto grid gap-2.5 px-4 pb-[max(24px,env(safe-area-inset-bottom))]">
           {cancelled ? (
             <>
-              {onUndo && (
-                <CancellationUndo onUndo={onUndo} />
-              )}
+              {onUndo && <CancellationUndo onUndo={onUndo} />}
               {undoError && (
                 <p role="alert" className="text-center text-sm text-[#a8231e]">
                   {undoError}
                 </p>
               )}
-              <PrimaryLink
-                to={reapplyTo}
-                state={{
-                  origin: 'catalog',
-                  repeatId: request.id,
-                  items: request.items.map(
-                    ({ equipmentId, quantity, day, start, end, returnDay }) => ({
-                      equipmentId,
-                      quantity,
-                      day,
-                      start,
-                      end,
-                      returnDay: request.returnDay ?? returnDay ?? day,
-                    }),
-                  ),
-                  reviewFields: {
-                    title: activityTitle,
-                    reason: request.purpose ?? '',
-                    accepted: false,
-                  },
-                }}
-              >
-                ยืมอีกครั้ง
-              </PrimaryLink>
+              {byClub ? (
+                <PrimaryLink
+                  to={`/member/equipment?category=${encodeURIComponent(requested[0].equipment?.category ?? '')}`}
+                >
+                  หาชิ้นอื่นที่ว่าง
+                </PrimaryLink>
+              ) : request.approved ? (
+                <PrimaryLink to="/member/notifications">กลับไปหน้าแจ้งเตือน</PrimaryLink>
+              ) : (
+                <PrimaryLink
+                  to={reapplyTo}
+                  state={{
+                    origin: 'catalog',
+                    repeatId: request.id,
+                    items: request.items.map(
+                      ({ equipmentId, quantity, day, start, end, returnDay }) => ({
+                        equipmentId,
+                        quantity,
+                        day,
+                        start,
+                        end,
+                        returnDay: request.returnDay ?? returnDay ?? day,
+                      }),
+                    ),
+                    reviewFields: {
+                      title: activityTitle,
+                      reason: request.purpose ?? '',
+                      accepted: false,
+                    },
+                  }}
+                >
+                  ยืมอีกครั้ง
+                </PrimaryLink>
+              )}
             </>
           ) : (
             <div className="grid grid-cols-[2fr_3fr] gap-2">

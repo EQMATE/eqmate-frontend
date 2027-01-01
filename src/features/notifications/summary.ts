@@ -269,13 +269,16 @@ export function getMemberNotices(scenario: string | null = null): Notice[] {
       ({ id, status }) => id === 'TX-MU-002' && status !== 'รอรับอุปกรณ์' && status !== 'อนุมัติบางส่วน',
     ),
   )
+  // After a choice, the request's own notice above replaces the sample one.
+  const partialChanged = activities.some(({ requests }) => requests.some(({ id }) => id === 'TX-PH-003'))
+  const samples = partialChanged ? demo.filter(({ id }) => id !== 'demo:partial-approval') : demo
   const reference = pickupChanged
-    ? demo.map((notice) =>
+    ? samples.map((notice) =>
         notice.id === 'demo:pickup-reminder'
           ? { ...notice, todo: undefined, demoDetail: true }
           : notice,
       )
-    : demo
+    : samples
   return [...memberships, ...requests, ...loans, ...reference, ...scores]
 }
 

@@ -1,12 +1,13 @@
 import { hasAppBackEntry } from '../../utils/useMemberBack'
 import StatusBadge from '../../components/member/StatusBadge'
 import { useRef, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import MemberFlowHeading from '../../components/common/MemberFlowHeading'
 import AvailabilityPicker from '../../features/borrowing/components/AvailabilityPicker'
 import BookingCalendarGrid from '../../features/borrowing/components/BookingCalendarGrid'
 import BookingSchedule from '../../features/borrowing/components/BookingSchedule'
 import RequestCard, { RequestLocation } from '../../features/borrowing/components/RequestCard'
+import PartialApproval from '../../features/borrowing/components/PartialApproval'
 import { equipmentQuantityError } from '../../features/borrowing/booking'
 import {
   durationError,
@@ -25,6 +26,7 @@ import {
   formatRequestPeriod,
   getActivities,
   getRequestLocation,
+  partialChoiceDeadline,
 } from '../../features/borrowing/tracking'
 import type { TrackedRequest } from '../../features/borrowing/tracking'
 import { getEquipment } from '../../features/equipment/catalog'
@@ -32,10 +34,25 @@ import calendarIcon from '../../assets/member/review/schedule.svg'
 
 export default function RequestEditPage({ reduce = false }: { reduce?: boolean }) {
   const { requestId } = useParams()
+  const { state } = useLocation()
   const activity = getActivities(true).find((entry) =>
     entry.requests.some((request) => request.id === requestId),
   )
   const request = activity?.requests.find((entry) => entry.id === requestId)
+  if (activity && request?.status === 'อนุมัติบางส่วน') {
+    const deadline = partialChoiceDeadline(request)
+    return reduce && deadline !== undefined ? (
+      <PartialApproval
+        request={request}
+        activityTitle={activity.title}
+        backTo="/member/borrowings"
+        deadline={deadline}
+        sheet="reduce"
+      />
+    ) : (
+      <Navigate to={`/member/borrowings/${request.id}`} replace state={state} />
+    )
+  }
   const canEdit = request && canChangeRequest(request)
   if (!activity || !request || !canEdit || (reduce && approvedQuantity(request) < 2)) {
     return (

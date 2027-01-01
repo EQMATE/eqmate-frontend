@@ -1,3 +1,4 @@
+import drill from '../../assets/member/cordless-drill.svg'
 import { creativeMediaClub, filmClub } from '../clubs/club-directory'
 import filmCamera from '../../assets/member/account/club-camera.svg'
 import microphone from '../../assets/member/transactions/microphone.jpg'
@@ -128,6 +129,18 @@ export const creativeMediaTripodId = 'EQ-TRI-320'
 export const filmClubCameraId = 'EQ-CAM-250'
 
 const equipmentVariants: Equipment[] = [
+  {
+    id: 'EQ-TOL-101',
+    name: 'สว่านไร้สาย',
+    image: drill,
+    available: 2,
+    total: 2,
+    status: 'พร้อมให้ยืม',
+    category: 'งานประดิษฐ์',
+    club: 'ชมรมนักประดิษฐ์',
+    permission: 'special',
+    maxPerRequest: 1,
+  },
   {
     id: creativeMediaTripodId,
     name: 'ขาตั้งกล้อง Manfrotto Befree',

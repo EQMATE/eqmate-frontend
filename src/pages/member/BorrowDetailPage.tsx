@@ -13,6 +13,7 @@ import BookingSchedule from '../../features/borrowing/components/BookingSchedule
 import PickupEquipmentCard from '../../features/borrowing/components/PickupEquipmentCard'
 import RequestCard, { RequestLocation } from '../../features/borrowing/components/RequestCard'
 import pendingClock from '../../assets/member/transactions/request-pending-clock.svg'
+import PartialApproval from '../../features/borrowing/components/PartialApproval'
 import RequestActions from '../../features/borrowing/components/RequestActions'
 import { borrowingCaseQuery, readBorrowingCase } from '../../features/borrowing/booking-policy'
 import { readSubmissions } from '../../features/borrowing/submission'
@@ -23,6 +24,7 @@ import {
   getActivities,
   getRequestExample,
   getRequestLocation,
+  partialChoiceDeadline,
 } from '../../features/borrowing/tracking'
 import type { TrackedRequest } from '../../features/borrowing/tracking'
 import { getNoShowCase } from '../../features/reliability-score/review-outcomes'
@@ -109,6 +111,21 @@ export default function BorrowDetailPage({ cancel = false }: { cancel?: boolean 
         />
       )
     }
+  }
+
+  if (!noShow && !example && !cancelDemo && activity && request?.status === 'อนุมัติบางส่วน') {
+    const deadline = partialChoiceDeadline(request)
+    return deadline === undefined ? (
+      <Navigate to={`/member/borrowings/${request.id}/pickup?step=arrival`} replace state={state} />
+    ) : (
+      <PartialApproval
+        request={request}
+        activityTitle={activity.title}
+        backTo={backTo}
+        deadline={deadline}
+        sheet={cancel ? 'cancel' : undefined}
+      />
+    )
   }
 
   if (!noShow && activity && request?.cancellation?.state === 'settled') {

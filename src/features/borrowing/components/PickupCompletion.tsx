@@ -2,7 +2,7 @@ import { ArrowRight, Check, TriangleAlert } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { formatPickupTime } from '../pickup'
 import { getRequestLocation, type TrackedRequest } from '../tracking'
-import { PickupTicket } from './PickupArrival'
+import { PickupTicket } from './PickupTicket'
 
 const dateAndTime = new Intl.DateTimeFormat('th-TH', {
   weekday: 'short',

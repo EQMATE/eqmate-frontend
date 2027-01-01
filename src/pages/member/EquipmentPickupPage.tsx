@@ -1,4 +1,4 @@
-import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import MemberFlowHeading from '../../components/common/MemberFlowHeading'
 import HistoricalPickup from '../../features/borrowing/components/HistoricalPickup'
 import PickupArrival from '../../features/borrowing/components/PickupArrival'
@@ -6,10 +6,15 @@ import PickupCompletion from '../../features/borrowing/components/PickupCompleti
 import PickupDetails from '../../features/borrowing/components/PickupDetails'
 import PickupForm from '../../features/borrowing/components/PickupForm'
 import PickupInspection from '../../features/borrowing/components/PickupInspection'
-import { approvedQuantity, getActivities } from '../../features/borrowing/tracking'
+import {
+  approvedQuantity,
+  getActivities,
+  partialChoiceDeadline,
+} from '../../features/borrowing/tracking'
 
 export default function EquipmentPickupPage({ receipt = false }: { receipt?: boolean }) {
   const { requestId } = useParams()
+  const { state } = useLocation()
   const [params] = useSearchParams()
   const activity = getActivities(true).find((entry) =>
     entry.requests.some((request) => request.id === requestId),
@@ -17,6 +22,9 @@ export default function EquipmentPickupPage({ receipt = false }: { receipt?: boo
   const request = activity?.requests.find((entry) => entry.id === requestId)
   const backTo = `/member/borrowings/${requestId ?? ''}`
   const fromArrival = params.get('from') === 'arrival'
+
+  if (!receipt && request && partialChoiceDeadline(request) !== undefined)
+    return <Navigate to={backTo} replace state={state} />
 
   if (
     !receipt &&

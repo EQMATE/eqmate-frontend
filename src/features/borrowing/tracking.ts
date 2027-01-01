@@ -1,3 +1,4 @@
+import { staffCancellationEnabled } from './staff-cancellation'
 import { getClubReturnPoint, getEquipment, photographyClub } from '../equipment/catalog'
 import { readSubmissions } from './submission'
 import type { RequestChange } from './request-changes'
@@ -26,7 +27,7 @@ export type RequestPeriod = Pick<
 
 type Cancellation =
   | { state: 'pending'; reason: string }
-  | { state: 'settled'; reason: string; releasedQuantity: number; verified: boolean; pendingCancelledAt?: number }
+  | { state: 'settled'; by?: 'club'; reason: string; releasedQuantity: number; verified: boolean; pendingCancelledAt?: number }
 
 export type RequestReduction = {
   previous: number
@@ -55,6 +56,9 @@ export type TrackedRequest = {
   rejectionReasons?: string[]
   rejectedAt?: number
   approved?: Record<string, number>
+  approvedAt?: number
+  /** The borrower took a partial approval as it is (see `partialChoiceDeadline`). */
+  acceptedAt?: number
   pickupAssetCodes?: Record<string, string>
   pickupUntil?: string
   pickupInstructions?: string
@@ -172,6 +176,35 @@ export function getReturnExample(requestId: string | undefined): TrackedActivity
 
 const sampleRequests: TrackedRequest[] = [
   {
+    id: 'TX-IV-001',
+    activityId: 'ACT-DEMO-IV-001',
+    club: 'ชมรมนักประดิษฐ์',
+    status: 'ถูกปฏิเสธ',
+    items: [{ ...sampleTime, day: 27, equipmentId: 'EQ-TOL-101', quantity: 1 }],
+    rejectionReasons: ['อุปกรณ์ไม่ว่างในช่วงเวลา'],
+    rejectionReason: 'ช่วงนั้นชมรมต้องใช้ของในงานแข่งขัน',
+    rejectedAt: Date.parse('2026-11-23T09:12:00+07:00'),
+  },
+  ...(staffCancellationEnabled
+    ? ([
+        {
+          id: 'TX-MU-007',
+          activityId: 'ACT-DEMO-MU-007',
+          club: 'ชมรมดนตรี',
+          status: 'ยกเลิกแล้ว',
+          items: [{ ...sampleTime, day: 30, equipmentId: 'EQ-SPK-012', quantity: 1 }],
+          cancellation: {
+            state: 'settled',
+            by: 'club',
+            reason: 'ต้องส่งของไปซ่อม',
+            releasedQuantity: 0,
+            verified: false,
+            pendingCancelledAt: Date.parse('2026-11-17T11:20:00+07:00'),
+          },
+        },
+      ] satisfies TrackedRequest[])
+    : []),
+  {
     id: 'TX-PH-012',
     activityId: 'ACT-DEMO-PH-012',
     club: photographyClub,
@@ -210,6 +243,7 @@ const sampleRequests: TrackedRequest[] = [
       { ...sampleTime, equipmentId: 'EQ-SD-005', quantity: 2 },
     ],
     approved: { 'EQ-CAM-442': 1, 'EQ-SD-005': 1 },
+    approvedAt: Date.parse('2026-11-24T10:20:00+07:00'),
     pickupAssetCodes: { 'EQ-CAM-442': 'PH-BAT-001', 'EQ-SD-005': 'Lot PH-SD-2611' },
     pickupUntil: '10:00',
     pickupInstructions: 'รับเองที่ชั้นวาง A2 ห้องชมรมถ่ายภาพ',
@@ -268,6 +302,20 @@ const sampleRequests: TrackedRequest[] = [
 ]
 
 const sampleActivities = [
+  {
+    id: 'ACT-DEMO-IV-001',
+    title: 'ทำฉากละครเวที',
+    reason: 'ใช้เจาะประกอบฉากละครเวทีของคณะ',
+  },
+  ...(staffCancellationEnabled
+    ? [
+        {
+          id: 'ACT-DEMO-MU-007',
+          title: 'งานเลี้ยงส่งรุ่นพี่',
+          reason: 'ใช้ลำโพงเปิดเพลงและประกาศในงานเลี้ยงส่งรุ่นพี่',
+        },
+      ]
+    : []),
   {
     id: 'ACT-DEMO-PH-012',
     title: 'ถ่ายภาพงานเปิดบ้าน',
@@ -473,6 +521,8 @@ function applyRequestChanges(
         reductionHistory: [...(current.reductionHistory ?? []), reduction],
         detail: `คืนยอดสำรอง ${released} ชิ้น`,
       }
+    } else if (change.kind === 'accept') {
+      current = { ...current, acceptedAt: change.at }
     } else if (change.kind === 'edit') {
       const { day, start, end, returnDay } = change
       if (current.approved) {
@@ -557,6 +607,45 @@ export function canChangeRequest(request: TrackedRequest, now = demoNow) {
         86_400_000,
     )
   )
+}
+
+const requestStart = (item: Booking) =>
+  Date.parse(`2026-11-${String(item.day).padStart(2, '0')}T${item.start}:00+07:00`)
+
+/**
+ * A partial approval waits one day, or until pickup starts if that is sooner, for the borrower to take
+ * it, take fewer pieces or cancel. Returns that deadline while the choice is open; after it, or once
+ * chosen, returns undefined and the request goes on to pickup with the approved pieces.
+ * TODO(backend): Staff must store the approval time, and the server must close the choice and remind.
+ */
+export function partialChoiceDeadline(request: TrackedRequest, now = demoNow) {
+  if (
+    request.status !== 'อนุมัติบางส่วน' ||
+    request.approvedAt === undefined ||
+    request.acceptedAt !== undefined ||
+    request.reduction ||
+    request.evidence
+  )
+    return undefined
+  const deadline = Math.min(request.approvedAt + 86_400_000, ...request.items.map(requestStart))
+  return now < deadline ? deadline : undefined
+}
+
+export function formatChoiceDeadline(deadline: number) {
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat('th-TH', {
+      timeZone: 'Asia/Bangkok',
+      weekday: 'short',
+      day: 'numeric',
+      month: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    })
+      .formatToParts(deadline)
+      .map(({ type, value }) => [type, value]),
+  )
+  return `${parts.weekday} ${parts.day} ${parts.month} ${parts.hour}:${parts.minute} น.`
 }
 
 export function isOverdue(request: TrackedRequest, now = demoNow) {
