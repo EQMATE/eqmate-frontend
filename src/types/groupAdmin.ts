@@ -76,8 +76,6 @@ export interface BorrowPolicy {
   maxItems: number
   maxHours: number
   borrowConditions: string
-  reminderHours: number
-  penaltyLevel: 'ปกติ' | 'ปานกลาง' | 'เข้มงวด'
 }
 
 export interface TransferRequest {

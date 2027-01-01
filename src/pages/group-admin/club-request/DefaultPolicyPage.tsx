@@ -2,6 +2,7 @@ import { Info } from 'lucide-react'
 import type { DefaultPolicy } from '../../../types/clubRequest'
 import NumberStepper from '../../../features/group-admin/components/NumberStepper'
 import PolicyToggleRow from '../../../features/group-admin/components/PolicyToggleRow'
+import SystemPolicyCard from '../../../features/group-admin/components/SystemPolicyCard'
 import { ClubRequestPageFrame } from '../../../features/group-admin/components/ClubRequestFlowContext'
 import { useClubRequestFlow } from '../../../features/group-admin/components/clubRequestFlow'
 
@@ -19,7 +20,7 @@ export default function DefaultPolicyPage() {
       footer={
         <div className="flex gap-3">
           <button type="button" onClick={() => next('submit')} className="min-h-12 flex-1 rounded-2xl border border-indigo-200 bg-white px-4 font-semibold text-[#5B6AF0] transition hover:bg-indigo-50">ย้อนกลับ</button>
-          <button type="button" onClick={() => next('review')} className="min-h-12 flex-1 rounded-2xl bg-gradient-to-r from-[#5B6AF0] to-[#7C6EF7] py-3.5 font-semibold text-white shadow-[0_8px_24px_rgba(91,106,240,.2)] transition hover:-translate-y-0.5 active:scale-[0.99]">ถัดไป</button>
+          <button type="button" onClick={() => next('review')} className="min-h-12 flex-1 rounded-2xl bg-gradient-to-r from-[#5B6AF0] to-[#7465F7] py-3.5 font-semibold text-white shadow-[0_10px_24px_-6px_rgba(91,106,240,.45)] transition-all duration-150 active:scale-[0.98]">ถัดไป</button>
         </div>
       }
     >
@@ -58,8 +59,9 @@ export default function DefaultPolicyPage() {
           <h2 className="mb-1 font-bold text-slate-900">จำนวนและระยะเวลายืมสูงสุด</h2>
           <NumberStepper label="จำนวนอุปกรณ์สูงสุดต่อคน" value={form.policy.maxItems} unit="ชิ้น" min={1} max={20} onChange={(value) => setPolicy('maxItems', value)} />
           <NumberStepper label="ระยะเวลายืมสูงสุด (สมาชิก)" value={form.policy.maxDurationHours} unit="ชม." min={1} max={720} onChange={(value) => setPolicy('maxDurationHours', value)} />
-          <NumberStepper label="ระยะเวลาผ่อนผันคืนช้า" value={form.policy.returnBufferHours} unit="ชม." min={0} max={24} onChange={(value) => setPolicy('returnBufferHours', value)} />
         </section>
+
+        <SystemPolicyCard />
 
         <section className="rounded-2xl border border-indigo-50 bg-white p-4 shadow-[0_6px_24px_rgba(245,158,11,.08)]">
           <h2 className="font-bold text-slate-900">ข้อกำหนดผู้รับรอง</h2>

@@ -23,7 +23,7 @@ export default function ReviewRequestPage() {
         <button
           type="button"
           onClick={submitRequest}
-          className="min-h-12 w-full rounded-2xl bg-gradient-to-r from-[#5B6AF0] to-[#7C6EF7] py-3.5 font-semibold text-white shadow-[0_8px_24px_rgba(91,106,240,.2)] transition hover:-translate-y-0.5 active:scale-[0.99]"
+          className="min-h-12 w-full rounded-2xl bg-gradient-to-r from-[#5B6AF0] to-[#7465F7] py-3.5 font-semibold text-white shadow-[0_10px_24px_-6px_rgba(91,106,240,.45)] transition-all duration-150 active:scale-[0.98]"
         >
           ยืนยันส่งคำขอสร้างชมรม
         </button>
@@ -55,7 +55,7 @@ export default function ReviewRequestPage() {
             {[
               [`${form.policy.maxItems} ชิ้น`, 'จำนวนสูงสุด'],
               [`${form.policy.maxDurationHours} ชั่วโมง`, 'ระยะเวลายืม'],
-              [`${form.policy.returnBufferHours} ชั่วโมง`, 'ผ่อนผัน'],
+              ['15 นาที', 'ผ่อนผันระบบ'],
             ].map(([value, label]) => (
               <div key={label} className="px-1 py-2">
                 <p className="text-sm font-bold tabular-nums text-[#5B6AF0]">{value}</p>

@@ -3,15 +3,18 @@ import { NavLink, useLocation } from 'react-router-dom'
 
 const links = [
   { to: '/group-admin', label: 'หน้าหลัก', icon: Home },
-  { to: '/group-admin/members', label: 'สมาชิก & ข้อมูล', icon: Users },
+  { to: '/group-admin/members', label: 'สมาชิก', icon: Users },
   { to: '/group-admin/policy', label: 'นโยบาย', icon: Settings },
-  { to: '/group-admin/leadership', label: 'Leadership', icon: BarChart3 },
+  { to: '/group-admin/stats', label: 'สถิติ', icon: BarChart3 },
 ]
 
 export default function GroupAdminBottomNav() {
   const { pathname } = useLocation()
   const isClubRequestFlow = pathname.startsWith('/group-admin/club-request')
-  const isMemberSection = ['/members', '/join-requests', '/club-info', '/staff'].some(
+  const isHomeSection = ['/club-info', '/leadership'].some(
+    (path) => pathname === `/group-admin${path}` || pathname.startsWith(`/group-admin${path}/`),
+  )
+  const isMemberSection = ['/join-requests', '/staff'].some(
     (path) => pathname === `/group-admin${path}` || pathname.startsWith(`/group-admin${path}/`),
   )
 
@@ -26,7 +29,7 @@ export default function GroupAdminBottomNav() {
           <NavLink key={to} to={to} end={to === '/group-admin'} className="group flex min-h-14 flex-col items-center justify-center">
             {({ isActive }) => {
               const active = isActive
-                || (to === '/group-admin' && isClubRequestFlow)
+                || (to === '/group-admin' && (isClubRequestFlow || isHomeSection))
                 || (to === '/group-admin/members' && isMemberSection)
 
               return (

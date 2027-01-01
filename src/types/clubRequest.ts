@@ -16,7 +16,6 @@ export interface DefaultPolicy {
   externalAllowed: boolean
   maxItems: number
   maxDurationHours: number
-  returnBufferHours: number
   penaltyRule: 'ไม่บังคับ' | 'บังคับเมื่อยืมเกิน 24 ชม.' | 'บังคับทุกกรณี'
 }
 

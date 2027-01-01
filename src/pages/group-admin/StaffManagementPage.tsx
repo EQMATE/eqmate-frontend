@@ -1,6 +1,7 @@
 ﻿import { Search, ShieldCheck, UserPlus } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import Modal from '../../features/group-admin/components/Modal'
+import ConfirmActionModal from '../../features/group-admin/components/ConfirmActionModal'
 
 interface StaffMember {
   id: string
@@ -38,6 +39,7 @@ export default function StaffManagementPage() {
   const [selectedId, setSelectedId] = useState('')
   const [role, setRole] = useState('')
   const [notice, setNotice] = useState('')
+  const [confirmAssign, setConfirmAssign] = useState(false)
 
   const filteredMembers = useMemo(() => {
     const query = search.trim().toLocaleLowerCase()
@@ -66,7 +68,7 @@ export default function StaffManagementPage() {
           <h1 className="text-xl font-bold tracking-tight text-slate-900">รายชื่อ Staff ชมรม</h1>
           <p className="mt-1 text-sm text-slate-500">{staff.length} คนในทีมงาน</p>
         </div>
-        <button type="button" onClick={() => setOpen(true)} className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#5B6AF0] to-[#7C6EF7] px-3 text-sm font-semibold text-white shadow-[0_6px_20px_rgba(91,106,240,.18)] transition hover:-translate-y-0.5 active:scale-[0.98]">
+        <button type="button" onClick={() => setOpen(true)} className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#5B6AF0] to-[#7465F7] px-3 text-sm font-semibold text-white shadow-[0_10px_24px_-6px_rgba(91,106,240,.45)] transition-all duration-150 active:scale-[0.98]">
           <UserPlus className="h-4 w-4" aria-hidden="true" />
           เพิ่ม Staff
         </button>
@@ -76,16 +78,13 @@ export default function StaffManagementPage() {
 
       <div className="space-y-3">
         {staff.map((person) => (
-          <article key={person.id} className="flex items-center gap-3 rounded-2xl border border-indigo-50 bg-white p-4 shadow-[0_4px_18px_rgba(91,106,240,0.08)] transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_8px_24px_rgba(91,106,240,0.12)]">
+          <article key={person.id} className="flex items-center gap-3 rounded-3xl border border-white bg-white/90 p-5 shadow-[0_8px_30px_rgba(91,106,240,.06)] backdrop-blur-md transition-all duration-150 hover:-translate-y-0.5 active:scale-[0.98]">
             <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gradient-to-br font-bold ${person.id === 's1' ? 'from-amber-100 to-rose-100 text-amber-800' : 'from-sky-100 to-indigo-100 text-sky-800'}`}>{person.initials}</span>
             <div className="min-w-0 flex-1">
               <h2 className="truncate font-semibold text-slate-900">{person.name}</h2>
               <p className="mt-1 text-xs tabular-nums text-slate-500">{person.role} · {person.studentId}</p>
               <span className="mt-2 inline-flex rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-[#4F46E5]">Staff</span>
             </div>
-            <button type="button" role="switch" aria-label={`สถานะ ${person.name}`} aria-checked={person.active} onClick={() => setStaff((current) => current.map((item) => item.id === person.id ? { ...item, active: !item.active } : item))} className={`relative flex h-11 w-14 shrink-0 items-center rounded-full px-1 transition-colors ${person.active ? 'bg-gradient-to-r from-[#5B6AF0] to-[#7C6EF7]' : 'bg-slate-300'}`}>
-              <span className={`h-6 w-6 rounded-full bg-white shadow-sm transition-transform ${person.active ? 'translate-x-6' : 'translate-x-0'}`} />
-            </button>
           </article>
         ))}
       </div>
@@ -112,10 +111,19 @@ export default function StaffManagementPage() {
             {roles.map((item) => <option key={item} value={item}>{item}</option>)}
           </select>
         </label>
-        <button type="button" disabled={!selectedId || !role} onClick={addStaff} className="mt-5 min-h-12 w-full rounded-2xl bg-gradient-to-r from-[#5B6AF0] to-[#7C6EF7] font-semibold text-white shadow-[0_6px_20px_rgba(91,106,240,.18)] transition active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50">
+        <button type="button" disabled={!selectedId || !role} onClick={() => setConfirmAssign(true)} className="mt-5 min-h-12 w-full rounded-2xl bg-gradient-to-r from-[#5B6AF0] to-[#7465F7] font-semibold text-white shadow-[0_10px_24px_-6px_rgba(91,106,240,.45)] transition-all duration-150 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50">
           ยืนยันแต่งตั้งเป็น Staff
         </button>
       </Modal>
+
+      <ConfirmActionModal
+        open={confirmAssign}
+        title="ยืนยันแต่งตั้ง Staff"
+        summary={`แต่งตั้ง ${memberOptions.find((member) => member.id === selectedId)?.name ?? ''} เป็น ${role || 'Staff'} หรือไม่`}
+        confirmLabel="ยืนยัน"
+        onCancel={() => setConfirmAssign(false)}
+        onConfirm={() => { setConfirmAssign(false); addStaff() }}
+      />
     </section>
   )
 }

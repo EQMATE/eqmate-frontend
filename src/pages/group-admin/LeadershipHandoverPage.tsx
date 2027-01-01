@@ -151,7 +151,7 @@ export default function LeadershipHandoverPage() {
         </div>
       </div>
       {!vacantFormOpen && (
-        <button type="button" onClick={() => setVacantFormOpen(true)} className="min-h-12 w-full rounded-2xl bg-[#4F46E5] font-semibold text-white">
+        <button type="button" onClick={() => setVacantFormOpen(true)} className="min-h-12 w-full rounded-2xl bg-gradient-to-r from-[#5B6AF0] to-[#7465F7] font-semibold text-white shadow-[0_10px_24px_-6px_rgba(91,106,240,.45)] transition-all duration-150 active:scale-[0.98]">
           ส่งคำขอแต่งตั้งประธานทดแทน
         </button>
       )}
@@ -183,7 +183,7 @@ export default function LeadershipHandoverPage() {
           <label className="block text-sm font-medium">ผลการลงคะแนนและมติที่ประชุม
             <textarea value={voteResult} onChange={(event) => setVoteResult(event.target.value)} rows={3} placeholder="ระบุจำนวนผู้เข้าร่วมและผลการลงคะแนน" className="mt-1.5 w-full rounded-xl border border-slate-200 p-3 text-sm outline-none focus:border-indigo-400" />
           </label>
-          <button type="button" disabled={!nomineeId || !voteResult.trim()} onClick={() => setVacantStatus('pending')} className="min-h-12 w-full rounded-2xl bg-gradient-to-r from-[#5B6AF0] to-[#7C6EF7] font-semibold text-white shadow-[0_6px_20px_rgba(91,106,240,.17)] transition active:scale-[0.99] disabled:opacity-50">
+          <button type="button" disabled={!nomineeId || !voteResult.trim()} onClick={() => setVacantStatus('pending')} className="min-h-12 w-full rounded-2xl bg-gradient-to-r from-[#5B6AF0] to-[#7465F7] font-semibold text-white shadow-[0_10px_24px_-6px_rgba(91,106,240,.45)] transition-all duration-150 active:scale-[0.98] disabled:opacity-50">
             ส่งคำขอให้ SA พิจารณา
           </button>
           {vacantStatus && (
@@ -265,7 +265,7 @@ export default function LeadershipHandoverPage() {
                 </label>
               </section>
 
-              <button type="button" onClick={() => setStep('review')} className="mt-6 mb-4 min-h-12 w-full rounded-2xl bg-gradient-to-r from-[#5B6AF0] to-[#7C6EF7] font-semibold text-white shadow-[0_8px_24px_rgba(91,106,240,.20)] transition hover:-translate-y-0.5 active:scale-[0.99]">ถัดไป</button>
+              <button type="button" onClick={() => setStep('review')} className="mt-6 mb-4 min-h-12 w-full rounded-2xl bg-gradient-to-r from-[#5B6AF0] to-[#7465F7] font-semibold text-white shadow-[0_10px_24px_-6px_rgba(91,106,240,.45)] transition-all duration-150 active:scale-[0.98]">ถัดไป</button>
             </div>
           ) : step === 'review' ? (
             <div className="space-y-4">
@@ -294,7 +294,7 @@ export default function LeadershipHandoverPage() {
                 <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
                 เมื่อส่งคำขอแล้ว เจ้าหน้าที่ SA จะตรวจสอบเอกสารก่อนโอนสิทธิ์ Group Admin
               </div>
-              <button type="button" onClick={() => { setStatus('pending'); setStep('status') }} className="min-h-12 w-full rounded-2xl bg-gradient-to-r from-[#5B6AF0] to-[#7C6EF7] font-semibold text-white shadow-[0_8px_24px_rgba(91,106,240,.20)] transition active:scale-[0.99]">ยืนยันส่งคำขอโอนประธานให้ SA</button>
+              <button type="button" onClick={() => { setStatus('pending'); setStep('status') }} className="min-h-12 w-full rounded-2xl bg-gradient-to-r from-[#5B6AF0] to-[#7465F7] font-semibold text-white shadow-[0_10px_24px_-6px_rgba(91,106,240,.45)] transition-all duration-150 active:scale-[0.98]">ยืนยันส่งคำขอโอนประธานให้ SA</button>
               <button type="button" onClick={() => setStep('select')} className="min-h-11 w-full rounded-xl border border-indigo-200 bg-white font-semibold text-[#5B6AF0] transition hover:bg-indigo-50">ย้อนกลับแก้ไข</button>
             </div>
           ) : (

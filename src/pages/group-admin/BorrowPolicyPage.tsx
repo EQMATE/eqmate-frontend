@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import type { BorrowPolicy } from '../../types/groupAdmin'
 import Toggle from '../../features/group-admin/components/Toggle'
+import SystemPolicyCard from '../../features/group-admin/components/SystemPolicyCard'
 
 interface GuarantorInfo {
   name: string
@@ -23,10 +24,10 @@ function InlineStepper({ label, value, unit, min = 1, max, onChange }: InlineSte
   return (
     <div className="flex items-center justify-between gap-3 border-b border-slate-100 py-3 last:border-0">
       <span className="min-w-0 text-sm text-slate-700">{label}</span>
-      <div className="flex shrink-0 items-center gap-2 rounded-xl bg-slate-50 p-1">
-        <button type="button" aria-label={`ลด${label}`} disabled={value <= min} onClick={() => onChange(Math.max(min, value - 1))} className="flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-slate-200 bg-white transition hover:bg-indigo-50 disabled:opacity-40"><Minus className="h-4 w-4" aria-hidden="true" /></button>
-        <span className="min-w-14 text-center text-sm font-bold tabular-nums text-slate-900">{value} <span className="text-xs font-medium text-slate-500">{unit}</span></span>
-        <button type="button" aria-label={`เพิ่ม${label}`} disabled={value >= max} onClick={() => onChange(Math.min(max, value + 1))} className="flex min-h-11 min-w-11 items-center justify-center rounded-lg bg-indigo-50 text-[#5B6AF0] transition hover:bg-indigo-100 disabled:opacity-40"><Plus className="h-4 w-4" aria-hidden="true" /></button>
+      <div className="inline-flex shrink-0 items-center gap-1 rounded-full bg-slate-100/80 p-1 ring-1 ring-slate-200/60">
+        <button type="button" aria-label={`ลด${label}`} disabled={value <= min} onClick={() => onChange(Math.max(min, value - 1))} className="flex h-7 w-7 !min-h-0 !min-w-0 items-center justify-center rounded-full bg-white text-slate-700 shadow-sm transition-all active:scale-90 disabled:opacity-35 disabled:shadow-none"><Minus className="h-3.5 w-3.5 stroke-[2.5]" aria-hidden="true" /></button>
+        <span className="min-w-[52px] text-center text-sm font-bold tabular-nums text-slate-900">{value} <span className="text-[11px] font-medium text-slate-500">{unit}</span></span>
+        <button type="button" aria-label={`เพิ่ม${label}`} disabled={value >= max} onClick={() => onChange(Math.min(max, value + 1))} className="flex h-7 w-7 !min-h-0 !min-w-0 items-center justify-center rounded-full bg-gradient-to-br from-[#5B6AF0] to-[#7465F7] text-white shadow-sm transition-all active:scale-90 disabled:opacity-35 disabled:shadow-none"><Plus className="h-3.5 w-3.5 stroke-[2.5]" aria-hidden="true" /></button>
       </div>
     </div>
   )
@@ -41,8 +42,6 @@ const initialPolicy: BorrowPolicy = {
   maxItems: 3,
   maxHours: 72,
   borrowConditions: 'ยืมอุปกรณ์ได้ตามสิทธิ์และระยะเวลาที่กำหนด',
-  reminderHours: 24,
-  penaltyLevel: 'ปกติ',
 }
 
 const initialGuarantor: GuarantorInfo = { name: '', studentId: '', phone: '', relation: '' }
@@ -68,9 +67,9 @@ export default function BorrowPolicyPage() {
         </div>
       </header>
 
-      <div className="grid min-h-12 grid-cols-2 rounded-2xl border border-indigo-50 bg-white p-1 shadow-[0_6px_20px_rgba(91,106,240,.07)]" role="tablist" aria-label="หมวดนโยบายชมรม">
-        <button type="button" role="tab" aria-selected={tab === 'borrower'} onClick={() => setTab('borrower')} className={`min-h-11 rounded-xl text-sm font-semibold transition ${tab === 'borrower' ? 'bg-gradient-to-r from-[#5B6AF0] to-[#7C6EF7] text-white shadow-[0_4px_12px_rgba(91,106,240,.18)]' : 'text-slate-500 hover:bg-indigo-50'}`}>สิทธิ์ผู้ยืม</button>
-        <button type="button" role="tab" aria-selected={tab === 'return'} onClick={() => setTab('return')} className={`min-h-11 rounded-xl text-sm font-semibold transition ${tab === 'return' ? 'bg-gradient-to-r from-[#5B6AF0] to-[#7C6EF7] text-white shadow-[0_4px_12px_rgba(91,106,240,.18)]' : 'text-slate-500 hover:bg-indigo-50'}`}>กติกาการคืน</button>
+      <div className="relative grid min-h-[42px] grid-cols-2 rounded-2xl bg-white/55 p-1.5 ring-1 ring-white/80 shadow-inner backdrop-blur-md" role="tablist" aria-label="หมวดนโยบายชมรม">
+        <button type="button" role="tab" aria-selected={tab === 'borrower'} onClick={() => setTab('borrower')} className={`min-h-[42px] rounded-xl text-sm font-semibold transition-all duration-200 active:scale-[0.98] ${tab === 'borrower' ? 'bg-gradient-to-r from-[#5B6AF0] to-[#7465F7] text-white shadow-[0_6px_16px_-4px_rgba(91,106,240,.45)]' : 'text-slate-500 hover:text-slate-700'}`}>สิทธิ์ผู้ยืม</button>
+        <button type="button" role="tab" aria-selected={tab === 'return'} onClick={() => setTab('return')} className={`min-h-[42px] rounded-xl text-sm font-semibold transition-all duration-200 active:scale-[0.98] ${tab === 'return' ? 'bg-gradient-to-r from-[#5B6AF0] to-[#7465F7] text-white shadow-[0_6px_16px_-4px_rgba(91,106,240,.45)]' : 'text-slate-500 hover:text-slate-700'}`}>กติกาการคืน</button>
       </div>
 
       {tab === 'borrower' ? (
@@ -81,7 +80,6 @@ export default function BorrowPolicyPage() {
               <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-semibold text-slate-500">กฎส่วนกลาง</span>
             </div>
             <div className="space-y-2 text-sm text-slate-600">
-              <p className="flex items-center gap-2"><Check className="h-4 w-4 text-slate-400" aria-hidden="true" />DSLR / กล้องถ่ายภาพ</p>
               <p className="flex items-center gap-2"><Check className="h-4 w-4 text-slate-400" aria-hidden="true" />ชำรุดหรือสูญหายตามเงื่อนไข Staff</p>
             </div>
           </section>
@@ -126,23 +124,32 @@ export default function BorrowPolicyPage() {
           </section>
         </div>
       ) : (
-        <section className="rounded-2xl border border-indigo-50 bg-white p-4 shadow-[0_6px_20px_rgba(91,106,240,.07)]">
-          <h2 className="mb-2 flex items-center gap-2 font-bold text-slate-900"><Pencil className="h-4 w-4 text-[#4F46E5]" aria-hidden="true" />กติกาการคืน</h2>
-          <InlineStepper label="ผ่อนผันคืนช้าสูงสุด" value={policy.reminderHours} unit="ชม." min={0} max={72} onChange={(value) => { setPolicy((current) => ({ ...current, reminderHours: value })); setSaved(false) }} />
-          <div className="mt-4 flex flex-wrap gap-2">
-            {(['ปกติ', 'ชำรุด', 'สูญหาย'] as const).map((rule) => (
-              <button key={rule} type="button" aria-pressed={returnRule === rule} onClick={() => { setReturnRule(rule); setSaved(false) }} className={`min-h-11 rounded-full border px-4 text-sm font-medium transition ${returnRule === rule ? 'border-[#5B6AF0] bg-indigo-50 text-[#5B6AF0]' : 'border-slate-200 text-slate-600'}`}>{rule}</button>
-            ))}
-          </div>
-          <p className="mt-3 flex items-start gap-2 text-xs leading-5 text-slate-500">
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-indigo-400" aria-hidden="true" />
-            ระบบจะบันทึกสภาพอุปกรณ์เมื่อคืน และแจ้ง Staff เมื่อต้องตรวจสอบความเสียหายหรือสูญหาย
-          </p>
-        </section>
+        <div className="space-y-4">
+          <SystemPolicyCard />
+          <section className="rounded-2xl border border-indigo-50 bg-white p-4 shadow-[0_6px_20px_rgba(91,106,240,.07)]">
+            <h2 className="mb-2 flex items-center gap-2 font-bold text-slate-900"><Pencil className="h-4 w-4 text-[#4F46E5]" aria-hidden="true" />กติกาการคืน</h2>
+            <div className="grid grid-cols-3 gap-2">
+              {(['ปกติ', 'ชำรุด', 'สูญหาย'] as const).map((rule) => {
+                const activeStyle = rule === 'ปกติ'
+                  ? 'bg-emerald-50 text-emerald-700 ring-1.5 ring-emerald-400/70 shadow-sm'
+                  : rule === 'ชำรุด'
+                    ? 'bg-amber-50 text-amber-700 ring-1.5 ring-amber-400/70 shadow-sm'
+                    : 'bg-rose-50 text-rose-700 ring-1.5 ring-rose-400/70 shadow-sm'
+                return (
+                  <button key={rule} type="button" aria-pressed={returnRule === rule} onClick={() => { setReturnRule(rule); setSaved(false) }} className={`min-h-[42px] rounded-xl text-sm font-semibold flex items-center justify-center gap-1.5 transition-all duration-200 active:scale-[0.97] ${returnRule === rule ? activeStyle : 'bg-slate-50/80 text-slate-500 ring-1 ring-slate-200/70 hover:bg-slate-100'}`}>{rule}</button>
+                )
+              })}
+            </div>
+            <p className="mt-3 flex items-start gap-2 rounded-xl bg-slate-50/80 px-3 py-2.5 text-xs text-slate-500">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-indigo-400" aria-hidden="true" />
+              ระบบจะบันทึกสภาพอุปกรณ์เมื่อคืน และแจ้ง Staff เมื่อต้องตรวจสอบความเสียหายหรือสูญหาย
+            </p>
+          </section>
+        </div>
       )}
 
       {saved && <p role="status" className="rounded-xl bg-emerald-50 p-3 text-center text-sm font-semibold text-emerald-700">บันทึกนโยบายเรียบร้อย</p>}
-      <button type="button" onClick={save} className="mt-6 mb-4 min-h-12 w-full rounded-2xl bg-gradient-to-r from-[#5B6AF0] to-[#7C6EF7] py-3.5 font-semibold text-white shadow-[0_8px_24px_rgba(91,106,240,.20)] transition hover:-translate-y-0.5 active:scale-[0.99]">บันทึกนโยบาย</button>
+      <button type="button" onClick={save} className="mt-6 mb-4 min-h-12 w-full rounded-2xl bg-gradient-to-r from-[#5B6AF0] to-[#7465F7] py-3.5 font-semibold text-white shadow-[0_10px_24px_-6px_rgba(91,106,240,.45)] transition-all duration-150 active:scale-[0.98]">บันทึกนโยบาย</button>
     </section>
   )
 }

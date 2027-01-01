@@ -77,7 +77,7 @@ export default function TrackStatusPage() {
         )}
 
         {form.status === 'approved' && (
-          <button type="button" onClick={() => next('result')} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#5B6AF0] to-[#7C6EF7] font-semibold text-white shadow-[0_8px_24px_rgba(91,106,240,.2)]">
+          <button type="button" onClick={() => next('result')} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#5B6AF0] to-[#7465F7] font-semibold text-white shadow-[0_10px_24px_-6px_rgba(91,106,240,.45)] transition-all duration-150 active:scale-[0.98]">
             <Info className="h-4 w-4" aria-hidden="true" />
             ดูผลการพิจารณา
           </button>

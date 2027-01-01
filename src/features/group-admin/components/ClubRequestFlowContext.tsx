@@ -9,16 +9,26 @@ export function ClubRequestFlowProvider() {
   const location = useLocation()
   const base = '/group-admin/club-request'
 
-  const next = (path: string) => navigate(`${base}/${path}`)
+  const routeMap: Record<string, string> = {
+    submit: 'step-1',
+    policy: 'step-2',
+    review: 'step-3',
+    status: 'status',
+    result: 'result',
+  }
+  const next = (path: string) => navigate(`${base}/${routeMap[path] ?? path}`)
   const back = (fallback: string) => {
     const previousPath: Record<string, string> = {
       [`${base}/`]: '/group-admin',
       [base]: '/group-admin',
       [`${base}/submit`]: `${base}/`,
-      [`${base}/policy`]: `${base}/submit`,
-      [`${base}/review`]: `${base}/policy`,
-      [`${base}/status`]: `${base}/review`,
-      [`${base}/result`]: `${base}/status`,
+      [`${base}/policy`]: `${base}/step-1`,
+      [`${base}/review`]: `${base}/step-2`,
+      [`${base}/step-1`]: `${base}/`,
+      [`${base}/step-2`]: `${base}/step-1`,
+      [`${base}/step-3`]: `${base}/step-2`,
+      [`${base}/status`]: '/group-admin',
+      [`${base}/result`]: '/group-admin',
     }
     navigate(previousPath[location.pathname] ?? fallback)
   }
@@ -41,7 +51,7 @@ interface ClubRequestPageFrameProps {
 export function ClubRequestPageFrame({ title, subtitle, step, children, footer }: ClubRequestPageFrameProps) {
   const { back } = useClubRequestFlow()
   const { pathname } = useLocation()
-  const showBack = ['/submit', '/policy', '/review', '/status'].some((path) => pathname.endsWith(path))
+  const showBack = ['/submit', '/policy', '/review', '/status', '/result', '/step-1', '/step-2', '/step-3'].some((path) => pathname.endsWith(path))
   return (
     <div className="mx-auto w-full max-w-md">
       <div>

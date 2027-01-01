@@ -16,8 +16,6 @@ const initialPolicy: BorrowPolicy = {
   maxItems: 3,
   maxHours: 48,
   borrowConditions: 'ยืมได้เฉพาะอุปกรณ์ที่มีในคลัง ชำรุดต้องแจ้งภายใน 24 ชั่วโมง',
-  reminderHours: 24,
-  penaltyLevel: 'ปกติ',
 }
 
 export default function ClubCreationPage() {

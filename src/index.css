@@ -14,6 +14,92 @@
     -webkit-tap-highlight-color: transparent;
   }
 
+  @layer components {
+    .group-admin-shell main section.bg-white.rounded-2xl,
+    .group-admin-shell main section.bg-white.rounded-3xl,
+    .group-admin-shell main article[class*="bg-white"].rounded-2xl:not(.club-profile-hero) {
+      border-radius: 1.5rem !important;
+      border-color: rgba(255, 255, 255, .95) !important;
+      background: rgba(255, 255, 255, .9) !important;
+      padding: 1.25rem !important;
+      box-shadow: 0 8px 30px rgba(91, 106, 240, .06) !important;
+      backdrop-filter: blur(12px);
+    }
+
+    .group-admin-shell main div[class*="rounded-2xl"][class*="bg-white"]:not(.stats-card),
+    .group-admin-shell main div[class*="rounded-3xl"][class*="bg-white"] {
+      border-color: rgba(255, 255, 255, .95) !important;
+      border-radius: 1.5rem !important;
+      background: rgba(255, 255, 255, .9) !important;
+      box-shadow: 0 8px 30px rgba(91, 106, 240, .06) !important;
+      backdrop-filter: blur(12px);
+    }
+
+    .group-admin-shell main div[class*="rounded-2xl"][class*="bg-white"][class*="p-4"]:not(.stats-card) {
+      padding: 1.25rem !important;
+    }
+
+    .group-admin-shell main input[class*="border"],
+    .group-admin-shell main textarea[class*="border"],
+    .group-admin-shell main select[class*="border"] {
+      border-radius: 1rem !important;
+      border-color: rgba(203, 213, 225, .8) !important;
+      background: rgba(248, 250, 252, .8) !important;
+      transition: all 150ms ease;
+    }
+
+    .group-admin-shell main input[class*="border"]:focus,
+    .group-admin-shell main textarea[class*="border"]:focus,
+    .group-admin-shell main select[class*="border"]:focus {
+      border-color: #5B6AF0 !important;
+      background: #FFFFFF !important;
+      outline: none;
+      box-shadow: 0 0 0 4px rgba(91, 106, 240, .10) !important;
+    }
+
+    .group-admin-shell main button,
+    .group-admin-shell main a {
+      transition: all 150ms ease;
+    }
+
+    .group-admin-shell main button:active,
+    .group-admin-shell main a:active {
+      transform: scale(.98);
+    }
+
+    .group-admin-shell main button[class*="bg-gradient-to-r"][class*="from-[#5B6AF0]"],
+    .group-admin-shell main button[class*="bg-[#4F46E5]"] {
+      background-image: linear-gradient(to right, #5B6AF0, #7465F7) !important;
+      box-shadow: 0 10px 24px -6px rgba(91, 106, 240, .45) !important;
+    }
+
+    .group-admin-shell main button[class*="border-dashed"] {
+      border-radius: 1.25rem !important;
+      background: rgba(248, 250, 252, .75) !important;
+      transition: all 150ms ease;
+    }
+
+    .group-admin-shell main button[aria-pressed] {
+      transition: all 150ms ease;
+    }
+
+    .group-admin-shell main span[class*="bg-emerald-50"] {
+      box-shadow: 0 0 0 1px rgba(167, 243, 208, .7);
+    }
+
+    .group-admin-shell main span[class*="bg-amber-50"] {
+      box-shadow: 0 0 0 1px rgba(253, 230, 138, .7);
+    }
+
+    .group-admin-shell main span[class*="bg-rose-50"] {
+      box-shadow: 0 0 0 1px rgba(254, 205, 211, .7);
+    }
+
+    .group-admin-shell main span[class*="bg-slate-100"] {
+      box-shadow: 0 0 0 1px rgba(226, 232, 240, .8);
+    }
+  }
+
   body {
     min-height: 100dvh;
   }

@@ -43,7 +43,7 @@ export default function SubmitClubRequestPage() {
       title="ส่งคำขอสร้างชมรม"
       subtitle="ขั้นตอนที่ 1: ข้อมูลชมรมและผู้ขอจัดตั้ง"
       step={1}
-      footer={<button type="button" onClick={() => next('policy')} disabled={!form.clubNameThai.trim() || !form.clubNameEnglish.trim() || !form.description.trim()} className="min-h-12 w-full rounded-2xl bg-gradient-to-r from-[#5B6AF0] to-[#7C6EF7] py-3.5 font-semibold text-white shadow-[0_8px_24px_rgba(91,106,240,.2)] transition hover:-translate-y-0.5 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50">ถัดไป</button>}
+      footer={<button type="button" onClick={() => next('policy')} disabled={!form.clubNameThai.trim() || !form.clubNameEnglish.trim() || !form.description.trim()} className="min-h-12 w-full rounded-2xl bg-gradient-to-r from-[#5B6AF0] to-[#7465F7] py-3.5 font-semibold text-white shadow-[0_10px_24px_-6px_rgba(91,106,240,.45)] transition-all duration-150 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50">ถัดไป</button>}
     >
       <div className="space-y-4">
         <section className="rounded-2xl border border-indigo-50 bg-white p-4 shadow-[0_6px_24px_rgba(91,106,240,.08)]">

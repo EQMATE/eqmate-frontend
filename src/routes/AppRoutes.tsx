@@ -24,7 +24,8 @@ import MemberManagementPage from '../pages/group-admin/MemberManagementPage'
 import JoinRequestsPage from '../pages/group-admin/JoinRequestsPage'
 import BorrowPolicyPage from '../pages/group-admin/BorrowPolicyPage'
 import StaffManagementPage from '../pages/group-admin/StaffManagementPage'
-import LeadershipHandoverPage from '../pages/group-admin/LeadershipHandoverPage'
+import LeadershipTransferPage from '../pages/group-admin/LeadershipTransferPage'
+import StatsDashboardPage from '../pages/group-admin/StatsDashboardPage'
 import { ClubRequestFlowProvider } from '../features/group-admin/components/ClubRequestFlowContext'
 import CreateClubIntroPage from '../pages/group-admin/club-request/CreateClubIntroPage'
 import SubmitClubRequestPage from '../pages/group-admin/club-request/SubmitClubRequestPage'
@@ -63,9 +64,12 @@ export default function AppRoutes() {
         <Route path="create" element={<Navigate to="/group-admin/club-request" replace />} />
         <Route path="club-request" element={<ClubRequestFlowProvider />}>
           <Route index element={<CreateClubIntroPage />} />
-          <Route path="submit" element={<SubmitClubRequestPage />} />
-          <Route path="policy" element={<DefaultPolicyPage />} />
-          <Route path="review" element={<ReviewRequestPage />} />
+          <Route path="submit" element={<Navigate to="/group-admin/club-request/step-1" replace />} />
+          <Route path="policy" element={<Navigate to="/group-admin/club-request/step-2" replace />} />
+          <Route path="review" element={<Navigate to="/group-admin/club-request/step-3" replace />} />
+          <Route path="step-1" element={<SubmitClubRequestPage />} />
+          <Route path="step-2" element={<DefaultPolicyPage />} />
+          <Route path="step-3" element={<ReviewRequestPage />} />
           <Route path="status" element={<TrackStatusPage />} />
           <Route path="result" element={<RequestResultPage />} />
         </Route>
@@ -74,9 +78,10 @@ export default function AppRoutes() {
         <Route path="club-info" element={<ClubInfoPage />} />
         <Route path="staff" element={<StaffManagementPage />} />
         <Route path="policy" element={<BorrowPolicyPage />} />
-        <Route path="leadership" element={<LeadershipHandoverPage />} />
+        <Route path="leadership" element={<LeadershipTransferPage />} />
+        <Route path="stats" element={<StatsDashboardPage />} />
         <Route path="handover" element={<Navigate to="/group-admin/leadership" replace />} />
-        <Route path="analytics" element={<Navigate to="/group-admin/leadership" replace />} />
+        <Route path="analytics" element={<Navigate to="/group-admin/stats" replace />} />
       </Route>
       {/* Staff */}
       {/* <Route element={<RequireRole allow={['STAFF']} />}>

@@ -1,6 +1,7 @@
 ﻿import { Search, Trash2, UserPlus, UsersRound } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import Modal from '../../features/group-admin/components/Modal'
+import ConfirmActionModal from '../../features/group-admin/components/ConfirmActionModal'
 
 interface Member {
   id: string
@@ -25,6 +26,7 @@ export default function MemberManagementPage() {
   const [addOpen, setAddOpen] = useState(false)
   const [selected, setSelected] = useState<Member | null>(null)
   const [notice, setNotice] = useState('')
+  const [confirmAdd, setConfirmAdd] = useState(false)
 
   const visibleMembers = useMemo(() => {
     const query = search.trim().toLocaleLowerCase()
@@ -71,7 +73,7 @@ export default function MemberManagementPage() {
           <Search className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
           <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="ค้นหาชื่อหรือรหัสนักศึกษา" className="min-w-0 flex-1 bg-transparent text-sm outline-none" />
         </label>
-        <button type="button" onClick={() => setAddOpen(true)} className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#5B6AF0] to-[#7C6EF7] px-3 text-sm font-semibold text-white shadow-[0_6px_20px_rgba(91,106,240,0.18)] transition duration-200 hover:-translate-y-0.5 active:scale-[0.98]">
+        <button type="button" onClick={() => setAddOpen(true)} className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#5B6AF0] to-[#7465F7] px-3 text-sm font-semibold text-white shadow-[0_10px_24px_-6px_rgba(91,106,240,.45)] transition-all duration-150 active:scale-[0.98]">
           <UserPlus className="h-4 w-4" aria-hidden="true" />
           เพิ่มสมาชิก
         </button>
@@ -81,7 +83,7 @@ export default function MemberManagementPage() {
 
       <div className="space-y-3">
         {visibleMembers.map((member) => (
-          <button key={member.id} type="button" onClick={() => setSelected(member)} className="flex min-h-20 w-full items-center gap-3 rounded-2xl border border-indigo-50 bg-white p-4 text-left shadow-[0_4px_18px_rgba(91,106,240,.07)] transition hover:-translate-y-0.5 hover:border-indigo-100 hover:shadow-[0_8px_24px_rgba(91,106,240,.12)] active:scale-[0.99]">
+          <button key={member.id} type="button" onClick={() => setSelected(member)} className="flex min-h-20 w-full items-center gap-3 rounded-3xl border border-white bg-white/90 p-5 text-left shadow-[0_8px_30px_rgba(91,106,240,.06)] backdrop-blur-md transition-all duration-150 hover:-translate-y-0.5 hover:border-indigo-100 active:scale-[0.98]">
             <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gradient-to-br font-bold ${
               member.id === 'm1' ? 'from-rose-100 to-orange-100 text-rose-700'
                 : member.id === 'm2' ? 'from-sky-100 to-indigo-100 text-sky-700'
@@ -102,10 +104,19 @@ export default function MemberManagementPage() {
           รหัสนักศึกษา
           <input autoFocus value={studentId} onChange={(event) => setStudentId(event.target.value)} placeholder="เช่น 65013022" inputMode="numeric" className="mt-2 min-h-12 w-full rounded-xl border border-slate-200 px-3 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100" />
         </label>
-        <button type="button" disabled={!studentId.trim()} onClick={addMember} className="mt-5 min-h-12 w-full rounded-2xl bg-gradient-to-r from-[#5B6AF0] to-[#7C6EF7] font-semibold text-white shadow-[0_6px_20px_rgba(91,106,240,.18)] transition active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50">
+        <button type="button" disabled={!studentId.trim()} onClick={() => setConfirmAdd(true)} className="mt-5 min-h-12 w-full rounded-2xl bg-gradient-to-r from-[#5B6AF0] to-[#7465F7] font-semibold text-white shadow-[0_10px_24px_-6px_rgba(91,106,240,.45)] transition-all duration-150 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50">
           ยืนยันเพิ่มสมาชิก
         </button>
       </Modal>
+
+      <ConfirmActionModal
+        open={confirmAdd}
+        title="ยืนยันเพิ่มสมาชิก"
+        summary={`ยืนยันเพิ่มรหัสนักศึกษา ${studentId.trim()} เข้าชมรมหรือไม่`}
+        confirmLabel="ยืนยัน"
+        onCancel={() => setConfirmAdd(false)}
+        onConfirm={() => { setConfirmAdd(false); addMember() }}
+      />
 
       <Modal open={selected !== null} title="รายละเอียดสมาชิก" onClose={() => setSelected(null)}>
         {selected && (

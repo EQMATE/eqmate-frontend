@@ -20,7 +20,7 @@ export default function StatusStepper({ status }: StatusStepperProps) {
           <li key={label} className="flex min-w-0 flex-1 items-start last:flex-none">
             <div className="flex w-[76px] flex-col items-center text-center">
               <span className={`flex h-9 w-9 items-center justify-center rounded-full text-sm font-bold ${
-                isComplete ? 'bg-gradient-to-br from-emerald-400 to-teal-500 text-white shadow-[0_4px_12px_rgba(16,185,129,.2)]' : isActive ? 'bg-gradient-to-br from-[#5B6AF0] to-[#7C6EF7] text-white shadow-[0_4px_12px_rgba(91,106,240,.2)]' : 'bg-slate-100 text-slate-400'
+                isComplete ? 'bg-gradient-to-br from-emerald-400 to-teal-500 text-white shadow-[0_4px_12px_rgba(16,185,129,.2)]' : isActive ? 'bg-gradient-to-br from-[#5B6AF0] to-[#7465F7] text-white shadow-[0_0_0_4px_rgba(91,106,240,.12),0_4px_12px_rgba(91,106,240,.2)]' : 'bg-slate-100 text-slate-400'
               }`}>
                 {isComplete ? <Check className="h-4 w-4" aria-hidden="true" /> : index + 1}
               </span>

@@ -15,7 +15,7 @@ export default function LoginPage() {
         <div className="mt-6 space-y-3">
           <label className="block text-sm font-medium">อีเมล<input value={email} onChange={(event) => setEmail(event.target.value)} type="email" placeholder="admin@eqmate.ac.th" className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-3 focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-100" /></label>
           <label className="block text-sm font-medium">รหัสผ่าน<input value={password} onChange={(event) => setPassword(event.target.value)} type="password" placeholder="••••••••" className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-3 focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-100" /></label>
-          <button type="button" onClick={() => navigate('/group-admin')} className="mt-2 min-h-12 w-full rounded-2xl bg-gradient-to-r from-[#5B6AF0] to-[#7C6EF7] py-3.5 font-bold text-white shadow-[0_8px_24px_rgba(91,106,240,.2)] transition active:scale-[0.98]">เข้าสู่ระบบ</button>
+          <button type="button" onClick={() => navigate('/group-admin')} className="mt-2 min-h-12 w-full rounded-2xl bg-gradient-to-r from-[#5B6AF0] to-[#7465F7] py-3.5 font-bold text-white shadow-[0_10px_24px_-6px_rgba(91,106,240,.45)] transition-all duration-150 active:scale-[0.98]">เข้าสู่ระบบ</button>
         </div>
       </section>
     </main>

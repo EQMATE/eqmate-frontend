@@ -7,7 +7,6 @@ export const initialPolicy: DefaultPolicy = {
   externalAllowed: true,
   maxItems: 3,
   maxDurationHours: 72,
-  returnBufferHours: 1,
   penaltyRule: 'บังคับเมื่อยืมเกิน 24 ชม.',
 }
 

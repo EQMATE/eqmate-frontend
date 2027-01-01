@@ -45,7 +45,7 @@ export default function JoinRequestsPage() {
 
       <div className="space-y-3">
         {requests.map((request) => (
-          <button key={request.id} type="button" onClick={() => setSelected(request)} className="flex w-full items-center gap-3 rounded-2xl border border-amber-100 bg-white p-4 text-left shadow-[0_4px_18px_rgba(245,158,11,.07)] transition hover:-translate-y-0.5 hover:shadow-[0_8px_24px_rgba(245,158,11,.12)] active:scale-[0.99]">
+          <button key={request.id} type="button" onClick={() => setSelected(request)} className="flex w-full items-center gap-3 rounded-3xl border border-white bg-white/90 p-5 text-left shadow-[0_8px_30px_rgba(245,158,11,.07)] backdrop-blur-md transition-all duration-150 hover:-translate-y-0.5 active:scale-[0.98]">
             <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gradient-to-br font-bold ${request.id === 'j1' ? 'from-amber-100 to-orange-100 text-amber-800' : request.id === 'j2' ? 'from-sky-100 to-indigo-100 text-sky-800' : 'from-rose-100 to-violet-100 text-rose-700'}`}>{request.initials}</span>
             <span className="min-w-0 flex-1">
               <span className="block truncate font-semibold text-slate-900">{request.name}</span>
@@ -82,7 +82,7 @@ export default function JoinRequestsPage() {
 
             <div className="grid grid-cols-2 gap-3">
               <button type="button" onClick={() => decide(false)} className="min-h-12 rounded-xl bg-rose-50 text-sm font-semibold text-rose-600 transition hover:bg-rose-100 active:scale-[0.99]">ปฏิเสธคำขอ</button>
-              <button type="button" onClick={() => decide(true)} className="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#5B6AF0] to-[#7C6EF7] text-sm font-semibold text-white shadow-[0_6px_18px_rgba(91,106,240,.16)] transition active:scale-[0.99]">
+              <button type="button" onClick={() => decide(true)} className="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#5B6AF0] to-[#7465F7] text-sm font-semibold text-white shadow-[0_10px_24px_-6px_rgba(91,106,240,.45)] transition-all duration-150 active:scale-[0.98]">
                 <UserRoundCheck className="h-4 w-4" aria-hidden="true" />
                 อนุมัติเข้าร่วม
               </button>

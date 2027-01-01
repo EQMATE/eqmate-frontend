@@ -89,7 +89,7 @@ export default function ClubInfoPage() {
       </div>
 
       {saved && <p role="status" className="rounded-xl bg-emerald-50 p-3 text-center text-sm font-semibold text-emerald-700">บันทึกข้อมูลชมรมเรียบร้อยแล้ว</p>}
-      <button type="button" onClick={() => setSaved(true)} className="mt-6 mb-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#5B6AF0] to-[#7C6EF7] py-3.5 font-semibold text-white shadow-[0_8px_24px_rgba(91,106,240,.22)] transition hover:-translate-y-0.5 active:scale-[0.99]">
+      <button type="button" onClick={() => setSaved(true)} className="mt-6 mb-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#5B6AF0] to-[#7465F7] py-3.5 font-semibold text-white shadow-[0_10px_24px_-6px_rgba(91,106,240,.45)] transition-all duration-150 active:scale-[0.98]">
         <Save className="h-4 w-4" aria-hidden="true" />
         บันทึกข้อมูลชมรม
       </button>
