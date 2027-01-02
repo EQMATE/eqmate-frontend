@@ -9,6 +9,7 @@ import PickupInspection from '../../features/borrowing/components/PickupInspecti
 import {
   approvedQuantity,
   getActivities,
+  getRequestExample,
   partialChoiceDeadline,
 } from '../../features/borrowing/tracking'
 
@@ -16,11 +17,13 @@ export default function EquipmentPickupPage({ receipt = false }: { receipt?: boo
   const { requestId } = useParams()
   const { state } = useLocation()
   const [params] = useSearchParams()
-  const activity = getActivities(true).find((entry) =>
-    entry.requests.some((request) => request.id === requestId),
-  )
+  const scenario = params.get('case')
+  const example = getRequestExample(requestId, scenario)
+  const activity =
+    example ??
+    getActivities(true).find((entry) => entry.requests.some((request) => request.id === requestId))
   const request = activity?.requests.find((entry) => entry.id === requestId)
-  const backTo = `/member/borrowings/${requestId ?? ''}`
+  const backTo = `/member/borrowings/${requestId ?? ''}${receipt && example ? `?case=${scenario}` : ''}`
   const fromArrival = params.get('from') === 'arrival'
 
   if (!receipt && request && partialChoiceDeadline(request) !== undefined)

@@ -14,10 +14,13 @@ export default function RequestCancelDialog({
   request,
   demoCase,
   remainder,
+  exampleCase,
 }: {
   request: TrackedRequest
   demoCase?: 'cancel-retry' | 'cancel-review'
   remainder?: number
+  /** Keeps the answer in the page state of this demo `?case=` instead of saving it. */
+  exampleCase?: string
 }) {
   const navigate = useNavigate()
   const modal = useRef<HTMLDialogElement>(null)
@@ -31,7 +34,7 @@ export default function RequestCancelDialog({
   const simulateError = useRef(demoCase === 'cancel-retry')
   const [revision] = useState(() => readRequestChanges()[request.id]?.length ?? 0)
   const selectedReason = reason === 'อื่น ๆ' ? other.trim() : reason
-  const backTo = `/member/borrowings/${request.id}`
+  const backTo = `/member/borrowings/${request.id}${exampleCase ? `?case=${exampleCase}` : ''}`
   const requested = request.items.reduce((total, item) => total + item.quantity, 0)
   const reserved = approvedQuantity(request)
   const stageHeadings = {
@@ -63,6 +66,10 @@ export default function RequestCancelDialog({
     setStage('saving')
     saveTimer.current = setTimeout(() => {
       saveTimer.current = null
+      if (exampleCase) {
+        navigate(backTo, { replace: true, state: { remainderCancelled: selectedReason } })
+        return
+      }
       try {
         if (simulateError.current) {
           simulateError.current = false

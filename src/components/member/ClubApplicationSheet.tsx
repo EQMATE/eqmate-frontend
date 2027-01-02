@@ -17,6 +17,8 @@ type Props = {
   equipmentCount: number
   openLending: boolean
   cartEquipment?: { name: string; image: string }
+  /** Display only: shown when there is no real application or decision for this club. */
+  preview?: { decision: 'pending' | 'approved'; sentAt: string; decidedAt?: string }
   onClose: () => void
   onChange: () => void
   onCancel?: (application: Application) => void
@@ -48,13 +50,21 @@ export default function ClubApplicationSheet({
   equipmentCount,
   openLending,
   cartEquipment,
+  preview,
   onClose,
   onChange,
   onCancel,
 }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
-  const date = getClubApplicationDate(club.id)
-  const decision = getClubMembershipDecisions(club.id).at(-1)
+  const applied = getClubApplicationDate(club.id)
+  const decided = getClubMembershipDecisions(club.id).at(-1)
+  const shown = applied || decided ? undefined : preview
+  const date = applied ?? (shown?.decision === 'pending' ? new Date(shown.sentAt) : undefined)
+  const decision: typeof decided =
+    decided ??
+    (shown?.decision === 'approved'
+      ? { decision: 'approved', applicationId: shown.sentAt, decidedAt: shown.decidedAt }
+      : undefined)
   const [view, setView] = useState<'form' | 'pending' | 'cancel' | 'approved' | 'rejected'>(
     date ? 'pending' : (decision?.decision ?? 'form'),
   )
@@ -72,6 +82,10 @@ export default function ClubApplicationSheet({
   }, [])
 
   function save(submitted: boolean) {
+    if (shown && !submitted) {
+      dialog.current?.close()
+      return
+    }
     try {
       const previous = date && { date, reason: getClubApplicationReason(club.id) }
       setClubApplication(club.id, submitted, reason.trim())

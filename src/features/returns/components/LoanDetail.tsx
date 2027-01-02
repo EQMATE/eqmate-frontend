@@ -80,16 +80,23 @@ export default function LoanDetail({
   backTo = '/member/borrowings',
   cancel = false,
   cancelDemo,
+  exampleCase,
 }: {
   request?: TrackedRequest
   title?: string
   backTo?: string
   cancel?: boolean
   cancelDemo?: 'cancel-retry' | 'cancel-review'
+  /** Demo `?case=` this request comes from; its links keep showing the same example. */
+  exampleCase?: string
 }) {
+  const caseQuery = exampleCase ? `?case=${exampleCase}` : ''
   const requestId = request?.id ?? 'TX-HK-002'
   const base = `/member/borrowings/${requestId}`
-  const history = request && getReturnHistory().find((record) => record.requestId === request.id)
+  const history =
+    request && !exampleCase
+      ? getReturnHistory().find((record) => record.requestId === request.id)
+      : undefined
   const clubs = request
     ? [
         {
@@ -232,7 +239,9 @@ export default function LoanDetail({
                 ? awaitingInspection
                 : receipts.size
                   ? 'รอตรวจรับบางชมรม'
-                  : (request?.status ?? 'กำลังยืม')
+                  : request?.status === 'กำลังยืม' && canCancelRemainder
+                    ? 'กำลังยืม · รับบางส่วน'
+                    : (request?.status ?? 'กำลังยืม')
             }
           />
         </div>
@@ -349,7 +358,7 @@ export default function LoanDetail({
       <div className={cn(card, 'divide-y divide-[#edf0f7] py-[5px]')}>
         {request?.pickup ? (
           <Link
-            to={`${base}/pickup/receipt`}
+            to={`${base}/pickup/receipt${caseQuery}`}
             className="tap flex min-h-11 items-center gap-3 text-[15px] font-semibold"
           >
             <FileCheck size={18} className="text-accent" aria-hidden />
@@ -380,7 +389,7 @@ export default function LoanDetail({
         ) : null}
         {canCancelRemainder && (
           <Link
-            to={`${base}/cancel`}
+            to={`${base}/cancel${caseQuery}`}
             className="tap flex min-h-11 items-center gap-3 text-[15px] font-semibold"
           >
             <Hourglass size={18} className="text-accent" aria-hidden />
@@ -419,7 +428,7 @@ export default function LoanDetail({
         <p className="px-2 text-sm text-ink-muted">คืนยอดสำรอง {summary?.released} ชิ้นแล้ว</p>
       )}
       {cancel && canCancelRemainder && request && (
-        <RequestCancelDialog request={request} remainder={reserved} demoCase={cancelDemo} />
+        <RequestCancelDialog request={request} remainder={reserved} demoCase={cancelDemo} exampleCase={exampleCase} />
       )}
       {message && !busy && (
         <p role="status" className="text-center text-sm">
@@ -435,7 +444,7 @@ export default function LoanDetail({
         </p>
       ) : !returned ? (
         <Link
-          to={request ? `${base}/return` : `${base}/return?demo=empty`}
+          to={request ? `${base}/return${caseQuery}` : `${base}/return?demo=empty`}
           className="tap flex h-[54px] items-center justify-center gap-2 rounded-full bg-accent text-[15px] font-bold text-white"
         >
           คืนอุปกรณ์ <ArrowRight size={16} aria-hidden />

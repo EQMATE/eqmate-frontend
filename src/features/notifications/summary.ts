@@ -63,7 +63,6 @@ export type Notice = {
   }
   applicationClubId?: string
   verified?: boolean
-  demoDetail?: boolean
   date?: string
 }
 
@@ -275,7 +274,7 @@ export function getMemberNotices(scenario: string | null = null): Notice[] {
   const reference = pickupChanged
     ? samples.map((notice) =>
         notice.id === 'demo:pickup-reminder'
-          ? { ...notice, todo: undefined, demoDetail: true }
+          ? { ...notice, todo: undefined, to: '/member/borrowings/TX-MU-002' }
           : notice,
       )
     : samples

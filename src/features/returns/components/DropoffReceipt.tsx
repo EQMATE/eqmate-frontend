@@ -13,6 +13,7 @@ import {
   type Dropoff,
   type UnitEvidence,
 } from '../dropoff'
+import { findDemoDropoff } from '../demo-dropoff'
 import { getReturnHistory } from '../return-history'
 import { receiptPath, returnDeadline, time, timeSpan } from '../dropoff-display'
 import { action, card, frame, ReturnFooter, ReturnHeader, Steps } from './ReturnDropoffLayout'
@@ -81,7 +82,8 @@ export default function DropoffReceipt({ id }: { id: string }) {
   const evidence = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     let active = true
-    findDropoff(id)
+    findDemoDropoff(id)
+      .then((demo) => demo ?? findDropoff(id))
       .then((result) => {
         if (!active) return
         setRecord(result)

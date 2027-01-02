@@ -1,13 +1,14 @@
 import StatusBadge from '../../../components/member/StatusBadge'
 import type { ReactNode } from 'react'
-import { ArrowRight, Check, ChevronLeft, Package, X } from 'lucide-react'
+import { ArrowRight, Check, ChevronLeft, ExternalLink, MapPin, Package, X } from 'lucide-react'
 import { Link, useLocation } from 'react-router-dom'
 import StaffContactCard from '../../../components/member/StaffContactCard'
 import { cn } from '../../../utils/cn'
 import { useMemberBack } from '../../../utils/useMemberBack'
 import { getEquipment } from '../../equipment/catalog'
 import { catalogCategory } from '../../equipment/catalog-filters'
-import type { TrackedRequest } from '../tracking'
+import { cancellationHistoryFilter } from '../../returns/return-history'
+import { approvedQuantity, getRequestLocation, type TrackedRequest } from '../tracking'
 
 type Props = {
   request: TrackedRequest
@@ -23,6 +24,8 @@ type Props = {
   undoError?: string
   children?: ReactNode
 }
+
+type Period = NonNullable<TrackedRequest['proposedPeriod']>
 
 const iconButton = 'tap grid size-12 shrink-0 place-items-center rounded-full bg-white/70'
 const primary =
@@ -44,6 +47,63 @@ function formatTimestamp(value?: number) {
   return value !== undefined && Number.isFinite(value)
     ? `${date.format(value)} ${time.format(value)} น.`
     : undefined
+}
+
+/** What the ticket says while Staff look at the request itself, a new time or a cancellation. */
+function reviewText({ status, club }: TrackedRequest, reserved: number) {
+  if (status === 'รอพิจารณาการแก้ไข')
+    return {
+      steps: ['ขอแก้เวลา', 'รอพิจารณา', 'รับของ'],
+      waitingFor: 'Staff ตรวจเวลาใหม่',
+      lead: 'กำหนดเดิมยังมีผลจนกว่าจะอนุมัติ',
+      sent: 'ส่งคำขอแก้ไขเวลาแล้ว',
+      current: `Staff ${club} กำลังพิจารณา`,
+      currentNote: `สำรองเดิม ${reserved} ชิ้นคงอยู่`,
+      next: 'ถ้าอนุมัติ จะเปลี่ยนเป็นเวลาใหม่',
+      nextNote: 'ยังไม่สำรองช่วงใหม่ซ้ำจนกว่าชมรมยืนยัน',
+    }
+  if (status === 'รอตรวจสอบการยกเลิก')
+    return {
+      steps: ['ขอยกเลิก', 'รอตรวจสอบ', 'ยกเลิกแล้ว'],
+      waitingFor: 'ชมรมตรวจสอบการยกเลิก',
+      lead: 'ส่งคำขอยกเลิกแล้ว ยังไม่ถือว่ายกเลิก',
+      sent: 'ส่งคำขอยกเลิกแล้ว',
+      current: `${club} กำลังตรวจสอบ`,
+      currentNote: `ตรวจว่ามีการส่งมอบอุปกรณ์หรือยัง · ยอดสำรอง ${reserved} ชิ้นคงอยู่`,
+      next: 'ถ้ายกเลิกสำเร็จ จะคืนยอดสำรอง',
+      nextNote: 'ระบบจะแจ้งผลให้ทราบ',
+    }
+  return {
+    steps: ['ส่งคำขอ', 'รออนุมัติ', 'รับของ'],
+    waitingFor: 'Staff อนุมัติ',
+    lead: 'ส่งคำขอแล้ว ยังไม่ใช่การอนุมัติ',
+    sent: 'ส่งคำขอแล้ว',
+    current: `Staff ${club} กำลังพิจารณา`,
+    currentNote: 'จะแจ้งเตือนทันทีเมื่อมีผล',
+    next: 'ถ้าอนุมัติ จะได้นัดรับของ',
+    nextNote: 'จุดรับและเวลาจะแจ้งพร้อมผลอนุมัติ',
+  }
+}
+
+const sunken = 'mt-2 rounded-2xl bg-sunken px-3.5 py-2.5'
+
+function PeriodRow({ label, period, accent }: { label: string; period: Period; accent?: boolean }) {
+  const { day, start, returnDay, end } = period
+  return (
+    <div className="flex items-center justify-between gap-2.5">
+      <dt className="text-[13px] leading-5 text-ink-muted">{label}</dt>
+      <dd
+        className={cn(
+          'text-right text-[15px] leading-6 font-semibold',
+          accent && 'text-accent-strong',
+        )}
+      >
+        {day === returnDay
+          ? `${day} พ.ย. ${start}–${end}`
+          : `${day} พ.ย. ${start} – ${returnDay} พ.ย. ${end}`}
+      </dd>
+    </div>
+  )
 }
 
 function PrimaryLink({
@@ -95,7 +155,7 @@ export default function PendingRequestTicket({
   children,
 }: Props) {
   const back = useMemberBack(backTo, 'กลับไปที่การยืมของฉัน')
-  const { state } = useLocation()
+  const { state, search } = useLocation()
   const first = request.items[0]
   if (!first) return null
 
@@ -112,6 +172,13 @@ export default function PendingRequestTicket({
     .join(' + ')
   const dateLabel = (day: number) =>
     `${weekdays[new Date(Date.UTC(2026, 10, day)).getUTCDay()]} ${day} พ.ย.`
+  const reserved = approvedQuantity(request)
+  const text = reviewText(request, reserved)
+  const editing = request.status === 'รอพิจารณาการแก้ไข'
+  const cancelling = request.status === 'รอตรวจสอบการยกเลิก'
+  const underReview = editing || cancelling
+  const location = getRequestLocation(request)
+  const asked = underReview ? '' : 'ขอ'
   const cancellationTime = formatTimestamp(cancelledAt)
   const cancellationReason = request.cancellation?.reason.trim()
 
@@ -152,7 +219,9 @@ export default function PendingRequestTicket({
           </div>
           <div className={cn('flex items-end gap-2.5', cancelled && 'text-ink-muted')}>
             <div className="flex-1">
-              <p className="text-xs text-ink-muted">ขอรับ {dateLabel(first.day)}</p>
+              <p className="text-xs text-ink-muted">
+                {asked}รับ {dateLabel(first.day)}
+              </p>
               <p
                 className={cn(
                   'leading-8 font-semibold tracking-[-.01em]',
@@ -168,7 +237,9 @@ export default function PendingRequestTicket({
               </span>
             </div>
             <div className="flex-1 text-right">
-              <p className="text-xs text-ink-muted">ขอคืน {dateLabel(returnDay)}</p>
+              <p className="text-xs text-ink-muted">
+                {asked}คืน {dateLabel(returnDay)}
+              </p>
               <p
                 className={cn(
                   'leading-8 font-semibold tracking-[-.01em]',
@@ -197,7 +268,7 @@ export default function PendingRequestTicket({
                 <span className="grid size-5 place-items-center rounded-full bg-[#e2f3e6] text-[#1c6b36]">
                   <Check size={12} aria-hidden />
                 </span>
-                ส่งคำขอ
+                {text.steps[0]}
               </li>
               <li
                 aria-current="step"
@@ -206,21 +277,21 @@ export default function PendingRequestTicket({
                 <span className="grid size-5 place-items-center rounded-full bg-white text-[11px] text-accent">
                   2
                 </span>
-                รออนุมัติ
+                {text.steps[1]}
               </li>
               <li className="flex h-10 items-center justify-center gap-1.5 rounded-full bg-white/60 text-[#7b8499]">
                 <span className="grid size-5 place-items-center rounded-full bg-[#f2f4fa] text-[11px]">
                   3
                 </span>
-                รับของ
+                {text.steps[2]}
               </li>
             </ol>
             <div className="px-1 pt-0.5">
               <h2 className="text-[26px] leading-[34px] font-semibold tracking-[-.01em]">
                 รอ
-                <span className="font-normal text-[#7b8499]"> Staff อนุมัติ</span>
+                <span className="font-normal text-[#7b8499]"> {text.waitingFor}</span>
               </h2>
-              <p className="mt-1 text-sm leading-[21px] text-ink-muted">ส่งคำขอแล้ว ยังไม่ใช่การอนุมัติ</p>
+              <p className="mt-1 text-sm leading-[21px] text-ink-muted">{text.lead}</p>
             </div>
           </>
         )}
@@ -233,7 +304,21 @@ export default function PendingRequestTicket({
               <span className={cn('w-0.5 flex-1', cancelled ? 'bg-[#d4d9ee]' : 'bg-accent')} />
             </span>
             <div className="pb-3">
-              <p className="text-[15px] leading-[21px] font-semibold">ส่งคำขอแล้ว</p>
+              <p className="text-[15px] leading-[21px] font-semibold">{text.sent}</p>
+              {editing && request.proposedPeriod && (
+                <dl className={sunken}>
+                  <PeriodRow label="เดิม" period={{ ...first, returnDay }} />
+                  <PeriodRow label="ขอใหม่" period={request.proposedPeriod} accent />
+                </dl>
+              )}
+              {cancelling && (
+                <dl className={sunken}>
+                  <dt className="text-xs font-medium text-ink-muted">เหตุผลในการยกเลิก</dt>
+                  <dd className="mt-0.5 text-[15px] leading-6 font-semibold whitespace-pre-wrap [overflow-wrap:anywhere]">
+                    {cancellationReason || 'ไม่ได้ระบุเหตุผล'}
+                  </dd>
+                </dl>
+              )}
               {submittedAt !== undefined && (
                 <p className="text-[13px] leading-[19px] text-ink-muted">
                   {formatTimestamp(submittedAt)}
@@ -274,17 +359,15 @@ export default function PendingRequestTicket({
                   <span className="w-0.5 flex-1 bg-[#d4d9ee]" />
                 </span>
                 <div className="pb-3">
-                  <p className="text-[15px] leading-[21px] font-semibold">
-                    Staff {request.club} กำลังพิจารณา
-                  </p>
-                  <p className="text-[13px] leading-[19px] text-ink-muted">จะแจ้งเตือนทันทีเมื่อมีผล</p>
+                  <p className="text-[15px] leading-[21px] font-semibold">{text.current}</p>
+                  <p className="text-[13px] leading-[19px] text-ink-muted">{text.currentNote}</p>
                 </div>
               </li>
               <li className="grid grid-cols-[24px_1fr] gap-3 text-[#7b8499]">
                 <span className="size-6 rounded-full border-2 border-[#d4d9ee]" />
                 <div>
-                  <p className="text-[15px] leading-[21px] font-semibold">ถ้าอนุมัติ จะได้นัดรับของ</p>
-                  <p className="text-[13px] leading-[19px]">จุดรับและเวลาจะแจ้งพร้อมผลอนุมัติ</p>
+                  <p className="text-[15px] leading-[21px] font-semibold">{text.next}</p>
+                  <p className="text-[13px] leading-[19px]">{text.nextNote}</p>
                 </div>
               </li>
             </>
@@ -294,7 +377,9 @@ export default function PendingRequestTicket({
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-[15px] font-semibold">อุปกรณ์ที่ขอ</h3>
             <p className="text-[13px] font-semibold text-ink-muted">
-              {quantity} ชิ้น{!cancelled && ' · รออนุมัติทั้งหมด'}
+              {underReview
+                ? `อนุมัติ ${reserved} จาก ${quantity} · สำรอง ${reserved} ชิ้น`
+                : `${quantity} ชิ้น${cancelled ? '' : ' · รออนุมัติทั้งหมด'}`}
             </p>
           </div>
           <ul className="mt-3 grid divide-y divide-[#edf0f7]">
@@ -319,6 +404,21 @@ export default function PendingRequestTicket({
               </li>
             ))}
           </ul>
+          {underReview && (
+            <a
+              href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(location)}`}
+              target="_blank"
+              rel="noreferrer"
+              className="tap mt-3 flex items-center gap-3 border-t border-[#edf0f7] pt-3"
+            >
+              <MapPin size={18} className="shrink-0 text-accent" aria-hidden />
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm leading-5 font-semibold">จุดรับ–คืน</span>
+                <span className="block text-[13px] leading-[19px] text-ink-muted">{location}</span>
+              </span>
+              <ExternalLink size={17} className="shrink-0 text-accent" aria-hidden />
+            </a>
+          )}
         </section>
         {request.purpose && (
           <section className="rounded-[26px] bg-white p-3.5">
@@ -327,12 +427,30 @@ export default function PendingRequestTicket({
           </section>
         )}
         <StaffContactCard club={request.club} />
-        {!cancelled && !canChange && (
+        {!cancelled && !underReview && !canChange && (
           <p className="rounded-2xl bg-white/60 p-3 text-sm text-ink-muted">
             เหลือเวลาน้อยกว่า 1 วัน จึงไม่สามารถแก้ไขหรือยกเลิกคำขอได้
           </p>
         )}
       </div>
+      {underReview && (
+        <div className="mt-auto grid gap-2.5 px-4 pb-[max(24px,env(safe-area-inset-bottom))]">
+          <PrimaryLink
+            to={`/member/activities/${request.activityId}`}
+            state={{ fromRequest: request.id, search }}
+          >
+            ดูรายละเอียดกิจกรรม
+          </PrimaryLink>
+          {cancelling && (
+            <Link
+              to={`/member/history?filter=${encodeURIComponent(cancellationHistoryFilter)}`}
+              className="tap grid h-[52px] place-items-center rounded-full bg-white font-semibold text-accent-strong ring-1 ring-inset ring-[#d4d9ee]"
+            >
+              {cancellationHistoryFilter}
+            </Link>
+          )}
+        </div>
+      )}
       {(cancelled || canChange) && (
         <div className="mt-auto grid gap-2.5 px-4 pb-[max(24px,env(safe-area-inset-bottom))]">
           {cancelled ? (

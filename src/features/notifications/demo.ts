@@ -3,8 +3,21 @@ import { staffCancellationEnabled } from '../borrowing/staff-cancellation'
 import { timeSpan } from '../returns/dropoff-display'
 import type { Notice } from './summary'
 
+/** What the application sheet shows for a demo club notice while the borrower has no real application. */
+export const clubNoticePreviews: Record<
+  string,
+  { decision: 'pending' | 'approved'; sentAt: string; decidedAt?: string } | undefined
+> = {
+  'CL-08': { decision: 'pending', sentAt: '2026-11-26T09:00:00+07:00' },
+  'CL-04': {
+    decision: 'approved',
+    sentAt: '2026-11-24T10:00:00+07:00',
+    decidedAt: '2026-11-25T18:00:00+07:00',
+  },
+}
+
 const pickupReminderAt = Date.parse('2026-11-26T12:30:00+07:00')
-const pickupDeadline = Date.parse('2026-11-27T12:00:00+07:00')
+const pickupDeadline = Date.parse('2026-11-27T10:00:00+07:00')
 const pickupTimeLeft = timeSpan((pickupDeadline - pickupReminderAt) / 60_000)
 
 export const memberDemoNotices: Notice[] = [
@@ -35,12 +48,12 @@ export const memberDemoNotices: Notice[] = [
     meta: 'ชมรมดนตรี',
     date: '12:30',
     title: `เหลือ ${pickupTimeLeft} สำหรับรับไมโครโฟน`,
-    body: 'ไปรับที่ห้องชมรมดนตรีก่อนวันศุกร์ที่ 27 พ.ย. เวลา 12:00 ถ้าไม่มารับ คำขอจะถูกยกเลิกอัตโนมัติ',
+    body: 'ไปรับที่ห้องชมรมดนตรีก่อนวันศุกร์ที่ 27 พ.ย. เวลา 10:00 ถ้าไม่มารับ คำขอจะถูกยกเลิกอัตโนมัติ',
     to: '/member/borrowings/TX-MU-002/pickup?step=arrival',
     action: 'ดูจุดรับ',
     todo: {
       title: 'ดนตรีในสวน',
-      time: '12:00',
+      time: '10:00',
       badge: 'ศ. 27 พ.ย.',
       note: `เหลือ ${pickupTimeLeft}`,
       quantity: 1,
@@ -54,7 +67,7 @@ export const memberDemoNotices: Notice[] = [
     meta: 'ชมรมดนตรี',
     date: '11:05',
     title: 'อนุมัติแล้ว ไปรับได้เลย',
-    body: 'ไปรับไมโครโฟนไร้สาย 1 ตัวได้ที่ห้องชมรมดนตรี ก่อนวันศุกร์ที่ 27 พ.ย. เวลา 12:00',
+    body: 'ไปรับไมโครโฟนไร้สาย 1 ตัวได้ที่ห้องชมรมดนตรี ก่อนวันศุกร์ที่ 27 พ.ย. เวลา 10:00',
     to: '/member/borrowings/TX-MU-002/pickup?step=arrival',
     action: 'ดูจุดรับ',
   },
@@ -84,7 +97,6 @@ export const memberDemoNotices: Notice[] = [
   },
   {
     id: 'demo:membership-submitted',
-    demoDetail: true,
     group: 'วันนี้',
     category: 'ชมรม',
     kind: 'info',
@@ -93,11 +105,11 @@ export const memberDemoNotices: Notice[] = [
     title: 'ส่งคำขอเข้าชมรมแล้ว',
     body: 'รอ Staff ของชมรมนักประดิษฐ์ตรวจ ได้ผลแล้วจะแจ้งตรงนี้',
     to: '/member/notifications?application=CL-08',
+    applicationClubId: 'CL-08',
     action: 'ดูรายละเอียด',
   },
   {
     id: 'demo:damage-reported',
-    demoDetail: true,
     group: 'วันนี้',
     category: 'ตรวจสอบ',
     kind: 'partial',
@@ -105,12 +117,11 @@ export const memberDemoNotices: Notice[] = [
     date: '08:40',
     title: 'ส่งแจ้งปัญหาให้ Staff แล้ว',
     body: 'กล้อง Canon: ชำรุด · รอ Staff ตรวจ กำหนดคืนยังเป็นเวลาเดิม',
-    to: '/member/borrowings/TX-PH-007/issue/status',
+    to: '/member/borrowings/TX-PH-007/issue/status?case=damage-reported',
     action: 'ดูรายละเอียด',
   },
   {
     id: 'demo:membership-approved',
-    demoDetail: true,
     group: 'เมื่อวาน',
     category: 'ชมรม',
     kind: 'pickup',
@@ -118,7 +129,8 @@ export const memberDemoNotices: Notice[] = [
     date: '18:00',
     title: 'คุณเป็นสมาชิกชมรมดนตรีแล้ว',
     body: 'ยืมอุปกรณ์ของชมรมได้ตามกติกาของชมรม',
-    to: '/member/clubs/CL-04',
+    to: '/member/notifications?application=CL-04',
+    applicationClubId: 'CL-04',
     action: 'ดูรายละเอียด',
   },
   {
@@ -130,13 +142,12 @@ export const memberDemoNotices: Notice[] = [
     date: '17:40',
     title: 'คืนเรียบร้อย ได้ +0.1',
     body: 'คืนลำโพงพกพาและขาตั้งครบ สภาพปกติ คะแนนของคุณเพิ่มจาก 4.5 เป็น 4.6',
-    to: '/member/reliability-score/events/on-time-return',
+    to: '/member/reliability-score/events/on-time-return?case=history',
     action: 'ดูรายละเอียด',
     initiallyRead: true,
   },
   {
     id: 'demo:inspection-pending',
-    demoDetail: true,
     group: 'เมื่อวาน',
     category: 'ยืม–คืน',
     kind: 'verified',
@@ -144,7 +155,7 @@ export const memberDemoNotices: Notice[] = [
     date: '16:48',
     title: 'บันทึกการคืนแล้ว รอ Staff ตรวจรับ',
     body: 'ระบบบันทึกเวลาคืนลำโพงพกพาและขาตั้งไว้ที่ 16:48 ทันกำหนด Staff ตรวจเสร็จแล้วจะแจ้งผลและคะแนนอีกครั้ง',
-    to: '/member/borrowings/TX-MU-003/return',
+    to: '/member/returns/drop-demo-TX-MU-003',
     action: 'ดูรายละเอียด',
   },
   // ปิดไว้ก่อนพร้อม flow อนุมัติพิเศษ (specialApprovalEnabled)
@@ -152,7 +163,6 @@ export const memberDemoNotices: Notice[] = [
     ? ([
         {
           id: 'demo:cross-club',
-          demoDetail: true,
           group: 'เมื่อวาน',
           category: 'คำขอ',
           kind: 'waiting',
@@ -167,15 +177,14 @@ export const memberDemoNotices: Notice[] = [
     : []),
   {
     id: 'demo:partial-return',
-    demoDetail: true,
     group: 'เมื่อวาน',
     category: 'ยืม–คืน',
     kind: 'partial',
     meta: 'ชมรมถ่ายภาพ',
     date: '15:10',
-    title: 'คืนแล้ว 1 จาก 2 ชิ้น',
+    title: 'คืนแล้ว 2 จาก 3 ชิ้น',
     body: 'ยังเหลือขาตั้งกล้อง 1 ชิ้น คืนภายใน พฤ. 26 พ.ย. เวลา 15:00',
-    to: '/member/borrowings/TX-PH-001/return',
+    to: '/member/borrowings/TX-PH-001/return?timing=due-soon',
     action: 'ดูรายละเอียด',
   },
   {
@@ -192,7 +201,6 @@ export const memberDemoNotices: Notice[] = [
   },
   {
     id: 'demo:collected',
-    demoDetail: true,
     group: 'ก่อนหน้านี้',
     category: 'ยืม–คืน',
     kind: 'pickup',
@@ -200,13 +208,12 @@ export const memberDemoNotices: Notice[] = [
     date: '09:00',
     title: 'รับของแล้ว 2 ชิ้น',
     body: 'กล้องและเต็นท์ · คืนภายใน พฤ. 26 พ.ย. เวลา 15:00',
-    to: '/member/borrowings/TX-HK-002/return?demo=empty',
+    to: '/member/borrowings/TX-HK-002/return',
     action: 'ดูรายละเอียด',
     initiallyRead: true,
   },
   {
     id: 'demo:inspection-damage',
-    demoDetail: true,
     group: 'ก่อนหน้านี้',
     category: 'ตรวจสอบ',
     kind: 'damage',
@@ -214,22 +221,8 @@ export const memberDemoNotices: Notice[] = [
     date: '14:05',
     title: 'Staff พบฝาปิดเลนส์หาย 1 ชิ้น',
     body: 'ดูรูปแล้วเลือกยอมรับผลหรือขอทบทวนได้ภายใน 3 วันหลังได้รับผล หากไม่ตอบถือว่ายอมรับผล ระหว่างทบทวนยังไม่หักคะแนน',
-    to: '/member/borrowings/TX-PH-003/issue/status?case=return-investigation',
+    to: '/member/borrowings/TX-PH-003/issue/status?case=lens-cap',
     action: 'ดูรูป · ขอทบทวน',
-    initiallyRead: true,
-  },
-  {
-    id: 'demo:replacement',
-    demoDetail: true,
-    group: 'ก่อนหน้านี้',
-    category: 'ยืม–คืน',
-    kind: 'pickup',
-    meta: '21 พ.ย.',
-    date: '13:10',
-    title: 'Staff เปลี่ยนชิ้นใหม่ให้แล้ว',
-    body: 'ปัญหาตอนรับของ: อุปกรณ์ชำรุด · คะแนนของคุณไม่ถูกหัก',
-    to: '/member/borrowings/TX-PH-003/pickup',
-    action: 'ดูรายละเอียด',
     initiallyRead: true,
   },
   {
@@ -247,15 +240,15 @@ export const memberDemoNotices: Notice[] = [
   },
   {
     id: 'demo:membership-rejected',
-    demoDetail: true,
     group: 'ก่อนหน้านี้',
     category: 'ชมรม',
     kind: 'rejected',
     meta: '19 พ.ย.',
     date: '16:00',
     title: 'คำขอเข้าชมรมไม่ผ่าน',
-    body: 'ชมรมหุ่นยนต์ยังไม่รับคำขอของคุณ',
-    to: '/member/clubs',
+    body: 'ชมรมวิชาการยังไม่รับคำขอของคุณ',
+    to: '/member/notifications?application=CL-01',
+    applicationClubId: 'CL-01',
     action: 'ดูรายละเอียด',
     initiallyRead: true,
   },
@@ -268,7 +261,7 @@ export const memberDemoNotices: Notice[] = [
     date: '15:30',
     title: 'ทบทวนแล้ว ไม่หักคะแนน',
     body: 'ดูรูปแล้วเห็นว่ารอยที่ขาตั้งเกิดจากการเสื่อมสภาพตามการใช้งาน จึงไม่หักคะแนนคุณ',
-    to: '/member/reliability-score/events/no-damage-deduction?case=no-liability',
+    to: '/member/borrowings/TX-PH-003/issue/status?case=no-liability',
     action: 'ดูรายละเอียด',
     initiallyRead: true,
   },
@@ -292,7 +285,6 @@ export const memberDemoNotices: Notice[] = [
     : []),
   {
     id: 'demo:appeal-pending',
-    demoDetail: true,
     group: 'ก่อนหน้านี้',
     category: 'ตรวจสอบ',
     kind: 'waiting',
@@ -300,7 +292,7 @@ export const memberDemoNotices: Notice[] = [
     date: '19:20',
     title: 'ส่งคำขอทบทวนแล้ว รอผล',
     body: 'รอยที่ขาตั้งกล้อง · ได้ผลแล้วจะแจ้งตรงนี้',
-    to: '/member/borrowings/TX-PH-003/issue/status?case=return-investigation',
+    to: '/member/borrowings/TX-PH-007/issue/status?case=review-pending',
     action: 'ดูรายละเอียด',
     initiallyRead: true,
   },
@@ -313,94 +305,12 @@ export const memberDemoNotices: Notice[] = [
     date: '08:00',
     title: 'ครบ 30 วันไม่มีความผิด ได้ +0.2',
     body: 'คะแนนของคุณเพิ่มจาก 4.3 เป็น 4.5',
-    to: '/member/reliability-score',
+    to: '/member/reliability-score/events/good-standing?case=history',
     action: 'ดูรายละเอียด',
     initiallyRead: true,
   },
-  {
-    id: 'demo:minor-damage',
-    demoDetail: true,
-    group: 'ก่อนหน้านี้',
-    category: 'คะแนน',
-    kind: 'penalty',
-    meta: '5 ส.ค.',
-    date: '10:15',
-    title: 'อุปกรณ์เสียหายเล็กน้อย ถูกหัก −0.2',
-    body: 'ผลตรวจ: เสียหายจากความประมาทเล็กน้อย',
-    to: '/member/reliability-score/rules',
-    action: 'ดูรายละเอียด',
-    initiallyRead: true,
-  },
-  {
-    id: 'demo:severe-damage',
-    group: 'ก่อนหน้านี้',
-    category: 'คะแนน',
-    kind: 'penalty',
-    meta: '20 ก.ค.',
-    date: '14:30',
-    title: 'อุปกรณ์เสียหายหนัก ถูกหัก −0.5',
-    body: 'ผลตรวจ: เสียหายหนักจากความประมาท',
-    to: '/member/reliability-score/events/severe-damage?case=confirmed-severe',
-    action: 'ดูรายละเอียด',
-    initiallyRead: true,
-  },
-  {
-    id: 'demo:repeat-no-show',
-    group: 'ก่อนหน้านี้',
-    category: 'คะแนน',
-    kind: 'penalty',
-    meta: '12 ก.ค.',
-    date: '09:00',
-    title: 'ไม่มารับซ้ำใน 90 วัน ถูกหัก −0.2',
-    body: 'คำขอถูกยกเลิกอัตโนมัติ',
-    to: '/member/reliability-score/events/no-show-repeat?case=repeat-no-show',
-    action: 'ดูรายละเอียด',
-    initiallyRead: true,
-  },
-  {
-    id: 'demo:lost',
-    demoDetail: true,
-    group: 'ก่อนหน้านี้',
-    category: 'คะแนน',
-    kind: 'penalty',
-    meta: '3 มิ.ย.',
-    date: '11:40',
-    title: 'อุปกรณ์สูญหาย ถูกหัก −1.0',
-    body: 'คุณยืนยันว่าทำอุปกรณ์หาย',
-    to: '/member/reliability-score/rules',
-    action: 'ดูรายละเอียด',
-    initiallyRead: true,
-  },
-]
-
-const scoreLevelDemos = {
-  'demo-watch': {
-    score: '3.1 เป็น 2.6',
-    title: 'คะแนน 2.6 · เข้าระดับเฝ้าระวัง',
-    body: 'ยังยืมได้ตามปกติ คืนตรงเวลาได้ +0.1 และครบ 30 วันไม่มีความผิดได้ +0.2',
-    kind: 'waiting',
-    to: '/member/reliability-score/rules',
-  },
-  'demo-restricted': {
-    score: '2.3 เป็น 1.8',
-    title: 'คะแนนต่ำกว่า 2.0 ส่งคำขอใหม่ไม่ได้ชั่วคราว',
-    body: 'ยังคืนอุปกรณ์ที่ยืมอยู่ได้ตามปกติ เมื่อคะแนนถึง 2.0 จะส่งคำขอใหม่ได้อีก',
-    kind: 'penalty',
-    to: '/member/reliability-score?case=restricted',
-  },
-  'demo-restored': {
-    score: '1.9 เป็น 2.0',
-    title: 'ส่งคำขอยืมได้อีกแล้ว',
-    body: 'คะแนน 2.0 · อยู่ในระดับเฝ้าระวัง',
-    kind: 'pickup',
-    to: '/member/reliability-score?case=watch',
-  },
-} as const
-
-const additionalHistory: Notice[] = [
   {
     id: 'demo:member-cancelled',
-    demoDetail: true,
     category: 'คำขอ',
     group: 'ก่อนหน้านี้',
     initiallyRead: true,
@@ -409,7 +319,7 @@ const additionalHistory: Notice[] = [
     date: '10:15',
     title: 'คุณยกเลิกคำขอแล้ว',
     body: 'ระบบคืนยอดสำรองของรายการที่ยกเลิกแล้ว',
-    to: '/member/borrowings',
+    to: '/member/borrowings/TX-MU-006?case=member-cancelled',
     action: 'ดูคำขอ',
   },
   {
@@ -448,9 +358,8 @@ const additionalHistory: Notice[] = [
     date: '15:20',
     title: 'ส่งคำขอแก้ไขเวลายืมแล้ว',
     body: 'Staff กำลังตรวจเวลาที่ขอใหม่ กำหนดเดิมยังมีผลจนกว่าจะอนุมัติ',
-    to: '/member/borrowings',
+    to: '/member/borrowings/TX-MU-002?case=edit-pending',
     action: 'ดูคำขอ',
-    demoDetail: true,
   },
   {
     id: 'demo:partial-pickup',
@@ -462,9 +371,8 @@ const additionalHistory: Notice[] = [
     date: '14:30',
     title: 'รับอุปกรณ์แล้ว 1 จาก 2 ชิ้น',
     body: 'บันทึกอุปกรณ์ที่รับจริงแล้ว อีก 1 ชิ้นรอ Staff ตรวจสอบ',
-    to: '/member/borrowings',
+    to: '/member/borrowings/TX-PH-003?case=partial-pickup',
     action: 'ดูรายละเอียด',
-    demoDetail: true,
   },
   {
     id: 'demo:cancellation-pending',
@@ -476,22 +384,89 @@ const additionalHistory: Notice[] = [
     date: '09:30',
     title: 'ส่งคำขอยกเลิกแล้ว รอ Staff ตรวจสอบ',
     body: 'ชมรมกำลังตรวจว่ามีการส่งมอบอุปกรณ์หรือยัง ระบบจะแจ้งผลและคืนยอดสำรองเมื่อยกเลิกสำเร็จ',
-    to: '/member/borrowings',
+    to: '/member/borrowings/TX-MU-002?case=cancel-pending',
     action: 'ดูคำขอ',
-    demoDetail: true,
+  },
+  {
+    id: 'demo:minor-damage',
+    group: 'ก่อนหน้านี้',
+    category: 'คะแนน',
+    kind: 'penalty',
+    meta: '5 ส.ค.',
+    date: '10:15',
+    title: 'อุปกรณ์เสียหายเล็กน้อย ถูกหัก −0.2',
+    body: 'ผลตรวจ: เสียหายจากความประมาทเล็กน้อย',
+    to: '/member/reliability-score/events/minor-damage?case=history',
+    action: 'ดูรายละเอียด',
+    initiallyRead: true,
+  },
+  {
+    id: 'demo:severe-damage',
+    group: 'ก่อนหน้านี้',
+    category: 'คะแนน',
+    kind: 'penalty',
+    meta: '20 ก.ค.',
+    date: '14:30',
+    title: 'อุปกรณ์เสียหายหนัก ถูกหัก −0.5',
+    body: 'ผลตรวจ: เสียหายหนักจากความประมาท',
+    to: '/member/reliability-score/events/severe-damage?case=history',
+    action: 'ดูรายละเอียด',
+    initiallyRead: true,
+  },
+  {
+    id: 'demo:repeat-no-show',
+    group: 'ก่อนหน้านี้',
+    category: 'คะแนน',
+    kind: 'penalty',
+    meta: '12 ก.ค.',
+    date: '09:00',
+    title: 'ไม่มารับซ้ำใน 90 วัน ถูกหัก −0.2',
+    body: 'คำขอถูกยกเลิกอัตโนมัติ',
+    to: '/member/reliability-score/events/no-show-repeat?case=history',
+    action: 'ดูรายละเอียด',
+    initiallyRead: true,
+  },
+  {
+    id: 'demo:lost',
+    group: 'ก่อนหน้านี้',
+    category: 'คะแนน',
+    kind: 'penalty',
+    meta: '3 มิ.ย.',
+    date: '11:40',
+    title: 'อุปกรณ์สูญหาย ถูกหัก −1.0',
+    body: 'คุณยืนยันว่าทำอุปกรณ์หาย',
+    to: '/member/reliability-score/events/lost-equipment?case=history',
+    action: 'ดูรายละเอียด',
+    initiallyRead: true,
   },
 ]
 
+const scoreLevelDemos = {
+  'demo-watch': {
+    score: '3.1 เป็น 2.6',
+    title: 'คะแนน 2.6 · เข้าระดับเฝ้าระวัง',
+    body: 'ยังยืมได้ตามปกติ คืนตรงเวลาได้ +0.1 และครบ 30 วันไม่มีความผิดได้ +0.2',
+    kind: 'waiting',
+    to: '/member/reliability-score/rules',
+  },
+  'demo-restricted': {
+    score: '2.3 เป็น 1.8',
+    title: 'คะแนนต่ำกว่า 2.0 ส่งคำขอใหม่ไม่ได้ชั่วคราว',
+    body: 'ยังคืนอุปกรณ์ที่ยืมอยู่ได้ตามปกติ เมื่อคะแนนถึง 2.0 จะส่งคำขอใหม่ได้อีก',
+    kind: 'penalty',
+    to: '/member/reliability-score?case=restricted',
+  },
+  'demo-restored': {
+    score: '1.9 เป็น 2.0',
+    title: 'ส่งคำขอยืมได้อีกแล้ว',
+    body: 'คะแนน 2.0 · อยู่ในระดับเฝ้าระวัง',
+    kind: 'pickup',
+    to: '/member/reliability-score?case=watch',
+  },
+} as const
+
 export function getMemberDemoNotices(scenario: string | null = null): Notice[] {
   if (scenario === 'demo-empty') return []
-  if (scenario === 'demo-history') {
-    const oldestPenalties = memberDemoNotices.findIndex(({ id }) => id === 'demo:minor-damage')
-    return [
-      ...memberDemoNotices.slice(0, oldestPenalties),
-      ...additionalHistory,
-      ...memberDemoNotices.slice(oldestPenalties),
-    ]
-  }
   if (scenario === 'demo-overdue') {
     return memberDemoNotices.map((notice) =>
       notice.id === 'demo:return-reminder' && notice.todo

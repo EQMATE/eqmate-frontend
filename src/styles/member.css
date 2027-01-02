@@ -2427,23 +2427,6 @@
 .member-damage .member-flow-actions > button:enabled {
   background: #6366f1;
 }
-.member-score[data-first-warning='true'] {
-  gap: 14px;
-}
-.member-score[data-first-warning='true'] .member-booking-panel {
-  gap: 7px;
-}
-.member-score[data-first-warning='true'] .member-booking-panel p {
-  color: #1e293b;
-}
-.member-score[data-first-warning='true'] .member-score-event-heading span {
-  background: #fff5df;
-  color: #975600;
-}
-.member-score[data-first-warning='true'] .member-flow-actions a {
-  min-height: 48px;
-  font-size: 14px;
-}
 .member-pickup-issue > .member-issue-choices {
   display: grid;
   gap: 12px;
@@ -2491,35 +2474,12 @@
   font-size: 14px;
   line-height: 1.45;
 }
-.member-score .member-score-back a {
-  background: var(--member-surface);
-  min-height: 46px;
-}
-.member-score-impact[data-sign='−'] {
-  color: #bf233a;
-}
-.member-score-impact[data-sign='+'] {
-  color: #00795c;
-}
 .member-score-impact {
   font-size: 30px;
   line-height: 1.2;
 }
 .member-score-event-heading {
   font-weight: 700;
-}
-.member-score-event-heading [data-negative='true'],
-.member-score-permission-badge[data-blocked='true'] {
-  color: #a12642;
-  background: #fdefef;
-}
-.member-score-permission-badge {
-  justify-self: start;
-  border-radius: 8px;
-  padding: 2px 8px;
-  font-size: 13px;
-  color: #00765d;
-  background: #e0f5ed;
 }
 
 @font-face {

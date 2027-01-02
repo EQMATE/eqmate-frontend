@@ -20,7 +20,6 @@ import { readSubmissions } from '../../features/borrowing/submission'
 import {
   canChangeRequest,
   approvedQuantity,
-  formatRequestPeriod,
   getActivities,
   getRequestExample,
   getRequestLocation,
@@ -29,7 +28,6 @@ import {
 import type { TrackedRequest } from '../../features/borrowing/tracking'
 import { getNoShowCase } from '../../features/reliability-score/review-outcomes'
 import { getEquipment } from '../../features/equipment/catalog'
-import { cancellationHistoryFilter } from '../../features/returns/return-history'
 
 function hasSharedSchedule(request?: TrackedRequest) {
   const first = request?.items[0]
@@ -59,8 +57,21 @@ export default function BorrowDetailPage({ cancel = false }: { cancel?: boolean 
     getReturnExample(requestId) ??
     getActivities(true).find((entry) => entry.requests.some((request) => request.id === requestId))
   const tracked = activity?.requests.find((entry) => entry.id === requestId)
-  const noShow = requestId === 'TX-PH-003' ? getNoShowCase(scenario) : undefined
-  const request = noShow && tracked ? { ...tracked, status: 'ยกเลิกแล้ว' as const } : tracked
+  const noShowCase = getNoShowCase(scenario)
+  const noShow = noShowCase?.requestId === requestId ? noShowCase : undefined
+  const remainderCancelled: unknown = example && state?.remainderCancelled
+  const request: TrackedRequest | undefined =
+    noShow && tracked
+      ? { ...tracked, status: 'ยกเลิกแล้ว' }
+      : tracked && typeof remainderCancelled === 'string'
+        ? {
+            ...tracked,
+            pickupRemainderCancellation: {
+              kind: 'pickup-remainder-cancellation',
+              reason: remainderCancelled,
+            },
+          }
+        : tracked
   const waiting = request?.status === 'รออนุมัติ'
   const partialApproval = request?.status === 'อนุมัติบางส่วน'
   const activityBack =
@@ -92,12 +103,29 @@ export default function BorrowDetailPage({ cancel = false }: { cancel?: boolean 
   if (requestId === 'TX-HK-002' && !cancel)
     return <Navigate to="/member/borrowings/TX-HK-002/return" replace state={state} />
 
-  if (!noShow && !example && activity && request && first && !cancelDemo) {
+  const review =
+    request?.status === 'รอพิจารณาการแก้ไข' || request?.status === 'รอตรวจสอบการยกเลิก'
+  if (!noShow && activity && request && first && review) {
+    return (
+      <PendingRequestFlow
+        key={request.id}
+        request={{ ...request, purpose }}
+        activityTitle={activity.title}
+        backTo={backTo}
+        canChange={false}
+        showSheet={false}
+      />
+    )
+  }
+
+  if (!noShow && activity && request && first && !cancelDemo) {
     const cancelledAt =
       request.cancellation?.state === 'settled' ? request.cancellation.pendingCancelledAt : undefined
     if (
       cancelledAt !== undefined ||
-      (waiting && approvedQuantity(request) === 0 && (!cancel || params.get('sheet') === '1'))
+      (!example &&
+        waiting &&
+        approvedQuantity(request) === 0 && (!cancel || params.get('sheet') === '1'))
     ) {
       return (
         <PendingRequestFlow
@@ -143,7 +171,8 @@ export default function BorrowDetailPage({ cancel = false }: { cancel?: boolean 
       (request.pickup || request.status === 'คืนบางส่วน' || request.status === 'คืนแล้ว')) {
     return <LoanDetail key={request.id} request={request} title={activity.title}
       backTo={state?.fromHome ? '/member' : activityBack ?? '/member/borrowings'}
-      cancel={cancel} cancelDemo={cancelDemo} />
+      cancel={cancel} cancelDemo={cancelDemo}
+      exampleCase={example && scenario ? scenario : undefined} />
   }
   if (
     !noShow &&
@@ -357,7 +386,7 @@ export default function BorrowDetailPage({ cancel = false }: { cancel?: boolean 
                 {request.items.map((item) => (
                   <div key={item.equipmentId} className="member-booking-facts">
                     <div className="member-detail-name">
-                      <strong>{getEquipment(item.equipmentId)?.name}</strong>
+                      <strong>{getEquipment(item.equipmentId)?.name ?? noShow?.equipmentName}</strong>
                       <b>
                         ×
                         {request.pickup
@@ -417,18 +446,6 @@ export default function BorrowDetailPage({ cancel = false }: { cancel?: boolean 
                 )}
               </section>
             )}
-            {!noShow && first && request.proposedPeriod && request.status === 'รอพิจารณาการแก้ไข' && (
-              <section className="member-booking-panel">
-                <h2>วันเวลาที่เปลี่ยน · รอพิจารณาใหม่</h2>
-                <p>
-                  เดิม:{' '}
-                  {formatRequestPeriod({ ...first, returnDay: request.returnDay ?? first.day })}
-                </p>
-                <p>ใหม่: {formatRequestPeriod(request.proposedPeriod)}</p>
-                <p>สำรองเดิม {approvedQuantity(request)} ชิ้นคงอยู่</p>
-                <p>ยังไม่สำรองช่วงใหม่ซ้ำจนกว่าชมรมยืนยัน</p>
-              </section>
-            )}
             {!noShow && request.reduction && request.status !== 'ยกเลิกแล้ว' && (
               <section className="member-booking-panel">
                 <h2>ลดจำนวนสำเร็จ</h2>
@@ -451,23 +468,6 @@ export default function BorrowDetailPage({ cancel = false }: { cancel?: boolean 
                   </MemberOriginLink>
                 </div>
               </section>
-            )}
-            {!noShow && request.cancellation?.state === 'pending' && (
-              <section className="member-booking-panel">
-                <h2>ผลการยกเลิกและยอดสำรอง</h2>
-                <p>อยู่ระหว่างรอชมรมตรวจสอบ ยอดสำรอง {approvedQuantity(request)} ชิ้นคงอยู่</p>
-                <h2>เหตุผลในการยกเลิก</h2>
-                <p>{request.cancellation.reason}</p>
-              </section>
-            )}
-            {!noShow && request.cancellation && (
-              <div className="member-flow-actions">
-                <Link
-                  to={`/member/history?filter=${encodeURIComponent(cancellationHistoryFilter)}`}
-                >
-                  {cancellationHistoryFilter}
-                </Link>
-              </div>
             )}
             {!example && <RequestActions request={request} />}
             {(request.status === 'อนุมัติบางส่วน' || request.status === 'รอรับอุปกรณ์') && (
@@ -509,7 +509,7 @@ export default function BorrowDetailPage({ cancel = false }: { cancel?: boolean 
                 </Link>
               ) : submission ? (
                 <Link to={backTo}>{backLabel}</Link>
-              ) : (
+              ) : example && activity.id === request.id ? null : (
                 <Link
                   to={`/member/activities/${activity.id}`}
                   state={{ fromRequest: request.id, search }}

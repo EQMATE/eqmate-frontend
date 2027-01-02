@@ -11,6 +11,7 @@ import {
 import { Link } from 'react-router-dom'
 import { useMemberBack } from '../../../utils/useMemberBack'
 import { demoNow } from '../../borrowing/tracking'
+import ReturnScoreRules from './ReturnScoreRules'
 import { returnDeadline, returnDeadlineTones, time } from '../dropoff-display'
 
 export const card = 'rounded-[28px] bg-white'
@@ -67,6 +68,8 @@ export function ReturnTicket({
 }) {
   const currentTime = submittedAt ?? now
   const deadline = returnDeadline(dueAt, currentTime)
+  // From the last hour on, the time and what being late costs turn red.
+  const urgent = deadline.tone !== 'accent'
   const dueToday = dayKey.format(currentTime) === dayKey.format(dueAt)
   const dueDay = Number(
     new Intl.DateTimeFormat('en', { day: 'numeric', timeZone: 'Asia/Bangkok' }).format(dueAt),
@@ -111,21 +114,24 @@ export function ReturnTicket({
         </div>
         <div className="text-right">
           <p className="text-xs text-ink-muted">
-            คืนภายใน{dueToday ? 'วันนี้' : dayFormat.format(dueAt)}
+            คืนภายใน{dueToday ? 'วันนี้' : ` ${dayFormat.format(dueAt)}`}
           </p>
           <p
-            className={`text-[26px] leading-8 font-bold ${deadline.tone === 'danger' ? 'text-tone-danger' : ''}`}
+            className={`text-[26px] leading-8 font-bold ${urgent ? 'text-tone-danger' : ''}`}
           >
             {time(dueAt)}
           </p>
         </div>
       </div>
       {submittedAt === undefined && (
-        <p
-          className={`mt-1 flex items-center justify-end gap-1 text-xs font-semibold ${deadline.tone === 'danger' ? 'text-tone-danger' : 'text-tone-warning'}`}
-        >
-          <Clock aria-hidden size={13} /> {deadline.note}
-        </p>
+        <div className="mt-1 -mb-2 flex items-center justify-between gap-2">
+          <ReturnScoreRules />
+          <p
+            className={`flex items-center justify-end gap-1 text-xs font-semibold ${urgent ? 'text-tone-danger' : 'text-tone-warning'}`}
+          >
+            <Clock aria-hidden size={13} /> {deadline.note}
+          </p>
+        </div>
       )}
       <div className="relative mt-3 border-t-2 border-dashed border-[#e3e7f1]">
         <span

@@ -25,6 +25,7 @@ import {
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
+import { clubNoticePreviews } from '../../features/notifications/demo'
 import {
   getMemberNotices,
   markNoticesRead,
@@ -76,9 +77,6 @@ export default function NotificationsPage() {
   const [, refresh] = useState(0)
   const [read, setRead] = useState(readNoticeIds)
   const [slide, setSlide] = useState(0)
-  const [selected, setSelected] = useState<Notice>()
-  const dialog = useRef<HTMLDialogElement>(null)
-  const trigger = useRef<HTMLButtonElement>(null)
   const track = useRef<HTMLDivElement>(null)
   const categoryRow = useRef<HTMLDivElement>(null)
   const [categoryEdges, setCategoryEdges] = useState({ left: false, right: false })
@@ -430,22 +428,16 @@ export default function NotificationsPage() {
                         )}
                       </>
                     )
-                    return notice.verified || notice.demoDetail || notice.applicationClubId ? (
+                    const clubId = notice.applicationClubId
+                    return clubId ? (
                       <button
                         type="button"
                         key={notice.id}
                         className={style}
                         aria-haspopup="dialog"
-                        onClick={(event) => {
+                        onClick={() => {
                           mark([notice.id])
-                          if (notice.applicationClubId) {
-                            applicationRoute.open(notice.applicationClubId)
-                            return
-                          }
-
-                          trigger.current = event.currentTarget
-                          setSelected(notice)
-                          dialog.current?.showModal()
+                          applicationRoute.open(clubId)
                         }}
                       >
                         {contents}
@@ -479,30 +471,13 @@ export default function NotificationsPage() {
         <ClubApplicationSheet
           key={applicationClub.id}
           club={applicationClub}
+          preview={clubNoticePreviews[applicationClub.id]}
           equipmentCount={inventory.reduce((total, item) => total + item.total, 0)}
           openLending={inventory.some((item) => item.permission !== 'members-only')}
           onClose={applicationRoute.close}
           onChange={() => refresh((revision) => revision + 1)}
         />
       )}
-      <dialog
-        ref={dialog}
-        className="member-request-dialog"
-        aria-labelledby="notice-result"
-        onClose={() => trigger.current?.focus()}
-      >
-        <h2 id="notice-result">{selected?.title}</h2>
-        <p>{selected?.body}</p>
-        {selected?.demoDetail && <p>ตัวอย่างการแจ้งเตือน</p>}
-        <form method="dialog" className="member-flow-actions">
-          <button>ปิด</button>
-          {selected && !selected.demoDetail && (
-            <MemberOriginLink className="member-flow-primary" to={selected.to}>
-              ดูผลล่าสุด
-            </MemberOriginLink>
-          )}
-        </form>
-      </dialog>
     </section>
   )
 }

@@ -101,6 +101,8 @@ export function getRequestExample(
   requestId: string | undefined,
   scenario: string | null,
 ): TrackedActivity | undefined {
+  const notice = requestId && scenario ? noticeExamples[requestId]?.[scenario] : undefined
+  if (requestId && notice) return sampleActivity(requestId, notice)
   if (requestId !== 'TX-PH-002') return
   if (scenario === 'pending-request') return pendingExample
   if (scenario === 'rejected-request')
@@ -119,6 +121,113 @@ export function getRequestExample(
         },
       ],
     }
+}
+
+const at = (time: string) => Date.parse(`2026-11-${time}:00+07:00`)
+
+/** The states behind the demo notices, by request and then `?case=`. They never change stored data. */
+const noticeExamples: Record<string, Record<string, Partial<TrackedRequest> & { title?: string }>> = {
+  'TX-MU-006': {
+    'member-cancelled': {
+      status: 'ยกเลิกแล้ว',
+      cancellation: {
+        state: 'settled',
+        reason: 'กิจกรรมถูกยกเลิก',
+        releasedQuantity: 0,
+        verified: false,
+        pendingCancelledAt: at('14T10:15'),
+      },
+    },
+  },
+  'TX-MU-002': {
+    'edit-pending': {
+      status: 'รอพิจารณาการแก้ไข',
+      proposedPeriod: { day: 28, start: '09:00', returnDay: 28, end: '15:00' },
+    },
+    'cancel-pending': {
+      status: 'รอตรวจสอบการยกเลิก',
+      cancellation: { state: 'pending', reason: 'กิจกรรมถูกยกเลิก' },
+    },
+  },
+  'TX-PH-003': {
+    'partial-pickup': {
+      status: 'กำลังยืม',
+      pickup: {
+        kind: 'pickup',
+        quantities: { 'EQ-CAM-442': 1, 'EQ-SD-005': 0 },
+        photos: [],
+        confirmedAt: at('24T09:00'),
+        unreceived: 'missing',
+      },
+    },
+    'lens-cap': {
+      status: 'กำลังยืม',
+      items: [{ equipmentId: 'EQ-LEN-002', day: 20, start: '09:00', end: '15:00', quantity: 1 }],
+      returnDay: 22,
+      approved: { 'EQ-LEN-002': 1 },
+      pickupAssetCodes: { 'EQ-LEN-002': 'EQ-LEN-002' },
+      pickup: {
+        kind: 'pickup',
+        quantities: { 'EQ-LEN-002': 1 },
+        photos: [],
+        confirmedAt: at('20T09:00'),
+      },
+      damageReport: {
+        kind: 'damage-report',
+        equipmentId: 'EQ-LEN-002',
+        note: 'พบฝาปิดเลนส์หาย 1 ชิ้นเมื่อรับคืน',
+        photos: [],
+      },
+    },
+  },
+  'TX-PH-007': {
+    'damage-reported': {
+      damageReport: {
+        kind: 'damage-report',
+        equipmentId: 'EQ-CAM-110',
+        note: 'จอหลังกล้องมีเส้นสีขึ้น กดเมนูแล้วค้าง',
+        photos: [getEquipment('EQ-CAM-110')?.image ?? ''],
+      },
+    },
+    'review-pending': {
+      damageReport: {
+        kind: 'damage-report',
+        equipmentId: 'EQ-TRI-003',
+        note: 'ขาตั้งมีรอยขีดที่ขา',
+        photos: [],
+      },
+      clarification: {
+        kind: 'clarification',
+        note: 'รอยนี้มีอยู่ก่อนรับของ ดูจากรูปตอนรับได้',
+        photos: [],
+      },
+    },
+  },
+  'TX-HK-001': {
+    'no-show-first': {
+      title: 'ค่ายอาสาเดินป่า',
+      club: 'ชมรมเดินป่า',
+      location: 'ห้องชมรมเดินป่า อาคารกิจกรรม ชั้น 1',
+      status: 'ยกเลิกแล้ว',
+      items: [{ equipmentId: 'EQ-TNT-001', day: 19, start: '10:00', end: '15:00', quantity: 1 }],
+      returnDay: 21,
+    },
+  },
+}
+
+function sampleActivity(
+  requestId: string,
+  { title = '', ...change }: (typeof noticeExamples)[string][string],
+): TrackedActivity {
+  const sample = sampleRequests.find((request) => request.id === requestId)
+  const activity = sampleActivities.find(({ id }) => id === sample?.activityId)
+  const request: TrackedRequest = {
+    ...(sample ?? { id: requestId, activityId: requestId, club: photographyClub, status: 'รออนุมัติ', items: [] }),
+    ...change,
+  }
+  return activity
+    ? { ...activity, requests: [request] }
+    : { id: request.activityId, title, requests: [request] }
 }
 
 const reductionExample: TrackedActivity = {

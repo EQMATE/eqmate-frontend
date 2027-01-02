@@ -246,7 +246,7 @@ function CancellationHistory({ search, scenario }: { search: string; scenario: s
   const noShow = getNoShowCase(scenario)
   const showNoShow =
     noShow &&
-    ['TX-PH-003', 'บันทึกภาพกิจกรรมนักศึกษา', 'ชมรมถ่ายภาพ'].some((term) =>
+    [noShow.requestId, noShow.activityTitle, noShow.club].some((term) =>
       term.toLowerCase().includes(search),
     )
   const cancellations = getActivities().flatMap((activity) =>
@@ -275,16 +275,16 @@ function CancellationHistory({ search, scenario }: { search: string; scenario: s
         {showNoShow && (
           <Link
             className="member-booking-panel member-history-card"
-            to={`/member/borrowings/TX-PH-003?case=${noShow.scoreCase}`}
+            to={`/member/borrowings/${noShow.requestId}?case=${scenario}`}
           >
-            <strong>TX-PH-003 · ยกเลิกแล้ว</strong>
-            <h2>บันทึกภาพกิจกรรมนักศึกษา</h2>
-            <p>ชมรมถ่ายภาพ</p>
+            <strong>{noShow.requestId} · ยกเลิกแล้ว</strong>
+            <h2>{noShow.activityTitle}</h2>
+            <p>{noShow.club}</p>
             <p>{noShow.title}</p>
           </Link>
         )}
         {cancellations
-          .filter(({ request }) => !showNoShow || request.id !== 'TX-PH-003')
+          .filter(({ request }) => !showNoShow || request.id !== noShow.requestId)
           .map(({ request, title }) => (
             <MemberOriginLink
               key={request.id}

@@ -7,10 +7,12 @@ import camera from '../../assets/member/transactions/pickup-issue-camera.svg'
 import RequestCard from '../../features/borrowing/components/RequestCard'
 import { readPickupPhoto } from '../../features/borrowing/pickup'
 import { saveRequestChange } from '../../features/borrowing/request-changes'
-import { getActivities, pickupSummary } from '../../features/borrowing/tracking'
+import { getActivities, getRequestExample, pickupSummary } from '../../features/borrowing/tracking'
 import type { TrackedRequest } from '../../features/borrowing/tracking'
 import { getReviewOutcome } from '../../features/reliability-score/review-outcomes'
-import { scoreCaseQuery } from '../../features/reliability-score/score-data'
+import DamageReview from '../../features/reliability-score/components/DamageReview'
+import ReviewOutcomePage from '../../features/reliability-score/components/ReviewOutcomePage'
+import { getScoreCase } from '../../features/reliability-score/score-data'
 import { getEquipment } from '../../features/equipment/catalog'
 
 type Mode = 'report' | 'follow-up' | 'clarification'
@@ -18,79 +20,31 @@ type Mode = 'report' | 'follow-up' | 'clarification'
 export default function EquipmentDamagePage({ mode = 'report' }: { mode?: Mode }) {
   const { requestId } = useParams()
   const { state } = useLocation()
-  const activity = getActivities(true).find((entry) =>
-    entry.requests.some((request) => request.id === requestId),
-  )
-  const request = activity?.requests.find((entry) => entry.id === requestId)
-  const activityTitle = activity?.title ?? ''
   const [params] = useSearchParams()
-  const returnInvestigation = params.get('case') === 'return-investigation'
-  const originScoreQuery =
-    typeof state?.scoreCase === 'string' ? scoreCaseQuery(state.scoreCase) : ''
-  const outcome =
-    mode === 'follow-up' && requestId === 'TX-PH-003'
-      ? getReviewOutcome(params.get('case'))
-      : undefined
+  const scenario = params.get('case')
+  const example = getRequestExample(requestId, scenario)
+  const activity =
+    example ??
+    getActivities(true).find((entry) => entry.requests.some((request) => request.id === requestId))
+  const tracked = activity?.requests.find((entry) => entry.id === requestId)
+  // An example keeps its answer in the page state only, so the demo never changes stored data.
+  const sent: unknown = example && state?.clarification
+  const request = tracked && isClarification(sent) ? { ...tracked, clarification: sent } : tracked
+  const activityTitle = activity?.title ?? ''
   const backTo = `/member/borrowings/${requestId ?? ''}`
-  if (outcome && request)
+  const outcome =
+    mode === 'follow-up' && requestId === 'TX-PH-003' && !request?.clarification
+      ? getReviewOutcome(scenario)
+      : undefined
+  if (outcome && scenario && request)
     return (
-      <>
-        <MemberFlowHeading
-          title={outcome.heading}
-          subtitle="Reliability Score"
-          backTo={
-            returnInvestigation && !originScoreQuery
-              ? `${backTo}/return`
-              : `/member/reliability-score${originScoreQuery}`
-          }
-          backState={state}
-          backLabel={returnInvestigation && !originScoreQuery ? 'กลับรายละเอียดการคืน' : 'กลับหน้าคะแนน'}
-        />
-        <div className="member-booking-content member-score">
-          <div className="member-detail-name">
-            <h2>รายละเอียดเหตุการณ์</h2>
-            <span>{outcome.label}</span>
-          </div>
-          <section className="member-booking-panel">
-            <h2>{outcome.title}</h2>
-            <strong className="member-score-impact" data-sign={outcome.impact[0]}>
-              {outcome.impact}
-            </strong>
-            <p>{outcome.summary}</p>
-            <small>{request.id} · ISS-PH-003</small>
-          </section>
-          <section className="member-booking-panel">
-            <h2>รายละเอียดเหตุการณ์</h2>
-            {outcome.detail.map((line) => (
-              <p key={line}>{line}</p>
-            ))}
-          </section>
-          <section className="member-booking-panel">
-            <h2>ผลต่อสิทธิ์การยืม</h2>
-            <strong>{outcome.permission}</strong>
-            <p>{outcome.permissionDetail}</p>
-          </section>
-          <div className="member-flow-actions member-stacked-actions">
-            {outcome.permission === 'ระงับสิทธิ์' && request.damageReport && !request.clarification && (
-              <Link className="member-flow-primary" to={`${backTo}/issue/clarification`}>
-                ขอทบทวน
-              </Link>
-            )}
-            <Link
-              className="member-flow-primary"
-              to={`${backTo}/return${originScoreQuery}`}
-              state={state}
-            >
-              ดูรายละเอียดการคืน
-            </Link>
-            <Link
-              to={`/member/reliability-score?case=${returnInvestigation ? 'investigation' : encodeURIComponent(params.get('case') ?? '')}`}
-            >
-              กลับหน้าคะแนน
-            </Link>
-          </div>
-        </div>
-      </>
+      <ReviewOutcomePage
+        outcome={outcome}
+        outcomeKey={scenario}
+        request={request}
+        originCase={typeof state?.scoreCase === 'string' ? state.scoreCase : undefined}
+        state={state}
+      />
     )
 
   if (!request?.pickup || (mode !== 'report' && !request.damageReport)) {
@@ -163,74 +117,12 @@ export default function EquipmentDamagePage({ mode = 'report' }: { mode?: Mode }
       )
     }
     return (
-      <>
-        <MemberFlowHeading
-          title="ติดตามผลตรวจสอบ"
-          subtitle="Reliability Score"
-          backTo={backTo}
-          backLabel="กลับไปที่คำขอ"
-        />
-        <div className="member-booking-content member-score member-damage-appeal-receipt">
-          <div className="member-detail-name member-score-event-heading">
-            <h2>รายละเอียดเหตุการณ์</h2>
-            <span data-status="รออนุมัติ">รอตรวจ</span>
-          </div>
-          <section className="member-booking-panel">
-            <h2>รอตรวจสอบความเสียหาย</h2>
-            <strong className="member-score-impact">ยังไม่หักคะแนน</strong>
-            <p>ยังไม่ยืนยันความรับผิด</p>
-            <small>
-              {request.id} · ISS-{request.id.replace(/^TX-/, '')}
-            </small>
-          </section>
-          <section className="member-booking-panel">
-            <h2>รายละเอียดเหตุการณ์</h2>
-            <p>บันทึกรายงานและหลักฐานแล้ว</p>
-            <p>Staff ตรวจสภาพก่อนรับและผลตรวจคืน</p>
-            <strong>ยังไม่สรุปความรับผิด</strong>
-            <p>ไม่เห็นด้วยกับผลตรวจ ขอให้ Staff คนเดิมทบทวนได้</p>
-            <small>แจ้งผลเมื่อพิจารณาเสร็จ</small>
-            {request.damageReport && (
-              <details>
-                <summary>ดูรายงานและหลักฐาน</summary>
-                <p>
-                  {getEquipment(request.damageReport.equipmentId)?.name} ·{' '}
-                  {request.damageReport.note}
-                </p>
-                <div className="member-pickup-photos">
-                  {request.damageReport.photos.map((photo, index) => (
-                    <img src={photo} key={index} alt={`หลักฐาน ${index + 1}`} />
-                  ))}
-                </div>
-              </details>
-            )}
-            {request.clarification && (
-              <>
-                <strong>ส่งคำชี้แจงแล้ว</strong>
-                <p>{request.clarification.note}</p>
-                <div className="member-pickup-photos">
-                  {request.clarification.photos.map((photo, index) => (
-                    <img src={photo} key={index} alt={`หลักฐานคำชี้แจง ${index + 1}`} />
-                  ))}
-                </div>
-              </>
-            )}
-          </section>
-          <section className="member-booking-panel">
-            <h2>ผลต่อสิทธิ์การยืม</h2>
-            <p>ยังไม่มีข้อจำกัดจากเหตุการณ์นี้ · ต้องคืนตามกำหนด</p>
-          </section>
-          <div className="member-flow-actions member-stacked-actions">
-            {!request.clarification && (
-              <Link className="member-flow-primary" to={`${backTo}/issue/clarification`}>
-                ส่งคำชี้แจงเพิ่มเติม
-              </Link>
-            )}
-            <Link to="/member/reliability-score">กลับหน้าคะแนน</Link>
-            <Link to={backTo}>กลับรายละเอียดการยืม</Link>
-          </div>
-        </div>
-      </>
+      <DamageReview
+        request={request}
+        loanTo={backTo}
+        clarifyTo={`${backTo}/issue/clarification${example ? `?case=${scenario}` : ''}`}
+        score={getScoreCase(example ? 'history' : null).score}
+      />
     )
   }
   return (
@@ -239,7 +131,21 @@ export default function EquipmentDamagePage({ mode = 'report' }: { mode?: Mode }
       request={request}
       activityTitle={activityTitle}
       clarification={mode === 'clarification'}
+      exampleCase={example && scenario ? scenario : undefined}
     />
+  )
+}
+
+function isClarification(value: unknown): value is NonNullable<TrackedRequest['clarification']> {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'kind' in value &&
+    value.kind === 'clarification' &&
+    'note' in value &&
+    typeof value.note === 'string' &&
+    'photos' in value &&
+    Array.isArray(value.photos)
   )
 }
 
@@ -247,16 +153,19 @@ function DamageForm({
   request,
   activityTitle,
   clarification,
+  exampleCase,
 }: {
   request: TrackedRequest
   activityTitle: string
   clarification: boolean
+  exampleCase?: string
 }) {
   const inputId = useId()
   const musicReport = request.id === 'TX-MU-002' && !clarification
   const { received: count } = pickupSummary(request)
   const navigate = useNavigate()
   const backTo = `/member/borrowings/${request.id}`
+  const statusTo = `${backTo}/issue/status${exampleCase ? `?case=${exampleCase}` : ''}`
   const received = request.items.filter(
     (item) => (request.pickup?.quantities[item.equipmentId] ?? 0) > 0,
   )
@@ -285,7 +194,7 @@ function DamageForm({
     <>
       <MemberFlowHeading
         title={title}
-        backTo={clarification ? `${backTo}/issue/status` : backTo}
+        backTo={clarification ? statusTo : backTo}
         backLabel="ย้อนกลับ"
       />
       <form
@@ -293,6 +202,13 @@ function DamageForm({
         onSubmit={(event) => {
           event.preventDefault()
           if (loading || !note.trim() || !equipmentId) return
+          if (clarification && exampleCase) {
+            navigate(statusTo, {
+              replace: true,
+              state: { clarification: { kind: 'clarification', note: note.trim(), photos } },
+            })
+            return
+          }
           try {
             saveRequestChange(
               request.id,
@@ -402,7 +318,7 @@ function DamageForm({
           </button>
         </div>
         <div className="member-flow-actions">
-          <Link to={clarification ? `${backTo}/issue/status` : backTo}>
+          <Link to={clarification ? statusTo : backTo}>
             {clarification ? 'กลับหน้าติดตามผล' : 'กลับรายละเอียดการยืม'}
           </Link>
         </div>
