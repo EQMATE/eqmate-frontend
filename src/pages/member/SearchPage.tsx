@@ -15,6 +15,7 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import emptyIcon from '../../assets/member/filters/equipment-empty.svg'
 import CatalogFilterSheet from '../../features/equipment/components/CatalogFilterSheet'
 import {
+  cameraCategory,
   catalogAvailableStock,
   catalogCategory,
   emptyFilters,
@@ -26,6 +27,7 @@ import {
 } from '../../features/equipment/catalog-filters'
 import type { CatalogFilters } from '../../features/equipment/catalog-filters'
 import {
+  cameraSubcategories,
   getEquipment,
   photographyClub,
   popular,
@@ -154,8 +156,13 @@ export default function SearchPage() {
     const current = readCart()
     if (current.some((item) => item.equipmentId === booking.equipmentId)) return
     const reservations = readReservations()
-    const error =
-      getBookingBlock(booking, getPendingRequests(), scenario, false, reservations)?.label
+    const error = getBookingBlock(
+      booking,
+      getPendingRequests(),
+      scenario,
+      false,
+      reservations,
+    )?.label
     if (error) {
       setAddError(error)
       return
@@ -413,7 +420,11 @@ export default function SearchPage() {
                   className={`tap flex min-h-16 shrink-0 items-center gap-2.5 rounded-[20px] px-4 py-2 text-left focus-visible:-outline-offset-2 ${selected ? 'bg-sunken' : ''}`}
                   onClick={() => {
                     closeDropdown()
-                    applyFilters({ ...filters, [activeDropdown.key]: option })
+                    applyFilters({
+                      ...filters,
+                      [activeDropdown.key]: option,
+                      ...(activeDropdown.key === 'category' && { subcategory: '' }),
+                    })
                   }}
                 >
                   <span className="grid min-w-0 flex-1 gap-px">
@@ -438,6 +449,25 @@ export default function SearchPage() {
           </div>
         )}
       </div>
+      {filters.category === cameraCategory && (
+        <div
+          role="group"
+          aria-label="หมวดย่อยของกล้องและถ่ายภาพ"
+          className="-mx-4 flex min-w-0 gap-1.5 overflow-x-auto px-4 [scrollbar-width:none]"
+        >
+          {(['', ...cameraSubcategories] as const).map((name) => (
+            <button
+              key={name}
+              type="button"
+              aria-pressed={filters.subcategory === name}
+              onClick={() => applyFilters({ ...filters, subcategory: name })}
+              className="tap inline-flex h-11 shrink-0 items-center rounded-full bg-frost px-3.5 text-sm font-semibold aria-pressed:bg-accent aria-pressed:text-white"
+            >
+              {name || 'ทั้งหมด'}
+            </button>
+          ))}
+        </div>
+      )}
       {restricted && (
         <MemberOriginLink
           to={`/member/reliability-score${caseQuery}`}

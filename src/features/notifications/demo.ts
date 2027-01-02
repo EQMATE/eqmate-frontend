@@ -28,19 +28,6 @@ export const memberDemoNotices: Notice[] = [
     },
   },
   {
-    id: 'demo:extra-photo',
-    demoDetail: true,
-    group: 'วันนี้',
-    category: 'ตรวจสอบ',
-    kind: 'photo',
-    meta: 'ชมรมถ่ายภาพ',
-    date: '12:45',
-    title: 'Staff ขอรูปเลนส์เพิ่ม 1 รูป',
-    body: 'TX-PH-004 · ส่งรูปเพื่อปิดรายการคืน',
-    to: '/member/borrowings/TX-PH-004/issue/clarification',
-    action: 'ดูรายละเอียด',
-  },
-  {
     id: 'demo:pickup-reminder',
     group: 'วันนี้',
     category: 'ยืม–คืน',
@@ -146,7 +133,6 @@ export const memberDemoNotices: Notice[] = [
     to: '/member/reliability-score/events/on-time-return',
     action: 'ดูรายละเอียด',
     initiallyRead: true,
-    secondaryCategory: 'ยืม–คืน',
   },
   {
     id: 'demo:inspection-pending',

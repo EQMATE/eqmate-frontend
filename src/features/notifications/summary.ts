@@ -40,13 +40,11 @@ export type NoticeKind =
   | 'verified'
   | 'info'
   | 'waiting'
-  | 'photo'
   | 'damage'
   | 'penalty'
 export type Notice = {
   id: string
   category: Exclude<(typeof noticeCategories)[number], 'ทั้งหมด'>
-  secondaryCategory?: Notice['category']
   group?: 'วันนี้' | 'เมื่อวาน' | 'ก่อนหน้านี้'
   initiallyRead?: boolean
   meta: string
@@ -270,7 +268,9 @@ export function getMemberNotices(scenario: string | null = null): Notice[] {
     ),
   )
   // After a choice, the request's own notice above replaces the sample one.
-  const partialChanged = activities.some(({ requests }) => requests.some(({ id }) => id === 'TX-PH-003'))
+  const partialChanged = activities.some(({ requests }) =>
+    requests.some(({ id }) => id === 'TX-PH-003'),
+  )
   const samples = partialChanged ? demo.filter(({ id }) => id !== 'demo:partial-approval') : demo
   const reference = pickupChanged
     ? samples.map((notice) =>

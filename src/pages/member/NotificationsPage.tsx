@@ -47,7 +47,6 @@ const noticeIcons = {
   verified: { Icon: Camera, color: 'bg-accent-soft text-accent-strong' },
   info: { Icon: Info, color: 'bg-accent-soft text-accent-strong' },
   waiting: { Icon: Hourglass, color: 'bg-[#fff0d4] text-[#8a5300]' },
-  photo: { Icon: Camera, color: 'bg-[#fff0d4] text-[#8a5300]' },
   damage: { Icon: Camera, color: 'bg-[#ffe3e1] text-[#a8231e]' },
   penalty: { Icon: TriangleAlert, color: 'bg-[#ffe3e1] text-[#a8231e]' },
 } satisfies Record<NoticeKind, { Icon: typeof Clock; color: string }>
@@ -110,7 +109,7 @@ export default function NotificationsPage() {
   const unread = notices.filter((notice) => !notice.initiallyRead && !read.includes(notice.id))
   const unreadIds = new Set(unread.map(({ id }) => id))
   const matchesCategory = (notice: Notice, name: (typeof noticeCategories)[number]) =>
-    name === 'ทั้งหมด' || notice.category === name || notice.secondaryCategory === name
+    name === 'ทั้งหมด' || notice.category === name
   const visible = notices.filter((notice) => matchesCategory(notice, category))
   const groups = (['วันนี้', 'เมื่อวาน', 'ก่อนหน้านี้'] as const).map((label) => ({
     label,

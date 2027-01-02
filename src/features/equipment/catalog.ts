@@ -14,6 +14,9 @@ import memory from '../../assets/member/catalog/EquipmentGlyphPanel1.png'
 import arduino from '../../assets/member/account/clubs-arduino.jpg'
 import speaker from '../../assets/member/catalog/speaker.svg'
 
+export const cameraSubcategories = ['กล้อง', 'เลนส์', 'ขาตั้ง', 'อุปกรณ์เสริม'] as const
+export type CameraSubcategory = (typeof cameraSubcategories)[number]
+
 export type Equipment = {
   id: string
   name: string
@@ -22,6 +25,8 @@ export type Equipment = {
   total: number
   status: string
   category: string
+  /** Only camera gear is split further; see `cameraSubcategories`. */
+  subcategory?: CameraSubcategory
   detailCategory?: string
   searchTerms?: string[]
   permission?: 'special' | 'members-only'
@@ -63,6 +68,7 @@ const baseEquipment: Equipment[] = [
     total: 15,
     status: 'ไม่พร้อมให้ยืม',
     category: 'อุปกรณ์เสริม',
+    subcategory: 'ขาตั้ง',
   },
   {
     id: 'EQ-REF-201',
@@ -72,6 +78,7 @@ const baseEquipment: Equipment[] = [
     total: 5,
     status: 'อยู่ระหว่างซ่อม',
     category: 'อุปกรณ์เสริม',
+    subcategory: 'อุปกรณ์เสริม',
   },
   {
     id: 'EQ-SD-005',
@@ -81,6 +88,7 @@ const baseEquipment: Equipment[] = [
     total: 8,
     status: 'พร้อมให้ยืม',
     category: 'อุปกรณ์เสริม',
+    subcategory: 'อุปกรณ์เสริม',
     maxPerRequest: 4,
   },
   {
@@ -91,6 +99,7 @@ const baseEquipment: Equipment[] = [
     total: 5,
     status: 'พร้อมให้ยืม',
     category: 'กล้องและถ่ายภาพ',
+    subcategory: 'อุปกรณ์เสริม',
     maxPerRequest: 2,
     maxDuration: '7 วัน',
     description:
@@ -107,6 +116,7 @@ const lensItem: Equipment = {
   total: 4,
   status: 'พร้อมให้ยืม',
   category: 'กล้องและถ่ายภาพ',
+  subcategory: 'เลนส์',
   club: 'ชมรมดนตรี',
   permission: 'special',
   maxPerRequest: 1,
@@ -121,6 +131,7 @@ const cameraItem: Equipment = {
   searchTerms: ['กล้อง DSLR Canon EOS 5D'],
   status: 'พร้อมให้ยืม',
   category: 'กล้องและถ่ายภาพ',
+  subcategory: 'กล้อง',
   club: 'ชมรมนักประดิษฐ์',
   permission: 'members-only',
 }
@@ -149,6 +160,7 @@ const equipmentVariants: Equipment[] = [
     total: 3,
     status: 'พร้อมให้ยืม',
     category: 'อุปกรณ์เสริม',
+    subcategory: 'ขาตั้ง',
     club: creativeMediaClub.name,
     permission: 'members-only',
   },
@@ -160,6 +172,7 @@ const equipmentVariants: Equipment[] = [
     total: 2,
     status: 'พร้อมให้ยืม',
     category: 'กล้องและถ่ายภาพ',
+    subcategory: 'กล้อง',
     club: filmClub.name,
     permission: 'members-only',
   },
@@ -227,6 +240,7 @@ const equipmentVariants: Equipment[] = [
     total: 3,
     status: 'พร้อมให้ยืม',
     category: 'กล้องและถ่ายภาพ',
+    subcategory: 'เลนส์',
     club: photographyClub,
   },
   {
@@ -237,6 +251,7 @@ const equipmentVariants: Equipment[] = [
     total: 3,
     status: 'พร้อมให้ยืม',
     category: 'อุปกรณ์เสริม',
+    subcategory: 'ขาตั้ง',
     club: photographyClub,
   },
   {
@@ -248,6 +263,7 @@ const equipmentVariants: Equipment[] = [
     searchTerms: ['กล้อง DSLR Canon EOS 5D'],
     status: 'พร้อมให้ยืม',
     category: 'กล้องและถ่ายภาพ',
+    subcategory: 'กล้อง',
     club: photographyClub,
     maxPerRequest: 2,
   },
@@ -270,6 +286,7 @@ const equipmentVariants: Equipment[] = [
     total: 3,
     status: 'พร้อมให้ยืม',
     category: 'กล้องและถ่ายภาพ',
+    subcategory: 'กล้อง',
     club: 'ชมรมอาสาพัฒนาและบำเพ็ญประโยชน์',
     // MOCK: Staff turned "เปิดให้ยืม" off for this item.
     lendingEnabled: false,
@@ -282,6 +299,7 @@ const equipmentVariants: Equipment[] = [
     total: 4,
     status: 'พร้อมให้ยืม',
     category: 'อุปกรณ์เสริม',
+    subcategory: 'ขาตั้ง',
     club: 'ชมรมดนตรี',
     searchTerms: ['ขาตั้งกล้อง'],
   },
@@ -293,6 +311,7 @@ const equipmentVariants: Equipment[] = [
     total: 3,
     status: 'พร้อมให้ยืม',
     category: 'อุปกรณ์เสริม',
+    subcategory: 'ขาตั้ง',
     club: 'ชมรมวรรณศิลป์',
     searchTerms: ['ขาตั้งกล้อง'],
   },

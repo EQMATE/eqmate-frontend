@@ -107,7 +107,7 @@ export default function CatalogFilterSheet({
                     type="radio"
                     name="category"
                     checked={draft.category === category}
-                    onChange={() => setDraft({ ...draft, category })}
+                    onChange={() => setDraft({ ...draft, category, subcategory: '' })}
                   />
                   {category}
                 </label>

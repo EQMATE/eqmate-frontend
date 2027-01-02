@@ -6,6 +6,7 @@ import StaffContactCard from '../../../components/member/StaffContactCard'
 import { cn } from '../../../utils/cn'
 import { useMemberBack } from '../../../utils/useMemberBack'
 import { getEquipment } from '../../equipment/catalog'
+import { catalogCategory } from '../../equipment/catalog-filters'
 import type { TrackedRequest } from '../tracking'
 
 type Props = {
@@ -344,7 +345,11 @@ export default function PendingRequestTicket({
               )}
               {byClub ? (
                 <PrimaryLink
-                  to={`/member/equipment?category=${encodeURIComponent(requested[0].equipment?.category ?? '')}`}
+                  to={
+                    requested[0].equipment
+                      ? `/member/equipment?category=${encodeURIComponent(catalogCategory(requested[0].equipment))}`
+                      : '/member/equipment'
+                  }
                 >
                   หาชิ้นอื่นที่ว่าง
                 </PrimaryLink>
